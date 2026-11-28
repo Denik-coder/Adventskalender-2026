@@ -318,11 +318,65 @@ var TROPFEN_EINSTELLUNGEN = {
     groesse();
     var timer;
     window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(groesse, 150); });
-    document.addEventListener('visibilitychange', function () { document.hidden ? stoppen() : starten(); });
+    document.addEventListener('visibilitychange', function () { document.hidden || !aktiv ? stoppen() : starten(); });
+    if (!aktiv) return;
     // zwei Start-Tropfen, damit der Effekt sofort sichtbar ist
     neuerTropfen(); neuerTropfen();
     starten();
   }
+
+  /* ---------- Schnittstelle für die Regler (Dashboard anpassen) ----------
+     SynthoraTropfen.setze({ an, anzahl, tempo, groesse, haeufigkeit })
+       an          true/false   Effekt ein/aus
+       anzahl      1..12        gleichzeitige Tropfen
+       tempo       0.3..2.5     Faktor auf die Gleitgeschwindigkeit
+       groesse     0.6..1.8     Faktor auf die Tropfengröße
+       haeufigkeit 0.3..3       Faktor: wie oft neue Tropfen kommen               */
+  var BASIS = {
+    maxTropfen: E.maxTropfen, geschwindigkeit: E.geschwindigkeit.slice(),
+    groesse: E.groesse.slice(), neuerTropfenMs: E.neuerTropfenMs.slice()
+  };
+  var STANDARD = { an: true, anzahl: BASIS.maxTropfen, tempo: 1, groesse: 1, haeufigkeit: 1 };
+  var aktiv = true, aktuell = Object.assign({}, STANDARD);
+
+  function zahl(v, min, max, std) { v = Number(v); return isFinite(v) ? Math.min(max, Math.max(min, v)) : std; }
+
+  function setze(o) {
+    o = Object.assign({}, STANDARD, o || {});
+    var neu = {
+      an: o.an !== false,
+      anzahl: Math.round(zahl(o.anzahl, 1, 12, STANDARD.anzahl)),
+      tempo: zahl(o.tempo, 0.3, 2.5, 1),
+      groesse: zahl(o.groesse, 0.6, 1.8, 1),
+      haeufigkeit: zahl(o.haeufigkeit, 0.3, 3, 1)
+    };
+    // laufende Tropfen sofort mit anpassen (kein Warten auf neue)
+    var vF = neu.tempo / aktuell.tempo, rF = neu.groesse / aktuell.groesse;
+    tropfen.forEach(function (t) { t.vBasis *= vF; t.vZiel *= vF; t.rBasis *= rF; t.rZiel *= rF; });
+
+    E.maxTropfen = neu.anzahl;
+    E.maxTropfenHandy = Math.max(1, Math.ceil(neu.anzahl / 2));
+    E.geschwindigkeit = BASIS.geschwindigkeit.map(function (v) { return v * neu.tempo; });
+    E.groesse = BASIS.groesse.map(function (v) { return v * neu.groesse; });
+    E.neuerTropfenMs = BASIS.neuerTropfenMs.map(function (v) { return v / neu.haeufigkeit; });
+    if (tropfen.length > E.maxTropfen) tropfen.length = E.maxTropfen;
+    naechster = Math.min(naechster, performance.now() + E.neuerTropfenMs[0]);
+
+    aktuell = neu;
+    if (aktiv !== neu.an) {
+      aktiv = neu.an;
+      if (!canvas) return aktuell;
+      if (aktiv) { starten(); }
+      else { stoppen(); tropfen = []; spuren = []; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); }
+    }
+    return aktuell;
+  }
+
+  window.SynthoraTropfen = {
+    setze: setze,
+    werte: function () { return Object.assign({}, aktuell); },
+    standard: function () { return Object.assign({}, STANDARD); }
+  };
 
   if (window.SynthoraPflanzen) init();
   else document.addEventListener('synthora:pflanzen', init, { once: true });

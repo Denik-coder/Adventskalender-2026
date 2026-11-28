@@ -23,7 +23,27 @@ var SYNTHORA_SUPABASE = {
 (function () {
   'use strict';
 
+  // Hilfsfunktionen aus synthora.js – mit einfachem Ersatz, falls eine ältere
+  // (zwischengespeicherte) synthora.js geladen wurde. So bleiben die Knöpfe immer bedienbar.
   var S = window.Synthora || {};
+  if (!S.oeffne) S.oeffne = function (d, sel) {
+    d.classList.add('offen'); d.setAttribute('aria-hidden', 'false');
+    var f = sel && d.querySelector(sel); if (f) setTimeout(function () { f.focus(); }, 60);
+  };
+  if (!S.schliesse) S.schliesse = function (d) { d.classList.remove('offen'); d.setAttribute('aria-hidden', 'true'); };
+  if (!S.wechsle) S.wechsle = function (url) { window.location.href = url; };
+  if (!window.Synthora) {          // alte synthora.js: Schließen-Knöpfe selbst verdrahten
+    ['kontoDialog', 'anpassenDialog'].forEach(function (id) {
+      var d = document.getElementById(id);
+      if (!d) return;
+      d.addEventListener('click', function (e) { if (e.target === d) S.schliesse(d); });
+      var zu = d.querySelector('.dialog-zu');
+      if (zu) zu.addEventListener('click', function () { S.schliesse(d); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') document.querySelectorAll('#kontoDialog.offen, #anpassenDialog.offen').forEach(S.schliesse);
+    });
+  }
   var $ = function (id) { return document.getElementById(id); };
   var NAME_MUSTER = /^[A-Za-z0-9ÄÖÜäöüß._-]{3,20}$/;
   var CACHE_NAME = 'synthora-name', CACHE_EINST = 'synthora-einstellungen', GAST = 'synthora-willkommen-gesehen';

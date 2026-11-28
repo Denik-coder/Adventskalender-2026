@@ -347,12 +347,15 @@ var TROPFEN_EINSTELLUNGEN = {
        anzahl      1..12        gleichzeitige Tropfen
        tempo       0.3..2.5     Faktor auf die Gleitgeschwindigkeit
        groesse     0.6..1.8     Faktor auf die Tropfengröße
-       haeufigkeit 0.3..3       Faktor: wie oft neue Tropfen kommen               */
+       haeufigkeit 0.3..3       Faktor: wie oft neue Tropfen kommen
+       fallSichtbar 0.2..3      Sekunden, die ein fallender Tropfen scharf bleibt
+       verschwimmen 0.2..3      Sekunden, über die er danach verschwimmt           */
   var BASIS = {
     maxTropfen: E.maxTropfen, geschwindigkeit: E.geschwindigkeit.slice(),
     groesse: E.groesse.slice(), neuerTropfenMs: E.neuerTropfenMs.slice()
   };
-  var STANDARD = { an: true, anzahl: BASIS.maxTropfen, tempo: 1, groesse: 1, haeufigkeit: 1 };
+  var STANDARD = { an: true, anzahl: BASIS.maxTropfen, tempo: 1, groesse: 1, haeufigkeit: 1,
+                   fallSichtbar: E.klarSichtbarMs / 1000, verschwimmen: E.verschwimmDauerMs / 1000 };
   var aktiv = true, aktuell = Object.assign({}, STANDARD);
 
   function zahl(v, min, max, std) { v = Number(v); return isFinite(v) ? Math.min(max, Math.max(min, v)) : std; }
@@ -364,7 +367,9 @@ var TROPFEN_EINSTELLUNGEN = {
       anzahl: Math.round(zahl(o.anzahl, 1, 12, STANDARD.anzahl)),
       tempo: zahl(o.tempo, 0.3, 2.5, 1),
       groesse: zahl(o.groesse, 0.6, 1.8, 1),
-      haeufigkeit: zahl(o.haeufigkeit, 0.3, 3, 1)
+      haeufigkeit: zahl(o.haeufigkeit, 0.3, 3, 1),
+      fallSichtbar: zahl(o.fallSichtbar, 0.2, 3, STANDARD.fallSichtbar),
+      verschwimmen: zahl(o.verschwimmen, 0.2, 3, STANDARD.verschwimmen)
     };
     // laufende Tropfen sofort mit anpassen (kein Warten auf neue)
     var vF = neu.tempo / aktuell.tempo, rF = neu.groesse / aktuell.groesse;
@@ -375,6 +380,8 @@ var TROPFEN_EINSTELLUNGEN = {
     E.geschwindigkeit = BASIS.geschwindigkeit.map(function (v) { return v * neu.tempo; });
     E.groesse = BASIS.groesse.map(function (v) { return v * neu.groesse; });
     E.neuerTropfenMs = BASIS.neuerTropfenMs.map(function (v) { return v / neu.haeufigkeit; });
+    E.klarSichtbarMs = neu.fallSichtbar * 1000;
+    E.verschwimmDauerMs = neu.verschwimmen * 1000;
     if (tropfen.length > E.maxTropfen) tropfen.length = E.maxTropfen;
     naechster = Math.min(naechster, performance.now() + E.neuerTropfenMs[0]);
 

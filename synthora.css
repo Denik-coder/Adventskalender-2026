@@ -319,6 +319,16 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 1rem 4rem; }
 .knopf--voll { width: 100%; justify-content: center; margin-top: 0.2rem; }
 .knopf:disabled { opacity: 0.6; cursor: default; transform: none; }
 
+.oder { display: flex; align-items: center; gap: 0.8rem; margin: 1.1rem 0 0.9rem; color: #6f7889; font-size: 0.8rem; }
+.oder::before, .oder::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.gast-knopf {
+  width: 100%; font: inherit; font-size: 0.95rem; color: var(--text-2); cursor: pointer;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); border-radius: 999px; padding: 0.75rem 1rem;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.gast-knopf:hover { color: var(--text); border-color: rgba(169, 139, 255, 0.45); background: rgba(169, 139, 255, 0.07); }
+.gast-info { font-size: 0.76rem; color: #6f7889; text-align: center; margin-top: 0.7rem; line-height: 1.4; }
+
 /* ---------- Dashboard anpassen ---------- */
 .anpassen-liste { list-style: none; margin: 1.1rem 0; display: grid; gap: 0.45rem; }
 .anpassen-liste li {

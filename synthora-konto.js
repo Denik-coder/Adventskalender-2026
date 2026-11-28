@@ -10,8 +10,9 @@
 
 /* ===================== EINSTELLUNGEN ===================== */
 var SYNTHORA_SUPABASE = {
-  url: '',          // Project URL,  z. B. 'https://abcdefgh.supabase.co'
-  key: '',          // NUR der öffentliche "anon public" / "publishable" Key
+  url: 'https://bxykblyoxlvetpsiapfm.supabase.co',
+  // öffentlicher "publishable" Key – darf in der Webseite stehen (NIE den secret Key eintragen!)
+  key: 'sb_publishable_v-gyCqQlNhi1z8Mln3HsQw_fWphLNKw',
   // Aus "Name" wird intern  name@<nutzerDomain>. Es werden nie Mails verschickt.
   // Falls Supabase beim Registrieren "Email address is invalid" meldet,
   // hier eine andere existierende Domain eintragen.
@@ -25,7 +26,7 @@ var SYNTHORA_SUPABASE = {
   var S = window.Synthora || {};
   var $ = function (id) { return document.getElementById(id); };
   var NAME_MUSTER = /^[A-Za-z0-9ÄÖÜäöüß._-]{3,20}$/;
-  var CACHE_NAME = 'synthora-name', CACHE_EINST = 'synthora-einstellungen';
+  var CACHE_NAME = 'synthora-name', CACHE_EINST = 'synthora-einstellungen', GAST = 'synthora-willkommen-gesehen';
 
   function lies(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function schreib(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
@@ -132,6 +133,7 @@ var SYNTHORA_SUPABASE = {
 
   function fehler(text) { kFehler.textContent = text; kFehler.hidden = !text; }
   kForm.addEventListener('input', function () { if (client) fehler(''); });
+  $('gastKnopf').addEventListener('click', function () { schreib(GAST, '1'); S.schliesse(kDialog); });
 
   function kontoDialogAuf(m) {
     setzeModus(m || 'login');
@@ -321,7 +323,14 @@ var SYNTHORA_SUPABASE = {
   });
   client.auth.getSession().then(function (r) {
     var s = r && r.data && r.data.session;
-    if (s) angemeldet(s.user); else if (lies(CACHE_NAME)) abgemeldet();
+    if (s) { angemeldet(s.user); return; }
+    if (lies(CACHE_NAME)) abgemeldet();
+    // Erster Besuch: Willkommens-Fenster mit Anmelden / Registrieren / Als Gast fortfahren.
+    // Danach nicht mehr automatisch – wer weiter als Gast surft, wird nicht genervt.
+    if (!lies(GAST)) {
+      schreib(GAST, '1');
+      setTimeout(function () { kontoDialogAuf('login'); }, 700);
+    }
   });
   client.auth.onAuthStateChange(function (ereignis) {
     if (ereignis === 'SIGNED_OUT') abgemeldet();

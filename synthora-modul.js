@@ -81,13 +81,20 @@ window.SynthoraModul = (function () {
     return box;
   }
 
-  /* Seite mit Bearbeiten-Modus.
-     opts: { onModus(bearbeiten:boolean), standardText } -> { angemeldet, status(text), bearbeiten } */
+  /* Seite mit Bearbeiten-Modus. Änderungen sind ein Entwurf:
+     erst "Fertig" speichert, "Abbrechen" stellt den alten Stand wieder her.
+     opts: {
+       onStart()         – Bearbeiten beginnt (Stand merken)
+       onFertig()        – async, speichert; wirft bei Fehler -> bleibt im Bearbeiten-Modus
+       onAbbrechen()     – alten Stand wiederherstellen
+       onModus(an)       – neu zeichnen
+     } */
   function seite(opts) {
     var knopf = document.getElementById('bearbeitenKnopf');
+    var abbrechen = document.getElementById('abbrechenKnopf');
     var gast = document.getElementById('gastHinweis');
     var status = document.getElementById('speicherStatus');
-    var api = { angemeldet: false, bearbeiten: false };
+    var api = { angemeldet: false, bearbeiten: false, geaendert: false };
     var statusTimer;
     api.status = function (t, fehler) {
       status.textContent = t || '';
@@ -100,12 +107,51 @@ window.SynthoraModul = (function () {
       knopf.hidden = !ja;
       gast.hidden = ja;
     };
-    knopf.addEventListener('click', function () {
-      api.bearbeiten = !api.bearbeiten;
-      document.body.classList.toggle('bearbeiten', api.bearbeiten);
-      knopf.textContent = api.bearbeiten ? '✓ Fertig' : '✎ Bearbeiten';
-      knopf.setAttribute('aria-pressed', String(api.bearbeiten));
-      opts.onModus(api.bearbeiten);
+    function modus(an) {
+      api.bearbeiten = an;
+      document.body.classList.toggle('bearbeiten', an);
+      knopf.textContent = an ? '✓ Fertig' : '✎ Bearbeiten';
+      knopf.setAttribute('aria-pressed', String(an));
+      if (abbrechen) abbrechen.hidden = !an;
+      opts.onModus(an);
+    }
+    api.aendern = function () {      // bei jeder Änderung im Entwurf aufrufen
+      api.geaendert = true;
+      api.status('Noch nicht gespeichert – „Fertig“ drücken');
+    };
+    knopf.addEventListener('click', async function () {
+      if (!api.bearbeiten) {
+        api.geaendert = false;
+        if (opts.onStart) opts.onStart();
+        api.status('');
+        modus(true);
+        return;
+      }
+      if (!api.geaendert) { api.status(''); modus(false); return; }
+      knopf.disabled = true; if (abbrechen) abbrechen.disabled = true;
+      api.status('Speichern …');
+      try {
+        await opts.onFertig();
+        api.geaendert = false;
+        api.status('Gespeichert ✓');
+        modus(false);
+      } catch (e) {
+        console.warn(e);
+        api.status('Speichern fehlgeschlagen – bitte erneut „Fertig“ drücken.', true);
+      } finally {
+        knopf.disabled = false; if (abbrechen) abbrechen.disabled = false;
+      }
+    });
+    if (abbrechen) abbrechen.addEventListener('click', function () {
+      if (opts.onAbbrechen) opts.onAbbrechen();
+      api.geaendert = false;
+      api.status(api.geaendert ? '' : 'Änderungen verworfen');
+      setTimeout(function () { if (!api.bearbeiten) api.status(''); }, 1800);
+      modus(false);
+    });
+    // Warnung beim Verlassen mit ungespeicherten Änderungen
+    window.addEventListener('beforeunload', function (e) {
+      if (api.bearbeiten && api.geaendert) { e.preventDefault(); e.returnValue = ''; }
     });
     return api;
   }

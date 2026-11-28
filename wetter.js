@@ -138,19 +138,15 @@
   }
 
   /* =================== Bearbeiten =================== */
-  var speichernVerzoegert = D.entprellen(async function () {
-    seite.status('Speichern …');
-    try { await S.speichern({ wetter: kopie(auswahl) }); seite.status('Gespeichert ✓'); }
-    catch (e) { console.warn(e); seite.status('Speichern fehlgeschlagen – bitte erneut versuchen.', true); }
-  }, 600);
+  var vorher = null;     // Stand beim Start des Bearbeitens (für "Abbrechen")
 
-  function aktion(was, i) { auswahl.orte = M.verschiebe(auswahl.orte, was, i); malen(); speichernVerzoegert(); laden(false); }
+  function aktion(was, i) { auswahl.orte = M.verschiebe(auswahl.orte, was, i); seite.aendern(); malen(); laden(false); }
 
   function hinzufuegen(o) {
     if (auswahl.orte.length >= MAX) { seite.status('Maximal ' + MAX + ' Orte.', true); return; }
     if (auswahl.orte.some(function (x) { return schluessel(x) === schluessel(o); })) { seite.status('Dieser Ort ist schon in deiner Liste.', true); return; }
     auswahl.orte.push(o);
-    malen(); speichernVerzoegert(); laden(false);
+    seite.aendern(); malen(); laden(false);
   }
 
   $('neuOrt').prepend(M.suchfeld({
@@ -170,13 +166,17 @@
     if (!navigator.geolocation) { seite.status('Dein Browser kann den Standort nicht bestimmen.', true); return; }
     seite.status('Standort wird ermittelt …');
     navigator.geolocation.getCurrentPosition(function (p) {
-      seite.status('');
       hinzufuegen({ n: 'Mein Standort', region: '', land: '', lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 });
     }, function () { seite.status('Standort nicht freigegeben.', true); }, { timeout: 10000, maximumAge: 600000 });
   });
 
   /* =================== Start =================== */
-  var seite = M.seite({ onModus: function () { malen(); } });
+  var seite = M.seite({
+    onStart: function () { vorher = kopie(auswahl); },
+    onFertig: function () { return S.speichern({ wetter: kopie(auswahl) }); },
+    onAbbrechen: function () { if (vorher) { auswahl = vorher; laden(false); } vorher = null; },
+    onModus: function () { malen(); }
+  });
   $('aktualisieren').addEventListener('click', function () { daten = {}; malen(); laden(true); });
   S.kontoChip($('kontoChip'));
 

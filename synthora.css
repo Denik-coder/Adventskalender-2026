@@ -668,23 +668,42 @@ body.bearbeiten .modul-neu { display: flex; gap: 0.6rem; flex-wrap: wrap; }
   transition: transform 0.25s ease, border-color 0.25s, opacity 0.25s;
 }
 .wunsch-karte:hover { transform: translateY(-3px); border-color: rgba(94, 231, 242, 0.4); }
-.wunsch-karte.ist-top { border-color: rgba(255, 210, 110, 0.55); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 0 22px rgba(255, 200, 90, 0.12); }
+.wunsch-karte.ist-top {
+  border: 2.5px solid transparent;
+  background:
+    linear-gradient(160deg, rgba(28, 26, 22, 0.96), rgba(14, 13, 12, 0.97)) padding-box,
+    linear-gradient(135deg, #fff1b8 0%, #ffcf4d 30%, #ff9f2e 65%, #ffd86b 100%) border-box;
+  box-shadow: 0 0 0 1px rgba(255, 200, 80, 0.25), 0 0 34px rgba(255, 190, 60, 0.35), 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+.wunsch-karte.ist-top:hover { border-color: transparent; box-shadow: 0 0 0 1px rgba(255, 200, 80, 0.4), 0 0 46px rgba(255, 190, 60, 0.5), 0 14px 34px rgba(0, 0, 0, 0.45); }
+.wunsch-karte.ist-top .stern { background: linear-gradient(135deg, #ffe08a, #ffb02e); color: #3a2400; border-color: #ffd36b; box-shadow: 0 0 14px rgba(255, 190, 60, 0.6); }
+.top-band {
+  position: absolute; top: 0.6rem; right: 0.6rem; z-index: 2;
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #3a2400;
+  padding: 0.3rem 0.65rem; border-radius: 999px;
+  background: linear-gradient(135deg, #fff1b8, #ffcf4d 45%, #ffa630);
+  box-shadow: 0 4px 14px rgba(255, 170, 40, 0.45);
+}
 .wunsch-karte.ist-erfuellt { opacity: 0.55; }
 .wunsch-karte.ist-erfuellt h3 { text-decoration: line-through; }
+/* Bild immer vollständig zeigen: absolut im festen 4:3-Rahmen, mit Innenabstand */
 .wunsch-bild { position: relative; aspect-ratio: 4 / 3; background: #fff; display: grid; place-items: center; overflow: hidden; }
-.wunsch-bild img { width: 100%; height: 100%; object-fit: contain; }
+.wunsch-bild img {
+  position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box;
+  padding: 0.9rem 0.9rem 1.1rem; object-fit: contain; object-position: center;
+}
 .wunsch-bild .platzhalter { display: none; font-size: 3rem; opacity: 0.5; }
 .wunsch-bild.ohne { background: linear-gradient(135deg, rgba(94, 231, 242, 0.08), rgba(169, 139, 255, 0.12)); }
 .wunsch-bild.ohne .platzhalter { display: block; }
 .stern {
-  position: absolute; top: 0.5rem; left: 0.5rem; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+  position: absolute; top: 0.5rem; left: 0.5rem; z-index: 2; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
   font-size: 1.25rem; line-height: 1; color: #ffd36b; background: rgba(10, 13, 20, 0.75); border: 1px solid rgba(255, 210, 110, 0.4);
   backdrop-filter: blur(4px); transition: transform 0.2s;
 }
 .stern:hover { transform: scale(1.12); }
 .stern[aria-pressed="false"] { color: #cfd6e3; border-color: rgba(255, 255, 255, 0.25); }
 .preis-plakette, .erfuellt-plakette {
-  position: absolute; bottom: 0.5rem; right: 0.5rem; font-weight: 700; font-size: 0.9rem; padding: 0.25rem 0.6rem; border-radius: 8px;
+  position: absolute; z-index: 2; bottom: 0.5rem; right: 0.5rem; font-weight: 700; font-size: 0.9rem; padding: 0.25rem 0.6rem; border-radius: 8px;
   background: #10b981; color: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 .erfuellt-plakette { right: auto; left: 0.5rem; bottom: 0.5rem; background: #334155; }

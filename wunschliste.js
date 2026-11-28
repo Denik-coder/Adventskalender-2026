@@ -185,6 +185,7 @@
     bild.appendChild(stern);
     if (w.preis !== null) { var pb = document.createElement('span'); pb.className = 'preis-plakette'; pb.textContent = euro(Number(w.preis)); bild.appendChild(pb); }
     if (w.erfuellt) { var eb = document.createElement('span'); eb.className = 'erfuellt-plakette'; eb.textContent = '✓ Erfüllt'; bild.appendChild(eb); }
+    if (w.top && !w.erfuellt) { var tb = document.createElement('span'); tb.className = 'top-band'; tb.textContent = '⭐ Top-Wunsch'; bild.appendChild(tb); }
     a.appendChild(bild);
 
     var inhalt = document.createElement('div'); inhalt.className = 'wunsch-inhalt';
@@ -256,7 +257,7 @@
     return Date.now().toString(36) + Math.random().toString(36).slice(2);
   }
   async function bildHochladen(datei) {
-    if (!/^image\//.test(datei.type)) throw new Error('Bitte eine Bilddatei wählen.');
+    if (!/^image\//.test(datei.type || '')) throw new Error('Bitte eine Bilddatei wählen.');
     if (datei.size > 25 * 1024 * 1024) throw new Error('Das Bild ist zu groß (max. 25 MB).');
     var blob = null, typ = 'image/jpeg', endung = 'jpg';
     try { blob = await bildVerkleinern(datei); } catch (e) { blob = null; }
@@ -296,6 +297,7 @@
     $('wNotiz').value = w && w.notiz || '';
     $('wFehler').hidden = true; $('wInfoStatus').hidden = true;
     bildZeigen(w ? w.bild_url : null);
+    autoFelder = {};
     dialogAuf($('wunschDialog'), w ? '#wName' : '#wLink');
   }
 
@@ -323,21 +325,99 @@
       $('wFehler').hidden = false;
     }
   });
+  /* ---------- Fremde Bilder übernehmen ----------
+     Das Bild wird über die Edge Function geholt, im Browser verkleinert und in den
+     eigenen Speicher hochgeladen. So bleibt es dauerhaft sichtbar, auch wenn der
+     Shop das direkte Einbinden sperrt oder das Bild später löscht. */
+  function bildLinkAufloesen(u) {
+    // Google-/Bing-Bildersuche: das eigentliche Bild steckt im Parameter
+    try {
+      var x = new URL(u);
+      var echt = x.searchParams.get('imgurl') || x.searchParams.get('mediaurl') || x.searchParams.get('img_url');
+      if (echt && /^https?:\/\//i.test(echt)) return echt;
+    } catch (e) {}
+    return u;
+  }
+  function bildPruefen(u) {           // lädt der Browser das Bild direkt? (Notlösung)
+    return new Promise(function (ok) {
+      var i = new Image(); i.referrerPolicy = 'no-referrer';
+      var t = setTimeout(function () { ok(false); }, 8000);
+      i.onload = function () { clearTimeout(t); ok(i.naturalWidth > 40 && i.naturalHeight > 40); };
+      i.onerror = function () { clearTimeout(t); ok(false); };
+      i.src = u;
+    });
+  }
+  async function bildUebernehmen(u) {
+    u = bildLinkAufloesen(u);
+    try {
+      var r = await fetch(S.config.url + '/functions/v1/link-info', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: S.config.key },
+        body: JSON.stringify({ bild: u })
+      });
+      var typ = r.headers.get('content-type') || '';
+      if (r.ok && typ.indexOf('image/') === 0) {
+        var blob = await r.blob();
+        var groesse = await bildMasse(blob);
+        if (groesse && (groesse.w < 60 || groesse.h < 60)) throw new Error('zu klein');   // Platzhalter-Pixel
+        var url = await bildHochladen(blob);
+        neuHochgeladen.push(url);
+        return { url: url, eigen: true };
+      }
+    } catch (e) { console.warn('Bild-Übernahme über die Funktion fehlgeschlagen:', e); }
+    // Notlösung: direkt verlinken, wenn der Browser es anzeigen kann
+    if (await bildPruefen(u)) return { url: u, eigen: false };
+    return null;
+  }
+  async function bildMasse(blob) {
+    try { var b = await createImageBitmap(blob); var m = { w: b.width, h: b.height }; if (b.close) b.close(); return m; }
+    catch (e) { return null; }
+  }
+
+  var bildLaedt = false;
+  async function bildLinkSetzen(u, hinweisEl) {
+    if (!sichereUrl(u)) { $('wFehler').textContent = 'Der Bild-Link muss mit https:// beginnen.'; $('wFehler').hidden = false; return false; }
+    $('wFehler').hidden = true;
+    bildLaedt = true; $('wSpeichern').disabled = true;
+    $('wBildVorschau').innerHTML = '<i class="lade"></i>';
+    try {
+      var e = await bildUebernehmen(u);
+      if (e) { bildZeigen(e.url); return true; }
+      bildZeigen(bildAktuell);
+      var f = $('wFehler');
+      f.textContent = 'Dieses Bild konnte nicht geladen werden. Tipp: Rechtsklick auf das Bild → „Bildadresse kopieren“ – oder das Bild speichern und hochladen.';
+      f.hidden = false;
+      return false;
+    } finally {
+      bildLaedt = false; $('wSpeichern').disabled = false;
+    }
+  }
   $('wBildUrl').addEventListener('change', function () {
     var u = this.value.trim();
     if (!u) { bildZeigen(null); return; }
-    if (!sichereUrl(u)) { $('wFehler').textContent = 'Der Bild-Link muss mit https:// beginnen.'; $('wFehler').hidden = false; return; }
-    bildZeigen(u);
+    bildLinkSetzen(u);
   });
+  $('wBildUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } });
   $('wBildWeg').addEventListener('click', function () { bildZeigen(null); });
 
-  /* Infos aus Link holen (Edge Function "link-info") */
+  /* ---------- Infos aus Link holen (Edge Function "link-info") ----------
+     Auto-ausgefüllte Felder dürfen bei einem neuen Klick überschrieben werden,
+     selbst getippte Eingaben bleiben unangetastet. */
+  var autoFelder = {};
+  ['wName', 'wPreis'].forEach(function (id) { $(id).addEventListener('input', function () { autoFelder[id] = false; }); });
+
+  async function inEuro(betrag, waehrung) {
+    if (!waehrung || waehrung === 'EUR') return { wert: betrag };
+    var j = await D.direktJson('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=' + encodeURIComponent(waehrung));
+    var k = j && j.rates && j.rates[waehrung];
+    return k ? { wert: Math.round(betrag / k * 100) / 100, hinweis: 'umgerechnet aus ' + betrag.toLocaleString('de-DE') + ' ' + waehrung } : null;
+  }
+
   async function infosHolen(automatisch) {
     var u = $('wLink').value.trim();
     var s = $('wInfoStatus');
     if (!sichereUrl(u)) { if (!automatisch) { s.textContent = 'Bitte zuerst einen Link mit https:// einfügen.'; s.hidden = false; } return; }
-    s.textContent = 'Hole Infos …'; s.hidden = false;
-    $('wInfos').disabled = true;
+    s.textContent = '✨ Hole Infos … (bei manchen Shops bis zu 30 Sekunden)'; s.hidden = false;
+    $('wInfos').disabled = true; $('wSpeichern').disabled = true;
     try {
       var r = await fetch(S.config.url + '/functions/v1/link-info', {
         method: 'POST', headers: { 'Content-Type': 'application/json', apikey: S.config.key },
@@ -349,19 +429,37 @@
         s.textContent = (j && j.fehler ? j.fehler : 'Keine Infos gefunden') + ' – bitte von Hand ausfüllen.';
         return;
       }
-      var gefuellt = [];
-      if (j.titel && !$('wName').value.trim()) { $('wName').value = j.titel; gefuellt.push('Name'); }
-      if (typeof j.preis === 'number' && (!j.waehrung || j.waehrung === 'EUR') && !$('wPreis').value.trim()) {
-        $('wPreis').value = j.preis.toFixed(2).replace('.', ','); gefuellt.push('Preis');
-      }
-      if (j.bild && !bildAktuell) { bildZeigen(j.bild); gefuellt.push('Bild'); }
-      s.textContent = gefuellt.length ? '✨ Übernommen: ' + gefuellt.join(', ') + (j.shop ? ' (' + j.shop + ')' : '') : 'Nichts Neues gefunden – die Felder sind schon ausgefüllt.';
+      if (j.herkunft) console.info('link-info:', j.herkunft);
+      var gefuellt = [], fehlt = [];
+      if (j.titel && (!$('wName').value.trim() || autoFelder.wName)) { $('wName').value = j.titel; autoFelder.wName = true; gefuellt.push('Name'); }
+      var preisHinweis = '';
+      if (typeof j.preis === 'number') {
+        if (!$('wPreis').value.trim() || autoFelder.wPreis) {
+          var e = await inEuro(j.preis, j.waehrung);
+          if (e) {
+            $('wPreis').value = e.wert.toFixed(2).replace('.', ',');
+            autoFelder.wPreis = true; gefuellt.push('Preis');
+            if (e.hinweis) preisHinweis = ' (' + e.hinweis + ')';
+          }
+        }
+      } else fehlt.push('Preis');
+      if (j.bild) {
+        if (!bildAktuell || autoFelder.bild) {
+          s.textContent = '✨ ' + (gefuellt.length ? gefuellt.join(', ') + ' übernommen – ' : '') + 'lade Bild …';
+          var b = await bildUebernehmen(j.bild);
+          if (b) { bildZeigen(b.url); autoFelder.bild = true; gefuellt.push('Bild'); }
+          else fehlt.push('Bild');
+        }
+      } else fehlt.push('Bild');
+      var text = gefuellt.length ? '✨ Übernommen: ' + gefuellt.join(', ') + preisHinweis + (j.shop ? ' · ' + j.shop : '') : 'Nichts Neues – die Felder sind schon ausgefüllt.';
+      if (fehlt.length) text += ' · Nicht gefunden: ' + fehlt.join(', ') + ' – bitte ergänzen.';
+      s.textContent = text;
     } catch (e) {
       s.textContent = e && e.message === 'fehlt'
         ? 'Die Funktion „link-info“ ist noch nicht eingerichtet – bitte von Hand ausfüllen.'
         : 'Infos konnten nicht geholt werden – bitte von Hand ausfüllen.';
     } finally {
-      $('wInfos').disabled = false;
+      $('wInfos').disabled = false; $('wSpeichern').disabled = bildLaedt;
     }
   }
   $('wInfos').addEventListener('click', function () { infosHolen(false); });

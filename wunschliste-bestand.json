@@ -1,0 +1,236 @@
+{
+ "listen": [
+  {
+   "titel": "Technik Gadgets",
+   "emoji": "📱",
+   "wuensche": [
+    {
+     "name": "UGREEN Kabelhalter (6 Stück, magnetisch)",
+     "link": "https://www.amazon.de/dp/B0DXDVLV4W/",
+     "preis": 6.13,
+     "bild_url": "bilder/kabelhalter.jpg",
+     "notiz": "Selbstklebende Magnetclips für Kabel bis 7,5 mm, öffnen sich mit einer Hand. – Mama, ich hab den Kabelsalat im Griff",
+     "top": true
+    },
+    {
+     "name": "GLORIOUS Spiral-Tastaturkabel (Ghost White, vergoldet)",
+     "link": "https://www.amazon.de/dp/B08SW545Q3/",
+     "preis": 11.9,
+     "bild_url": "bilder/spiral-kabel.jpg",
+     "notiz": "USB-C auf USB-A, doppelt geflochtene Ummantelung, abnehmbarer Aviator-Stecker. – gefällt mir am Besten :)",
+     "top": true
+    },
+    {
+     "name": "POWR Kartenetui aus Metall",
+     "link": "https://www.amazon.de/dp/B07M5GHGGG/",
+     "preis": 11.89,
+     "bild_url": "bilder/kartenetui.jpg",
+     "notiz": "Schmaler Cardholder mit RFID- und NFC-Schutz, Farbe Grau. – Mama, damit meine Karten nicht mehr wild rumfliegen",
+     "top": true
+    },
+    {
+     "name": "UGREEN Kabelorganisator (6 Silikon-Clips)",
+     "link": "https://www.amazon.de/dp/B0G92PGJM9/",
+     "preis": 11.72,
+     "bild_url": "bilder/kabelorganisator.jpg",
+     "notiz": "Magnetische Kabelhalter zum Aufkleben, für USB-C, Lightning und Audiokabel.",
+     "top": false
+    },
+    {
+     "name": "UGREEN USB-C Adapter (3er Pack)",
+     "link": "https://www.amazon.de/dp/B0CY1Y3TSQ/",
+     "preis": 4.99,
+     "bild_url": "bilder/usb-c-adapter.jpg",
+     "notiz": "USB-A auf USB-C, 10 Gbps. Passt u. a. zu iPhone 17, iPad, Galaxy und Laptop.",
+     "top": false
+    },
+    {
+     "name": "Spigen Rugged Armor Handyhülle (Pixel 9 Pro)",
+     "link": "https://www.amazon.de/dp/B0CVRL97VM/",
+     "preis": 12.74,
+     "bild_url": "bilder/pixel9-huelle.jpg",
+     "notiz": "Matte Black, Carbonfaser-Muster, sicherer Griff, Air Cushion Tech.",
+     "top": false
+    },
+    {
+     "name": "Anker 7-in-1 USB-C Hub (4K@60Hz HDMI)",
+     "link": "https://www.amazon.de/dp/B0DXJQT19B/",
+     "preis": 16.71,
+     "bild_url": "bilder/anker-usb-hub.jpg",
+     "notiz": "85 W Power Delivery, USB-A- und USB-C-3.0-Ports, SD- und microSD-Kartenleser. Ohne Netzteil.",
+     "top": false
+    }
+   ]
+  },
+  {
+   "titel": "Deko Zimmer",
+   "emoji": "🏠",
+   "wuensche": [
+    {
+     "name": "Hulkbuster mit Iron Man",
+     "link": "https://www.amazon.de/dp/B0D1D5WPXV/",
+     "preis": 15.4,
+     "bild_url": "bilder/hulkbuster.jpg",
+     "notiz": "Bitty POP! Bitty Bot aus The Infinity Saga, 2 Figuren in einer Box. – Mein Liebling",
+     "top": true
+    },
+    {
+     "name": "Grogu mit Snack (Mandalorian)",
+     "link": "https://www.amazon.de/dp/B08HH72K6J/",
+     "preis": 12.8,
+     "bild_url": "bilder/grogu.jpg",
+     "notiz": "Star Wars, Nr. 841, Bobblehead. – Mein Liebling",
+     "top": true
+    },
+    {
+     "name": "Ghost Face (Scream)",
+     "link": "https://www.amazon.de/dp/B0CND1KMSD/",
+     "preis": 16.0,
+     "bild_url": "bilder/ghost-face.jpg",
+     "notiz": "Movies, Nr. 1607, Vinyl-Sammelfigur. – Buuuuuuuh!!!!!!!",
+     "top": true
+    },
+    {
+     "name": "Vecna (Stranger Things)",
+     "link": "https://www.amazon.de/dp/B08HH6PNP7/",
+     "preis": 13.6,
+     "bild_url": "bilder/vecna.jpg",
+     "notiz": "Television, Nr. 1806, Vinyl-Sammelfigur.",
+     "top": false
+    },
+    {
+     "name": "Thor (Avengers: Doomsday)",
+     "link": "https://www.amazon.de/dp/B0GNS5V632/",
+     "preis": 15.99,
+     "bild_url": "bilder/thor.jpg",
+     "notiz": "Marvel, Nr. 1637, Bobblehead.",
+     "top": false
+    },
+    {
+     "name": "Harry Potter",
+     "link": "https://www.amazon.de/dp/B0F9YR68RR/",
+     "preis": 10.26,
+     "bild_url": "bilder/harry-potter.jpg",
+     "notiz": "Harry Potter, Nr. 196, Vinyl-Sammelfigur.",
+     "top": false
+    },
+    {
+     "name": "Darth Maul (Star Wars)",
+     "link": "https://www.amazon.de/dp/B08HH567L5/",
+     "preis": 12.8,
+     "bild_url": "bilder/maul.jpg",
+     "notiz": "Star Wars, Nr. 828, Bobblehead.",
+     "top": false
+    },
+    {
+     "name": "Superman (2025)",
+     "link": "https://www.amazon.de/dp/B0DGBZBJCC/",
+     "preis": 12.8,
+     "bild_url": "bilder/superman.jpg",
+     "notiz": "Heroes, Nr. 562, Vinyl-Sammelfigur.",
+     "top": false
+    },
+    {
+     "name": "Patrick Star (SpongeBob Movie)",
+     "link": "https://www.amazon.de/dp/B0DZXTQF4X/",
+     "preis": 11.2,
+     "bild_url": "bilder/patrick-star.jpg",
+     "notiz": "Movies, Nr. 1939, Vinyl-Sammelfigur.",
+     "top": false
+    },
+    {
+     "name": "Winter Soldier (Metallic)",
+     "link": "https://www.amazon.de/dp/B07JJF5T5W/",
+     "preis": 16.0,
+     "bild_url": "bilder/winter-soldier.jpg",
+     "notiz": "Marvel, Nr. 1673, Bobblehead. Aktuell nur vorbestellbar.",
+     "top": false
+    },
+    {
+     "name": "Gollum (leuchtet im Dunkeln)",
+     "link": "https://www.amazon.de/dp/B0DP7B8NX5/",
+     "preis": 14.99,
+     "bild_url": "bilder/gollum.jpg",
+     "notiz": "Plus, Nr. 1831, Glow in the Dark.",
+     "top": false
+    },
+    {
+     "name": "Gizmo mit 3D-Brille",
+     "link": "https://www.amazon.de/dp/B084J116LN/",
+     "preis": 16.0,
+     "bild_url": "bilder/gizmo.jpg",
+     "notiz": "Movies, Nr. 1146, Vinyl-Sammelfigur.",
+     "top": false
+    },
+    {
+     "name": "John Rambo",
+     "link": "https://www.amazon.de/dp/B0FG3T3ZQQ/",
+     "preis": 11.99,
+     "bild_url": "bilder/rambo.jpg",
+     "notiz": "Rambo, Nr. 2003, Vinyl-Sammelfigur.",
+     "top": false
+    },
+    {
+     "name": "Legolas (Herr der Ringe)",
+     "link": "https://www.amazon.de/dp/B07DFDV368/",
+     "preis": 11.2,
+     "bild_url": "bilder/legolas.jpg",
+     "notiz": "Movies, Nr. 628, Vinyl-Sammelfigur.",
+     "top": false
+    },
+    {
+     "name": "Glorious Fox Switch Toy (Fox)",
+     "link": "https://www.galaxus.de/de/s1/product/glorious-fox-switch-toy-figur-fox-maus-tastatur-zubehoer-24122329",
+     "preis": 6.43,
+     "bild_url": "bilder/fox.jpg",
+     "notiz": "Kleine Fuchs-Figur aus dem Glorious-Zubehör für Maus und Tastatur.",
+     "top": false
+    }
+   ]
+  },
+  {
+   "titel": "Lifestyle (Mode)",
+   "emoji": "👕",
+   "wuensche": [
+    {
+     "name": "Blend Leinenhose BHABAN",
+     "link": "https://www.otto.de/p/blend-leinenhose-bhaban-linen-mix-gemuetliche-leinenmix-hose-mit-elastischem-bund-und-kordel-C2025150557/?variationId=2025150559",
+     "preis": 34.39,
+     "bild_url": "bilder/blend-leinenhose.jpg",
+     "notiz": "Schlupfhose mit elastischem Bund und Kordel, sommerlich, mit hohem Baumwollanteil. Farbe Black Beauty, Größe M.",
+     "top": false
+    },
+    {
+     "name": "Blend Kurzarmhemd BHABAN",
+     "link": "https://www.otto.de/p/blend-kurzarmhemd-bhaban-shirt-pp-noos-aus-baumwollmischung-mit-leinen-regular-fit-pflegeleicht-C2025150057/?variationId=2025150059",
+     "preis": 27.19,
+     "bild_url": "bilder/blend-hemd.jpg",
+     "notiz": "Aus Baumwollmischung mit Leinen, Regular Fit, pflegeleicht. Farbe Black Beauty, Größe M.",
+     "top": false
+    }
+   ]
+  },
+  {
+   "titel": "Potenzielle Weihnachtsgeschenke",
+   "emoji": "🎁",
+   "wuensche": [
+    {
+     "name": "GTA VI – Ultimate Edition",
+     "link": "https://www.idealo.de/preisvergleich/MainSearchProductCategory.html?q=GTA+VI+Ultimate+Edition",
+     "preis": null,
+     "bild_url": "bilder/gta-vi.jpg",
+     "notiz": "Aktuell gibt es noch kein günstiges Angebot. – Eventuell für die Weihnachtsferien?",
+     "top": false
+    },
+    {
+     "name": "Intel Core i5-14600KF (Tray)",
+     "link": "https://www.idealo.de/preisvergleich/OffersOfProduct/203357444_-core-i5-14600kf-tray-intel.html",
+     "preis": null,
+     "bild_url": "bilder/intel-i5-14600kf.jpg",
+     "notiz": "Aktuell noch nicht so günstig. – Muss deutlich unter 200 € liegen, sonst zu teuer!",
+     "top": false
+    }
+   ]
+  }
+ ]
+}

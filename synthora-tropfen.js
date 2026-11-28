@@ -21,8 +21,11 @@ var TROPFEN_EINSTELLUNGEN = {
   groesse: [2.3, 4.2],        // Tropfenradius in px (min, max) – wird mit Pflanzengroesse skaliert
   wachsenAnSpitze: 1.35,      // so viel groesser wird er, bevor er abfaellt
   haengenAnSpitzeMs: [700, 2200],
-  schwerkraft: 900,           // px/s^2 beim Herunterfallen
-  fallStrecke: 170,           // px, nach denen ein fallender Tropfen ausgeblendet ist
+  schwerkraft: 620,           // px/s^2 beim Herunterfallen (kleiner = gemächlicher)
+  maxFallTempo: 480,          // px/s Höchstgeschwindigkeit (Luftwiderstand) – so bleibt er verfolgbar
+  klarSichtbarMs: 900,        // so lange fällt ein Tropfen gestochen scharf
+  verschwimmDauerMs: 1100,    // danach verschwimmt und verblasst er langsam über diese Zeit
+  verschwimmStaerke: 6,       // wie stark er am Ende verschwimmt (px Unschärfe)
 
   nassSpur: true,             // feine, nasse Spur hinter dem Tropfen
   spurDauerMs: 5000,          // wie lange die Spur sichtbar bleibt
@@ -114,14 +117,18 @@ var TROPFEN_EINSTELLUNGEN = {
   function aktualisieren(t, dt, jetzt) {
     if (t.zustand === 'fallen') {
       var f = t.fall;
-      f.vy += E.schwerkraft * dt;
+      f.vy = Math.min(E.maxFallTempo, f.vy + E.schwerkraft * dt);
+      f.zeit += dt * 1000;
       f.vx *= 0.98;
       t.x += f.vx * dt; t.y += f.vy * dt;
       f.strecke += Math.hypot(f.vx, f.vy) * dt;
       t.ux = f.vx; t.uy = f.vy;
       var n = Math.hypot(t.ux, t.uy) || 1; t.ux /= n; t.uy /= n;
-      t.alpha = Math.max(0, 1 - f.strecke / E.fallStrecke);
-      t.r = Math.max(0.8, t.r * (1 - dt * 0.4));
+      // erst eine Weile klar sichtbar, dann langsam verschwimmen und verblassen
+      var v = Math.min(1, Math.max(0, (f.zeit - E.klarSichtbarMs) / E.verschwimmDauerMs));   // 0..1
+      v = v * v * (3 - 2 * v);                                                       // sanfte Kurve
+      t.unschaerfe = v;
+      t.alpha = 1 - v;
       return t.alpha > 0.02 && t.y < H + 20;
     }
 
@@ -142,7 +149,7 @@ var TROPFEN_EINSTELLUNGEN = {
       t.rZiel = t.rBasis * E.wachsenAnSpitze;
       if (jetzt > t.haengenBis) {
         t.zustand = 'fallen';
-        t.fall = { vx: t.ux * 14, vy: 10, strecke: 0 };
+        t.fall = { vx: t.ux * 14, vy: 10, strecke: 0, zeit: 0 };
         return true;
       }
     }
@@ -180,9 +187,17 @@ var TROPFEN_EINSTELLUNGEN = {
     violett: { rim: '245,220,255', tief: '30,10,40',  kaust: '255,190,250' }
   };
 
+  var FILTER_OK = null;
   function zeichneTropfen(t) {
     var r = t.r, a = t.alpha;
     if (r < 0.3 || a <= 0) return;
+    // Verschwimmen beim Fallen: echte Unschärfe, wo der Browser sie kann, sonst weich ausdehnen
+    if (FILTER_OK === null) FILTER_OK = typeof ctx.filter === 'string';
+    var v = t.unschaerfe || 0, unscharf = v > 0.02;
+    if (unscharf) {
+      if (FILTER_OK) ctx.filter = 'blur(' + (v * E.verschwimmStaerke).toFixed(2) + 'px)';
+      else r *= 1 + v * 0.7;
+    }
     var c = TINT[t.tint] || TINT.blatt;
     var speed = t.zustand === 'fallen' ? Math.min(1, t.fall.vy / 400) : Math.min(1, t.v / 25);
     var streck = 1 + speed * (t.zustand === 'fallen' ? 0.9 : 0.25);
@@ -253,6 +268,7 @@ var TROPFEN_EINSTELLUNGEN = {
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.beginPath(); ctx.arc(t.x + r * 0.32, t.y + r * 0.3, Math.max(0.35, r * 0.1), 0, Math.PI * 2); ctx.fill();
     ctx.restore();
+    if (unscharf && FILTER_OK) ctx.filter = 'none';
   }
 
   function zeichneSpuren(jetzt) {

@@ -762,3 +762,30 @@ body.bearbeiten .modul-neu { display: flex; gap: 0.6rem; flex-wrap: wrap; }
   .bild-vorschau { width: 100%; height: 160px; }
   .liste-aktionen { width: 100%; }
 }
+
+/* Merken-Knopf (Lesezeichen) */
+.merken-box { width: min(600px, 100%); }
+.merken-box > p { color: var(--text-2); font-size: 0.92rem; line-height: 1.5; margin-top: 0.5rem; }
+.merken-box h3 { font-family: "Sora", "Inter", sans-serif; font-size: 0.95rem; font-weight: 600; margin: 1.2rem 0 0.5rem; }
+.merken-box ol { padding-left: 1.3rem; color: var(--text-2); font-size: 0.9rem; line-height: 1.55; display: grid; gap: 0.4rem; }
+.merken-box ol b { color: var(--text); }
+.merken-box kbd { font: inherit; font-size: 0.8rem; padding: 0.05rem 0.4rem; border-radius: 5px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); color: var(--text); }
+.merken-ziehen {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin: 1.2rem 0 0.4rem; padding: 1rem;
+  border: 1px dashed rgba(94, 231, 242, 0.45); border-radius: 12px; background: rgba(94, 231, 242, 0.04);
+}
+.merken-ziehen span { color: var(--text-2); font-size: 0.85rem; }
+.merken-lesezeichen {
+  display: inline-flex; align-items: center; gap: 0.4rem; cursor: grab; text-decoration: none; font-weight: 600;
+  color: #0a0d13; padding: 0.6rem 1.1rem; border-radius: 999px;
+  background: linear-gradient(90deg, var(--cyan), var(--violet)); box-shadow: 0 0 22px rgba(94, 231, 242, 0.35);
+}
+.merken-lesezeichen:active { cursor: grabbing; }
+.merken-kopiert { font-size: 0.82rem; color: #5ef2a4; margin-left: 0.4rem; }
+.merk-wartet { border-color: rgba(94, 231, 242, 0.4); background: rgba(94, 231, 242, 0.06); }
+.feld select {
+  width: 100%; font: inherit; font-size: 0.95rem; color: var(--text); cursor: pointer;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 10px; padding: 0.65rem 0.85rem; outline: none;
+}
+.feld select option { background: #141a26; color: var(--text); }
+.feld select:focus { border-color: rgba(94, 231, 242, 0.55); box-shadow: 0 0 0 3px rgba(94, 231, 242, 0.12); }

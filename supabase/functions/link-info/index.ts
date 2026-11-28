@@ -480,6 +480,8 @@ function sichtbarePreise(html: string, preis: Sammler<number>, waehrung: Sammler
     const attr = (m[0].slice(0, m[0].indexOf(">")).match(/(?:class|id|data-test(?:id)?)\s*=\s*["']([^"']*)["']/gi) ?? []).join(" ");
     if (istNichtPreis(attr)) continue;
     const t = text(m[2]);
+    if (/UVP|statt|vorher|früher|unverbindlich|Grundpreis|Versand|\/\s?(?:kg|g|l|ml|m|Stück|St\.)\b|pro\s/i.test(t)) continue;
+    if ((t.match(/\d[\d.,]*\s*(?:€|EUR)|€\s*\d/g) ?? []).length > 1) continue;      // Bereich mit mehreren Preisen
     const g = t.match(geld);
     if (!g) continue;
     const z = betrag(g[1] ?? g[2]);

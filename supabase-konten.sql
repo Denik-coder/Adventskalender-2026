@@ -71,8 +71,10 @@ create policy "eigenes Profil ändern" on public.profile
 -- Kein insert/delete von der Webseite aus: das Profil legt der Trigger unten an,
 -- gelöscht wird es automatisch mit dem Konto.
 
--- Nur die Einstellungen dürfen von der Webseite aus geändert werden, nicht der Name/die ID
-revoke update on public.profile from anon, authenticated;
+-- Zugriffsrechte ausdrücklich vergeben (das Projekt gibt neuen Tabellen nicht automatisch API-Zugriff).
+-- Nur die Einstellungen dürfen von der Webseite aus geändert werden, nicht der Name/die ID.
+grant usage on schema public to anon, authenticated;
+revoke all on public.profile from anon, authenticated;
 grant  select on public.profile to authenticated;
 grant  update (einstellungen) on public.profile to authenticated;
 

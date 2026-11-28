@@ -166,6 +166,7 @@
     { n: 'Snake', d: 'Zeitvertreib', u: 'snake.html', s: 'spiel games snake zeitvertreib' },
     { n: 'Rex', d: 'Zeitvertreib', u: 'rex.html', s: 'spiel games rex dino zeitvertreib' },
     { n: 'Wunschliste', d: 'Deine Wunschlisten', u: 'wunschliste.html', s: 'wunschliste wünsche geschenke ideen liste' },
+    { n: 'Community', d: 'Teilen, entdecken, kommentieren', u: 'community.html', s: 'community teilen freunde listen watchlist profil kommentare' },
     { n: 'Adventskalender', d: 'Ideen für mich & andere', u: 'adventskalender.html', s: 'advent weihnachten geschenke ideen' },
     { n: 'Deko Zimmer', d: 'Wunschliste', u: 'deko-zimmer.html', s: 'deko zimmer funko figuren' },
     { n: 'Technik Gadgets', d: 'Wunschliste', u: 'technik-gadgets.html', s: 'technik gadgets kabel usb' },

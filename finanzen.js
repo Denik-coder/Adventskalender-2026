@@ -80,6 +80,26 @@
     return null;
   }
 
+  /* Supabase Edge Function "kurse" (schnell, serverseitig). null = nicht erreichbar */
+  var funktionDa = true;
+  async function kurseFunktion(body) {
+    if (!funktionDa) return null;
+    var cfg = S.config;
+    var ctrl = new AbortController();
+    var t = setTimeout(function () { ctrl.abort(); }, 12000);
+    try {
+      var r = await fetch(cfg.url + '/functions/v1/kurse', {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', apikey: cfg.key },
+        body: JSON.stringify(body)
+      });
+      if (r.status === 404) { funktionDa = false; console.warn('Edge Function "kurse" ist noch nicht eingerichtet.'); return null; }
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) { return null; }
+    finally { clearTimeout(t); }
+  }
+
   function inEuro(preis, waehrung) {
     if (!isFinite(preis)) return null;
     var w = String(waehrung || '').trim();
@@ -96,7 +116,7 @@
     var KEY = 'syn-aktie-' + a.s;
     var c = !neu && D.cache.lies(KEY, 1800e3);
     if (c) return c.d;
-    var j = await D.holJson('https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(a.s) + '?interval=1d&range=5d');
+    var j = await D.holJson('https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(a.s) + '?interval=1d&range=1d');
     var m = j && j.chart && j.chart.result && j.chart.result[0] && j.chart.result[0].meta;
     if (m && isFinite(m.regularMarketPrice) && m.regularMarketPrice > 0) {
       var vorher = m.chartPreviousClose || m.previousClose;
@@ -132,16 +152,38 @@
     });
   }
 
+  /* Alle Aktien auf einmal über die Edge Function; nur wenn die nicht erreichbar ist,
+     einzeln über den langsamen Browser-Weg */
+  async function ladeAktien(liste, neu) {
+    var offen = liste.filter(function (a) {
+      if (neu) return true;
+      var c = D.cache.lies('syn-aktie-' + a.s, 600e3);
+      if (c) { aktienDaten[a.s] = c.d; return false; }
+      return true;
+    });
+    malen();
+    if (!offen.length) return;
+    var j = await kurseFunktion({ symbole: offen.map(function (a) { return a.s; }) });
+    if (j && j.kurse) {
+      offen.forEach(function (a) {
+        var k = j.kurse[a.s.toUpperCase()];
+        var d = k ? { original: k.preis, waehrung: k.waehrung, ch: k.ch, name: k.name } : { fehler: true };
+        aktienDaten[a.s] = d;
+        if (!d.fehler) D.cache.schreib('syn-aktie-' + a.s, d);
+      });
+      malen();
+      return;
+    }
+    await Promise.all(offen.map(function (a) {
+      return ladeAktie(a, true).then(function (d) { aktienDaten[a.s] = d; malen(); });
+    }));
+  }
+
   async function allesLaden(neu) {
     $('stand').textContent = 'wird geladen …';
     kurse = await ladeKurse(neu);
     malen();
-    await Promise.all([
-      ladeKrypto(neu).then(malen),
-      Promise.all(auswahl.aktien.map(function (a) {
-        return ladeAktie(a, neu).then(function (d) { aktienDaten[a.s] = d; malen(); });
-      }))
-    ]);
+    await Promise.all([ladeKrypto(neu).then(malen), ladeAktien(auswahl.aktien, neu)]);
     standLetzt = Date.now();
     $('stand').textContent = 'Stand ' + D.uhrzeit(standLetzt) + ' Uhr';
   }
@@ -161,12 +203,14 @@
     var mitte = document.createElement('span'); mitte.className = 'mitte';
     var n = document.createElement('b'); n.textContent = opts.name;
     var s = document.createElement('small'); s.textContent = opts.sub || '';
-    mitte.appendChild(n); mitte.appendChild(s);
+    mitte.appendChild(n);
+    if (!opts.subBreit) mitte.appendChild(s);
     var w = document.createElement('span'); w.className = 'wert';
     if (opts.laedt) w.innerHTML = '<i class="lade"></i>';
     else w.textContent = opts.wert;
     if (opts.fehler) { w.classList.add('fehlt'); w.title = 'Kurs gerade nicht abrufbar'; }
     r.appendChild(marke); r.appendChild(mitte); r.appendChild(w); r.appendChild(aenderung(opts.ch));
+    if (opts.subBreit && opts.sub) { s.className = 'zeile-sub'; r.appendChild(s); }   // eigene Zeile, nie abgeschnitten
     if (seite.bearbeiten) r.appendChild(M.zeilenWerkzeuge(opts.index, opts.laenge, opts.aktion));
     return r;
   }
@@ -179,7 +223,7 @@
       var r = kurse && kurse.rates && kurse.rates[code];
       var v = kurse && kurse.vorher && kurse.vorher[code];
       w.appendChild(zeile({
-        marke: code, name: WAEHRUNGEN[code] || code, sub: r ? '1 ' + code + ' = ' + D.preis(1 / r) + ' €' : '',
+        marke: code, name: WAEHRUNGEN[code] || code, sub: r ? '1 ' + code + ' = ' + D.preis(1 / r) + ' €' : '', subBreit: true,
         wert: r ? D.preis(r) + ' ' + code : '–', laedt: !kurse, fehler: kurse && !r,
         ch: r && v ? (r - v) / v * 100 : null,          // Veränderung von „1 € = x“ zum Vortag
         index: i, laenge: auswahl.waehrungen.length, aktion: aktion('waehrungen')
@@ -224,18 +268,8 @@
   }
 
   /* =================== Bearbeiten =================== */
-  var speichernVerzoegert = D.entprellen(async function () {
-    seite.status('Speichern …');
-    try {
-      await S.speichern({ finanzen: kopie(auswahl) });
-      seite.status('Gespeichert ✓');
-    } catch (e) {
-      console.warn(e);
-      seite.status('Speichern fehlgeschlagen – bitte erneut versuchen.', true);
-    }
-  }, 600);
-
-  function geaendert() { malen(); speichernVerzoegert(); }
+  var vorher = null;     // Stand beim Start des Bearbeitens (für "Abbrechen")
+  function geaendert() { malen(); seite.aendern(); }
 
   function aktion(teil) {
     return function (was, i) { auswahl[teil] = M.verschiebe(auswahl[teil], was, i); geaendert(); };
@@ -260,6 +294,11 @@
           return auswahl.waehrungen.indexOf(c) < 0 && (c.toLowerCase().indexOf(q) >= 0 || WAEHRUNGEN[c].toLowerCase().indexOf(q) >= 0);
         }).map(function (c) { return { titel: WAEHRUNGEN[c], rechts: c, wert: c }; });
       },
+      keinTreffer: function (q) {
+        return /^(eur|euro?|€)/i.test(q.trim())
+          ? 'Der Euro ist die Basis: Jede Zeile zeigt, was 1 € in der anderen Währung wert ist – und darunter umgekehrt, was 1 Einheit in Euro kostet.'
+          : 'Nichts gefunden.';
+      },
       waehle: function (c) { hinzufuegen('waehrungen', c, function (x) { return x; }); }
     }));
 
@@ -267,6 +306,12 @@
     $('neuAktien').appendChild(M.suchfeld({
       platzhalter: '+ Aktie oder ETF, z. B. Apple',
       suche: async function (q) {
+        var f = await kurseFunktion({ suche: q });
+        if (f && f.treffer) {
+          return f.treffer.map(function (x) {
+            return { titel: x.name, sub: [x.boerse, x.typ].filter(Boolean).join(' · '), rechts: x.symbol, wert: { s: x.symbol, n: x.name } };
+          });
+        }
         var j = await D.holJson('https://query1.finance.yahoo.com/v1/finance/search?q=' + encodeURIComponent(q) +
                                 '&quotesCount=10&newsCount=0&lang=de-DE&region=DE');
         if (!j) return null;
@@ -282,15 +327,15 @@
         kuerzel = kuerzel.toUpperCase().replace(/\s+/g, '');
         if (!/^[A-Z0-9.^=-]{1,15}$/.test(kuerzel)) { seite.status('Ungültiges Kürzel.', true); return; }
         seite.status('Prüfe ' + kuerzel + ' …');
-        var d = await ladeAktie({ s: kuerzel, n: kuerzel }, true);
+        var j = await kurseFunktion({ symbole: [kuerzel] });
+        var k = j && j.kurse && j.kurse[kuerzel];
+        var d = k ? { original: k.preis, waehrung: k.waehrung, ch: k.ch, name: k.name } : (j ? { fehler: true } : await ladeAktie({ s: kuerzel, n: kuerzel }, true));
         if (d.fehler) { seite.status('Zu „' + kuerzel + '“ wurde kein Kurs gefunden.', true); return; }
         aktienDaten[kuerzel] = d;
-        if (hinzufuegen('aktien', { s: kuerzel, n: d.name || kuerzel }, function (x) { return x.s; })) seite.status('');
+        hinzufuegen('aktien', { s: kuerzel, n: d.name || kuerzel }, function (x) { return x.s; });
       },
       waehle: function (w) {
-        if (hinzufuegen('aktien', w, function (x) { return x.s; })) {
-          ladeAktie(w, true).then(function (d) { aktienDaten[w.s] = d; malen(); });
-        }
+        if (hinzufuegen('aktien', w, function (x) { return x.s; })) ladeAktien([w], true);
       }
     }));
 
@@ -312,7 +357,12 @@
   }
 
   /* =================== Start =================== */
-  var seite = M.seite({ onModus: function (an) { malen(); if (an) { var f = document.querySelector('#neuAktien .modul-suche'); if (f) f.fokus(); } } });
+  var seite = M.seite({
+    onStart: function () { vorher = kopie(auswahl); },
+    onFertig: function () { return S.speichern({ finanzen: kopie(auswahl) }); },
+    onAbbrechen: function () { if (vorher) auswahl = vorher; vorher = null; },
+    onModus: function () { malen(); }
+  });
   $('aktualisieren').addEventListener('click', function () {
     aktienDaten = {}; kryptoDaten = {}; malen(); allesLaden(true);
   });

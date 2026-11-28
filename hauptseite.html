@@ -102,11 +102,16 @@
     </div>
 
     <div class="profil">
-      <button type="button" id="profilKnopf" aria-haspopup="true" aria-expanded="false">Profil</button>
+      <button type="button" id="profilKnopf" aria-haspopup="true" aria-expanded="false">
+        <span class="profil-punkt" aria-hidden="true"></span><span id="profilName">Anmelden</span>
+      </button>
       <div class="profil-menue" id="profilMenue" hidden>
-        <p>Angemeldet als Niklas</p>
+        <p>Angemeldet als <b id="profilMenueName"></b></p>
+        <button type="button" id="anpassenKnopf">⚙️ Dashboard anpassen</button>
         <a href="widget.html">📱 Semesterplan-Widget</a>
         <a href="adventskalender.html">🎄 Adventskalender</a>
+        <hr>
+        <button type="button" id="abmeldenKnopf">↩ Abmelden</button>
       </div>
     </div>
   </header>
@@ -130,12 +135,14 @@
 
     <div class="kacheln-titel" id="dashboard">
       <h2>Dashboard</h2>
-      <span>Wähle einen Bereich</span>
+      <span id="dashboardHinweis">Wähle einen Bereich</span>
+      <button type="button" class="mini-knopf" id="anpassenKnopf2" hidden>⚙️ Anpassen</button>
     </div>
+    <p class="kacheln-leer" id="kachelnLeer" hidden>Du hast alle Kacheln ausgeblendet. Über <b>⚙️ Anpassen</b> holst du sie zurück.</p>
 
     <nav class="kacheln" aria-label="Bereiche">
 
-      <a class="kachel" href="semesterplaner.html">
+      <a class="kachel" data-id="semester" href="semesterplaner.html">
         <div class="kachel-flaeche">
           <span class="kachel-licht"></span><span class="kachel-glanz"></span>
           <span class="kachel-icon">
@@ -150,7 +157,7 @@
         </div>
       </a>
 
-      <a class="kachel" href="adventskalender.html#finanzen">
+      <a class="kachel" data-id="finanzen" href="adventskalender.html#finanzen">
         <div class="kachel-flaeche">
           <span class="kachel-licht"></span><span class="kachel-glanz"></span>
           <span class="kachel-icon">
@@ -165,7 +172,7 @@
         </div>
       </a>
 
-      <a class="kachel" href="snake.html" data-aktion="spiele">
+      <a class="kachel" data-id="spiele" href="snake.html" data-aktion="spiele">
         <div class="kachel-flaeche">
           <span class="kachel-licht"></span><span class="kachel-glanz"></span>
           <span class="kachel-icon">
@@ -181,7 +188,7 @@
         </div>
       </a>
 
-      <a class="kachel" href="adventskalender.html">
+      <a class="kachel" data-id="wunsch" href="adventskalender.html">
         <div class="kachel-flaeche">
           <span class="kachel-licht"></span><span class="kachel-glanz"></span>
           <span class="kachel-icon">
@@ -195,7 +202,7 @@
         </div>
       </a>
 
-      <a class="kachel" href="adventskalender.html#wetter">
+      <a class="kachel" data-id="wetter" href="adventskalender.html#wetter">
         <div class="kachel-flaeche">
           <span class="kachel-licht"></span><span class="kachel-glanz"></span>
           <span class="kachel-icon">
@@ -209,7 +216,7 @@
         </div>
       </a>
 
-      <a class="kachel kachel--leer" href="#" aria-disabled="true">
+      <a class="kachel kachel--leer" data-id="zukunft" href="#" aria-disabled="true">
         <div class="kachel-flaeche">
           <span class="kachel-licht"></span><span class="kachel-glanz"></span>
           <span class="bald">Demnächst</span>
@@ -254,9 +261,64 @@
     </div>
   </div>
 
+  <!-- Anmelden / Registrieren -->
+  <div class="dialog" id="kontoDialog" role="dialog" aria-modal="true" aria-labelledby="kontoTitel" aria-hidden="true">
+    <div class="dialog-box konto-box">
+      <button class="dialog-zu" type="button" aria-label="Schließen">×</button>
+      <h2 id="kontoTitel">Willkommen bei Synthora</h2>
+      <p>Mit deinem Konto passt du dein Dashboard an.</p>
+
+      <div class="reiter" role="tablist">
+        <button type="button" role="tab" id="reiterLogin" aria-selected="true">Anmelden</button>
+        <button type="button" role="tab" id="reiterNeu" aria-selected="false">Registrieren</button>
+      </div>
+
+      <form id="kontoForm" novalidate>
+        <label class="feld">
+          <span>Name</span>
+          <input id="kontoName" name="name" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required>
+        </label>
+        <label class="feld">
+          <span>Passwort</span>
+          <span class="pw">
+            <input id="kontoPw" name="password" type="password" autocomplete="current-password" minlength="8" required>
+            <button type="button" class="pw-zeigen" aria-label="Passwort anzeigen">👁</button>
+          </span>
+        </label>
+        <label class="feld" id="feldPw2" hidden>
+          <span>Passwort wiederholen</span>
+          <input id="kontoPw2" type="password" autocomplete="new-password" minlength="8">
+        </label>
+        <p class="feld-hinweis" id="kontoRegeln" hidden>Name: 3–20 Zeichen (Buchstaben, Zahlen, . _ -). Passwort: mindestens 8 Zeichen.</p>
+        <p class="konto-fehler" id="kontoFehler" role="alert" hidden></p>
+        <button class="knopf knopf--voll" type="submit" id="kontoSenden">Anmelden</button>
+      </form>
+      <div class="oder" aria-hidden="true"><span>oder</span></div>
+      <button type="button" class="gast-knopf" id="gastKnopf">Als Gast fortfahren</button>
+      <p class="gast-info">Als Gast siehst du Synthora in der Standard-Ansicht. Anmelden kannst du dich jederzeit oben rechts.</p>
+    </div>
+  </div>
+
+  <!-- Dashboard anpassen -->
+  <div class="dialog" id="anpassenDialog" role="dialog" aria-modal="true" aria-labelledby="anpassenTitel" aria-hidden="true">
+    <div class="dialog-box">
+      <button class="dialog-zu" type="button" aria-label="Schließen">×</button>
+      <h2 id="anpassenTitel">Dashboard anpassen</h2>
+      <p>Blende Bereiche ein oder aus und ändere die Reihenfolge.</p>
+      <ul class="anpassen-liste" id="anpassenListe"></ul>
+      <div class="anpassen-fuss">
+        <button type="button" class="mini-knopf" id="anpassenReset">Zurücksetzen</button>
+        <span class="anpassen-status" id="anpassenStatus" role="status"></span>
+        <button type="button" class="knopf knopf--voll" id="anpassenSpeichern">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script src="synthora-pflanzen.js"></script>
   <script src="synthora-tropfen.js"></script>
   <script src="synthora.js"></script>
+  <script src="synthora-konto.js"></script>
   <script type="module" src="synthora-wuerfel.js"></script>
 </body>
 </html>

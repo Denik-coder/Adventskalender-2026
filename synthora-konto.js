@@ -46,10 +46,14 @@ var SYNTHORA_SUPABASE = {
   }
   var $ = function (id) { return document.getElementById(id); };
   var NAME_MUSTER = /^[A-Za-z0-9ÄÖÜäöüß._-]{3,20}$/;
-  var CACHE_NAME = 'synthora-name', CACHE_EINST = 'synthora-einstellungen', GAST = 'synthora-willkommen-gesehen';
+  var CACHE_NAME = 'synthora-name', CACHE_EINST = 'synthora-einstellungen', GAST = 'synthora-gast';
 
   function lies(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function schreib(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+  // "Als Gast fortfahren" gilt für diesen Besuch (Tab). Beim nächsten Besuch kommt das Login-Fenster wieder.
+  function istGast() { try { return sessionStorage.getItem(GAST) === '1'; } catch (e) { return false; } }
+  function merkeGast() { try { sessionStorage.setItem(GAST, '1'); } catch (e) {} }
+  try { localStorage.removeItem('synthora-willkommen-gesehen'); } catch (e) {}   // alter Merker
 
   /* ---------- Elemente ---------- */
   var pKnopf = $('profilKnopf'), pName = $('profilName'), pMenue = $('profilMenue'), pMenueName = $('profilMenueName');
@@ -85,10 +89,14 @@ var SYNTHORA_SUPABASE = {
     $('kachelnLeer').hidden = sichtbar > 0;
   }
 
+  /* ---------- Wassertropfen ---------- */
+  var T = window.SynthoraTropfen;
+  function tropfenAnwenden(t) { if (T) T.setze(t || T.standard()); }
+
   /* gespeicherten Stand sofort anwenden -> kein Springen beim Laden */
   var cacheEinst = null;
   try { cacheEinst = JSON.parse(lies(CACHE_EINST) || 'null'); } catch (e) {}
-  if (cacheEinst && lies(CACHE_NAME)) anwenden(cacheEinst.kacheln);
+  if (cacheEinst && lies(CACHE_NAME)) { anwenden(cacheEinst.kacheln); tropfenAnwenden(cacheEinst.tropfen); }
 
   /* ---------- Anzeige je nach Login-Zustand ---------- */
   function zeigeAngemeldet(name) {
@@ -107,6 +115,7 @@ var SYNTHORA_SUPABASE = {
     $('anpassenKnopf2').hidden = true;
     if (S.gruss) S.gruss(null);
     anwenden(null);
+    tropfenAnwenden(null);
   }
   if (lies(CACHE_NAME)) zeigeAngemeldet(lies(CACHE_NAME)); else zeigeAbgemeldet();
 
@@ -148,12 +157,13 @@ var SYNTHORA_SUPABASE = {
     var zeigen = kPw.type === 'password';
     kPw.type = kPw2.type = zeigen ? 'text' : 'password';
     this.setAttribute('aria-label', zeigen ? 'Passwort verbergen' : 'Passwort anzeigen');
+    this.setAttribute('aria-pressed', String(zeigen));
     this.classList.toggle('an', zeigen);
   });
 
   function fehler(text) { kFehler.textContent = text; kFehler.hidden = !text; }
   kForm.addEventListener('input', function () { if (client) fehler(''); });
-  $('gastKnopf').addEventListener('click', function () { schreib(GAST, '1'); S.schliesse(kDialog); });
+  $('gastKnopf').addEventListener('click', function () { merkeGast(); S.schliesse(kDialog); });
 
   function kontoDialogAuf(m) {
     setzeModus(m || 'login');
@@ -182,7 +192,8 @@ var SYNTHORA_SUPABASE = {
     if (c === 'email_address_invalid' || m.indexOf('invalid') >= 0 && m.indexOf('email') >= 0)
       return 'Supabase lehnt die interne Adresse ab. (Admin: in synthora-konto.js eine andere „nutzerDomain“ eintragen.)';
     if (c.indexOf('rate_limit') >= 0 || m.indexOf('rate limit') >= 0) return 'Zu viele Versuche. Bitte warte kurz und probiere es dann noch einmal.';
-    if (c === 'signup_disabled') return 'Registrierungen sind gerade abgeschaltet.';
+    if (c === 'signup_disabled' || c === 'email_provider_disabled' || m.indexOf('signups are disabled') >= 0 || m.indexOf('signups not allowed') >= 0)
+      return 'Registrieren ist gerade nicht möglich. (Admin: In Supabase unter Authentication → Sign In / Providers „Allow new users to sign up“ und bei „Email“ den Schalter „Enable Email provider“ einschalten.)';
     if (m.indexOf('fetch') >= 0 || m.indexOf('network') >= 0) return 'Keine Verbindung zum Server. Bist du online?';
     return 'Das hat nicht geklappt: ' + ((err && err.message) || 'unbekannter Fehler');
   }
@@ -235,6 +246,7 @@ var SYNTHORA_SUPABASE = {
       schreib(CACHE_NAME, profil.name);
       schreib(CACHE_EINST, JSON.stringify(profil.einstellungen));
       anwenden(profil.einstellungen.kacheln);
+      tropfenAnwenden(profil.einstellungen.tropfen);
     } catch (e) {
       console.warn('Profil konnte nicht geladen werden:', e);
       profil = { name: name, einstellungen: cacheEinst || {} };
@@ -297,25 +309,77 @@ var SYNTHORA_SUPABASE = {
 
   function gespeichert() { return sauber(profil && profil.einstellungen && profil.einstellungen.kacheln); }
 
+  /* Regler für die Wassertropfen (Live-Vorschau, gespeichert im Konto) */
+  var tEntwurf = null;
+  var REGLER = [
+    { id: 'tropfenAnzahl', feld: 'anzahl', text: function (v) { return String(v); } },
+    { id: 'tropfenTempo', feld: 'tempo', text: prozent },
+    { id: 'tropfenGroesse', feld: 'groesse', text: prozent },
+    { id: 'tropfenHaeufigkeit', feld: 'haeufigkeit', text: prozent }
+  ];
+  function prozent(v) { return Math.round(v * 100) + ' %'; }
+  function tGespeichert() {
+    var std = T ? T.standard() : {};
+    return Object.assign(std, profil && profil.einstellungen && profil.einstellungen.tropfen);
+  }
+  function fuellung(inp) {
+    var p = (inp.value - inp.min) / (inp.max - inp.min) * 100;
+    inp.style.setProperty('--p', p + '%');
+  }
+  function reglerZeichnen() {
+    $('tropfenAn').checked = tEntwurf.an !== false;
+    $('tropfenRegler').classList.toggle('aus', tEntwurf.an === false);
+    REGLER.forEach(function (r) {
+      var inp = $(r.id);
+      inp.value = tEntwurf[r.feld];
+      $(r.id + 'Wert').textContent = r.text(Number(inp.value));
+      fuellung(inp);
+    });
+  }
+  function tAenderung() { aStatus.textContent = ''; if (T) tEntwurf = T.setze(tEntwurf); reglerZeichnen(); }
+  REGLER.forEach(function (r) {
+    $(r.id).addEventListener('input', function () {
+      if (!tEntwurf) return;
+      tEntwurf[r.feld] = Number(this.value);
+      tAenderung();
+    });
+  });
+  $('tropfenAn').addEventListener('change', function () {
+    if (!tEntwurf) return;
+    tEntwurf.an = this.checked;
+    tAenderung();
+  });
+
   function anpassenAuf() {
     if (!nutzer) { kontoDialogAuf('login'); return; }
     entwurf = gespeichert();
+    tEntwurf = tGespeichert();
     aStatus.textContent = '';
     listeZeichnen();
+    reglerZeichnen();
     S.oeffne(aDialog, '.anpassen-liste input');
   }
   // Schließen ohne Speichern -> Vorschau verwerfen
   new MutationObserver(function () {
-    if (!aDialog.classList.contains('offen') && entwurf) { anwenden(gespeichert()); entwurf = null; }
+    if (!aDialog.classList.contains('offen') && entwurf) {
+      anwenden(gespeichert()); tropfenAnwenden(tGespeichert());
+      entwurf = null; tEntwurf = null;
+    }
   }).observe(aDialog, { attributes: true, attributeFilter: ['class'] });
 
-  $('anpassenReset').addEventListener('click', function () { entwurf = sauber(null); aenderung(); });
+  $('anpassenReset').addEventListener('click', function () {
+    entwurf = sauber(null); aenderung();
+    if (T) { tEntwurf = T.standard(); tAenderung(); }
+  });
 
   $('anpassenSpeichern').addEventListener('click', async function () {
     if (!nutzer || !entwurf) return;
     var knopf = this;
     knopf.disabled = true; aStatus.textContent = 'Speichern …';
-    var neu = Object.assign({}, profil.einstellungen, { kacheln: { reihenfolge: entwurf.reihenfolge.slice(), aus: entwurf.aus.slice() } });
+    var neu = Object.assign({}, profil.einstellungen, {
+      kacheln: { reihenfolge: entwurf.reihenfolge.slice(), aus: entwurf.aus.slice() },
+      tropfen: Object.assign({}, tEntwurf)
+    });
     try {
       var r = await client.from('profile').update({ einstellungen: neu }).eq('id', nutzer.id).select('einstellungen').single();
       if (r.error) throw r.error;
@@ -345,11 +409,11 @@ var SYNTHORA_SUPABASE = {
     var s = r && r.data && r.data.session;
     if (s) { angemeldet(s.user); return; }
     if (lies(CACHE_NAME)) abgemeldet();
-    // Erster Besuch: Willkommens-Fenster mit Anmelden / Registrieren / Als Gast fortfahren.
-    // Danach nicht mehr automatisch – wer weiter als Gast surft, wird nicht genervt.
-    if (!lies(GAST)) {
-      schreib(GAST, '1');
-      setTimeout(function () { kontoDialogAuf('login'); }, 700);
+    // Nicht angemeldet: bei jedem neuen Besuch zuerst das Willkommens-Fenster (Anmelden / Registrieren / Gast).
+    // Innerhalb desselben Besuchs (Tab) kommt es nicht noch einmal.
+    if (!istGast()) {
+      merkeGast();      // innerhalb dieses Besuchs nicht erneut aufdrängen (z. B. nach Snake zurück)
+      setTimeout(function () { kontoDialogAuf('login'); }, 500);
     }
   });
   client.auth.onAuthStateChange(function (ereignis) {

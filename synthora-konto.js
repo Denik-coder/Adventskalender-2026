@@ -8,17 +8,7 @@
      gespeichert im eigenen Profil (Tabelle "profile", siehe supabase-konten.sql)
    ===================================================================== */
 
-/* ===================== EINSTELLUNGEN ===================== */
-var SYNTHORA_SUPABASE = {
-  url: 'https://bxykblyoxlvetpsiapfm.supabase.co',
-  // öffentlicher "publishable" Key – darf in der Webseite stehen (NIE den secret Key eintragen!)
-  key: 'sb_publishable_v-gyCqQlNhi1z8Mln3HsQw_fWphLNKw',
-  // Aus "Name" wird intern  name@<nutzerDomain>. Es werden nie Mails verschickt.
-  // Falls Supabase beim Registrieren "Email address is invalid" meldet,
-  // hier eine andere existierende Domain eintragen.
-  nutzerDomain: 'denik-coder.github.io'
-};
-/* ========================================================= */
+/* Zugangsdaten (URL, Key, nutzerDomain) stehen in synthora-sitzung.js */
 
 (function () {
   'use strict';
@@ -168,7 +158,7 @@ var SYNTHORA_SUPABASE = {
   function kontoDialogAuf(m) {
     setzeModus(m || 'login');
     if (!client) {
-      fehler('Konten sind noch nicht eingerichtet. Trage in synthora-konto.js die Supabase-URL und den Schlüssel ein (Anleitung: supabase-konten.sql).');
+      fehler('Konten sind noch nicht eingerichtet. Trage in synthora-sitzung.js die Supabase-URL und den Schlüssel ein (Anleitung: supabase-konten.sql).');
       kSenden.disabled = true;
     }
     S.oeffne(kDialog, '#kontoName');
@@ -178,7 +168,7 @@ var SYNTHORA_SUPABASE = {
     var n = name.trim().toLowerCase()
       .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
       .replace(/\./g, '_');
-    return n + '@' + SYNTHORA_SUPABASE.nutzerDomain;
+    return n + '@' + window.SynthoraSitzung.config.nutzerDomain;
   }
 
   function uebersetze(err) {
@@ -190,7 +180,7 @@ var SYNTHORA_SUPABASE = {
     if (c === 'email_not_confirmed' || m.indexOf('not confirmed') >= 0)
       return 'Konto noch nicht bestätigt. (Admin: In Supabase unter Authentication → Sign In / Providers → User Signups „Confirm email“ ausschalten.)';
     if (c === 'email_address_invalid' || m.indexOf('invalid') >= 0 && m.indexOf('email') >= 0)
-      return 'Supabase lehnt die interne Adresse ab. (Admin: in synthora-konto.js eine andere „nutzerDomain“ eintragen.)';
+      return 'Supabase lehnt die interne Adresse ab. (Admin: in synthora-sitzung.js eine andere „nutzerDomain“ eintragen.)';
     if (c.indexOf('rate_limit') >= 0 || m.indexOf('rate limit') >= 0) return 'Zu viele Versuche. Bitte warte kurz und probiere es dann noch einmal.';
     if (c === 'signup_disabled' || c === 'email_provider_disabled' || m.indexOf('signups are disabled') >= 0 || m.indexOf('signups not allowed') >= 0)
       return 'Registrieren ist gerade nicht möglich. (Admin: In Supabase unter Authentication → Sign In / Providers „Allow new users to sign up“ und bei „Email“ den Schalter „Enable Email provider“ einschalten.)';
@@ -379,14 +369,12 @@ var SYNTHORA_SUPABASE = {
     if (!nutzer || !entwurf) return;
     var knopf = this;
     knopf.disabled = true; aStatus.textContent = 'Speichern …';
-    var neu = Object.assign({}, profil.einstellungen, {
+    var teil = {
       kacheln: { reihenfolge: entwurf.reihenfolge.slice(), aus: entwurf.aus.slice() },
       tropfen: Object.assign({}, tEntwurf)
-    });
+    };
     try {
-      var r = await client.from('profile').update({ einstellungen: neu }).eq('id', nutzer.id).select('einstellungen').single();
-      if (r.error) throw r.error;
-      profil.einstellungen = r.data.einstellungen;
+      profil.einstellungen = await window.SynthoraSitzung.speichern(teil);
       schreib(CACHE_EINST, JSON.stringify(profil.einstellungen));
       aStatus.textContent = 'Gespeichert ✓';
       setTimeout(function () { S.schliesse(aDialog); }, 450);
@@ -399,15 +387,12 @@ var SYNTHORA_SUPABASE = {
   });
 
   /* ---------- Supabase starten ---------- */
-  var cfg = SYNTHORA_SUPABASE;
-  if (!cfg.url || !cfg.key || !window.supabase || !window.supabase.createClient) {
-    if (cfg.url && cfg.key) console.warn('Supabase-Bibliothek nicht geladen.');
+  client = window.SynthoraSitzung && window.SynthoraSitzung.client;
+  if (!client) {
+    console.warn('Supabase nicht verfügbar (Bibliothek nicht geladen oder keine Zugangsdaten in synthora-sitzung.js).');
     if (lies(CACHE_NAME)) abgemeldet();
     return;
   }
-  client = window.supabase.createClient(cfg.url, cfg.key, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'synthora-auth' }
-  });
   client.auth.getSession().then(function (r) {
     var s = r && r.data && r.data.session;
     if (s) { angemeldet(s.user); return; }

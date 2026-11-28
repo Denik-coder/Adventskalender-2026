@@ -401,6 +401,151 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 1rem 4rem; }
 footer { text-align: center; color: #5f6878; font-size: 0.8rem; padding: 0 1rem 2rem; }
 footer a { color: #7f8899; }
 
+/* =====================================================================
+   Unterseiten (Finanzen, Wetter, …)
+   ===================================================================== */
+.konto-chip {
+  display: inline-flex; align-items: center; gap: 0.45rem; margin-left: auto; flex-shrink: 0;
+  font-size: 0.9rem; color: var(--text); text-decoration: none; max-width: 190px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.9rem;
+  transition: border-color 0.2s, background 0.2s;
+}
+.konto-chip:hover { border-color: rgba(169, 139, 255, 0.5); background: rgba(169, 139, 255, 0.08); }
+.konto-chip [data-name] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.konto-chip.angemeldet .profil-punkt { background: #5ef2a4; box-shadow: 0 0 8px rgba(94, 242, 164, 0.7); }
+
+main.seite { padding-top: 2rem; }
+.seiten-kopf { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+.seiten-kopf h1 {
+  font-family: "Sora", "Inter", sans-serif; font-weight: 600; letter-spacing: -0.02em; font-size: clamp(1.9rem, 4vw, 2.6rem);
+  background: linear-gradient(90deg, #7ef0f2 0%, #8fc8ff 45%, #b99bff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.seiten-kopf p { color: var(--text-2); margin-top: 0.3rem; font-size: 0.95rem; }
+.seiten-aktionen { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.knopf--klein { margin-top: 0; padding: 0.5rem 1.1rem; font-size: 0.9rem; }
+.knopf[hidden], .mini-knopf[hidden], .gast-hinweis[hidden] { display: none !important; }
+body.bearbeiten #bearbeitenKnopf { box-shadow: 0 0 26px rgba(94, 231, 242, 0.35); }
+.speicher-status { font-size: 0.85rem; color: #5ef2a4; min-height: 1em; }
+.speicher-status.fehler { color: #ffb3c4; }
+.gast-hinweis {
+  font-size: 0.9rem; color: var(--text-2); background: rgba(169, 139, 255, 0.06);
+  border: 1px solid rgba(169, 139, 255, 0.25); border-radius: 12px; padding: 0.75rem 1rem; margin-bottom: 1.4rem;
+}
+.gast-hinweis a { color: var(--cyan); }
+
+.module { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.4rem; align-items: start; }
+.modul, .wetter-karte {
+  position: relative; border-radius: var(--radius); padding: 1.2rem 1.25rem;
+  background: linear-gradient(160deg, rgba(20, 25, 36, 0.86), rgba(10, 13, 20, 0.9));
+  border: 1px solid rgba(169, 139, 255, 0.22);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.modul > header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.7rem; }
+.modul > header h2 { font-family: "Sora", "Inter", sans-serif; font-weight: 600; font-size: 1.1rem; }
+.modul > header span { font-size: 0.78rem; color: var(--text-2); }
+.modul-fuss { font-size: 0.74rem; color: #6f7889; margin-top: 0.8rem; line-height: 1.4; }
+.modul-fuss a { color: #8fa0b8; }
+.modul-leer { color: var(--text-2); font-size: 0.9rem; padding: 0.6rem 0; }
+
+.zeile {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0.75rem;
+  padding: 0.62rem 0; border-bottom: 1px solid rgba(160, 175, 200, 0.09);
+}
+.zeile:last-child { border-bottom: 0; }
+.zeile .marke {
+  min-width: 46px; height: 30px; padding: 0 0.35rem; display: grid; place-items: center; border-radius: 8px;
+  font-size: 0.68rem; font-weight: 600; letter-spacing: 0.03em; color: #cfe9ff;
+  background: linear-gradient(135deg, rgba(94, 231, 242, 0.12), rgba(169, 139, 255, 0.12));
+  border: 1px solid rgba(94, 231, 242, 0.2);
+}
+.zeile .mitte { min-width: 0; display: flex; flex-direction: column; }
+.zeile .mitte b { font-weight: 500; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zeile .mitte small { color: #7f8899; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zeile .wert { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 0.95rem; text-align: right; white-space: nowrap; }
+.zeile .wert.fehlt { color: #6f7889; font-weight: 400; }
+.ch { font-variant-numeric: tabular-nums; font-size: 0.76rem; font-weight: 600; padding: 0.18rem 0.45rem; border-radius: 6px; min-width: 62px; text-align: center; }
+.ch.hoch { color: #5ef2a4; background: rgba(94, 242, 164, 0.1); }
+.ch.runter { color: #ff8fa8; background: rgba(255, 110, 140, 0.1); }
+.ch.gleich { color: var(--text-2); background: rgba(255, 255, 255, 0.04); }
+.ch.leer { background: none; }
+.zeile .zeile-werkzeuge { grid-column: 1 / -1; justify-self: end; margin-top: -0.2rem; }
+.zeile-werkzeuge { display: inline-flex; gap: 0.3rem; }
+.zeile-werkzeuge button {
+  font: inherit; font-size: 0.72rem; color: var(--text-2); cursor: pointer; width: 28px; height: 26px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 7px;
+}
+.zeile-werkzeuge button:hover:not(:disabled) { color: var(--text); border-color: rgba(94, 231, 242, 0.45); }
+.zeile-werkzeuge button:disabled { opacity: 0.25; cursor: default; }
+.zeile-werkzeuge button.weg { color: #ff9db4; font-size: 0.95rem; }
+.zeile-werkzeuge button.weg:hover { border-color: rgba(255, 110, 140, 0.6); background: rgba(255, 110, 140, 0.1); }
+
+.lade {
+  display: inline-block; width: 46px; height: 10px; border-radius: 5px; vertical-align: middle;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  background-size: 200% 100%; animation: lade 1.2s linear infinite;
+}
+@keyframes lade { to { background-position: -200% 0; } }
+
+/* Hinzufügen nur im Bearbeiten-Modus */
+.modul-neu { display: none; margin-top: 0.8rem; }
+body.bearbeiten .modul-neu { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.modul-neu.voll .modul-suche { display: none; }
+.modul-suche { position: relative; flex: 1; min-width: 200px; }
+.modul-suche input {
+  width: 100%; font: inherit; font-size: 0.9rem; color: var(--text);
+  background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(94, 231, 242, 0.35); border-radius: 10px; padding: 0.6rem 0.8rem; outline: none;
+}
+.modul-suche input:focus { border-style: solid; border-color: rgba(94, 231, 242, 0.6); box-shadow: 0 0 0 3px rgba(94, 231, 242, 0.12); }
+.modul-vorschlaege {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; list-style: none;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; padding: 0.3rem;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55); max-height: 320px; overflow-y: auto;
+}
+.modul-vorschlaege .info { padding: 0.6rem 0.7rem; color: var(--text-2); font-size: 0.85rem; }
+.modul-vorschlaege button {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.6rem; text-align: left;
+  font: inherit; color: var(--text); background: none; border: 0; border-radius: 8px; padding: 0.5rem 0.65rem; cursor: pointer;
+}
+.modul-vorschlaege button .t { font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modul-vorschlaege button small { grid-column: 1; color: var(--text-2); font-size: 0.75rem; }
+.modul-vorschlaege button em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; font-size: 0.75rem; color: var(--cyan); font-weight: 600; }
+.modul-vorschlaege button:hover, .modul-vorschlaege button.aktiv { background: rgba(94, 231, 242, 0.08); }
+
+/* Wetter */
+.wetter-neu { margin: 0 0 1.2rem; }
+.wetter-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.4rem; }
+.wetter-karte > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; }
+.wetter-karte h2 { font-family: "Sora", "Inter", sans-serif; font-weight: 600; font-size: 1.15rem; }
+.wetter-karte header small { color: var(--text-2); font-size: 0.78rem; }
+.wetter-jetzt { display: flex; align-items: center; gap: 0.9rem; margin: 0.8rem 0 0.6rem; }
+.wetter-jetzt .ico { font-size: 3rem; line-height: 1; filter: drop-shadow(0 4px 14px rgba(94, 231, 242, 0.25)); }
+.wetter-jetzt .tmp { display: block; font-family: "Sora", "Inter", sans-serif; font-size: 2.4rem; font-weight: 600; line-height: 1; }
+.wetter-jetzt .txt { color: var(--text-2); font-size: 0.9rem; }
+.wetter-info { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 0.9rem; }
+.wetter-info span { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(160, 175, 200, 0.1); border-radius: 9px; padding: 0.4rem 0.55rem; }
+.wetter-info small { display: block; color: #7f8899; font-size: 0.7rem; }
+.wetter-info b { font-size: 0.9rem; font-weight: 600; }
+.wetter-tage { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem; border-top: 1px solid rgba(160, 175, 200, 0.1); padding-top: 0.8rem; }
+.wetter-tage div { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; text-align: center; }
+.wetter-tage small { color: var(--text-2); font-size: 0.72rem; }
+.wetter-tage .ico { font-size: 1.35rem; }
+.wetter-tage b { font-size: 0.74rem; font-weight: 600; white-space: nowrap; }
+.wetter-tage em { font-style: normal; font-size: 0.66rem; color: #8fc8ff; min-height: 1em; }
+.wetter-karten > .modul-leer { grid-column: 1 / -1; }
+.wetter-karte + .modul-fuss, main.seite > .modul-fuss { margin-top: 1.4rem; }
+
+@media (max-width: 600px) {
+  .module, .wetter-karten { grid-template-columns: 1fr; }
+  .konto-chip { padding: 0.5rem 0.7rem; }
+  .seiten-aktionen { width: 100%; }
+  .zeile { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .zeile .ch { grid-column: 3; justify-self: end; min-width: 0; }
+  .zeile .wert { grid-column: 3; grid-row: 1; }
+  .zeile .mitte { grid-row: 1 / span 2; }
+  .zeile .marke { grid-row: 1 / span 2; }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   .nav a, .nav button { padding: 0.45rem 0.5rem; }

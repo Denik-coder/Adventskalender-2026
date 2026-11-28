@@ -162,7 +162,7 @@
   /* ---------- Suche ---------- */
   var ZIELE = [
     { n: 'Semesterplaner', d: 'Studium, Termine, Klausuren, Mensa', u: 'semesterplaner.html', s: 'studium semester termine klausur vorlesung mensa dhbw stundenplan' },
-    { n: 'Finanz-Hub', d: 'Währungen, Aktien & Krypto', u: 'adventskalender.html#finanzen', s: 'finanzen aktien krypto bitcoin ethereum währung dollar kurse börse geld' },
+    { n: 'Finanz-Hub', d: 'Währungen, Aktien & Krypto', u: 'finanzen.html', s: 'finanzen aktien krypto bitcoin ethereum währung dollar kurse börse geld' },
     { n: 'Snake', d: 'Zeitvertreib', u: 'snake.html', s: 'spiel games snake zeitvertreib' },
     { n: 'Rex', d: 'Zeitvertreib', u: 'rex.html', s: 'spiel games rex dino zeitvertreib' },
     { n: 'Adventskalender / Wunschliste', d: 'Ideen für mich & andere', u: 'adventskalender.html', s: 'wunschliste advent weihnachten geschenke ideen' },
@@ -170,7 +170,7 @@
     { n: 'Technik Gadgets', d: 'Wunschliste', u: 'technik-gadgets.html', s: 'technik gadgets kabel usb' },
     { n: 'Lifestyle (Mode)', d: 'Wunschliste', u: 'lifestyle-mode.html', s: 'mode kleidung lifestyle hemd hose' },
     { n: 'Potenzielle Weihnachtsgeschenke', d: 'Wunschliste', u: 'potenzielle-weihnachtsgeschenke.html', s: 'geschenke weihnachten' },
-    { n: 'Wetter', d: 'Das Wichtigste auf einen Blick', u: 'adventskalender.html#wetter', s: 'wetter schnee temperatur info' },
+    { n: 'Wetter', d: 'Das Wichtigste auf einen Blick', u: 'wetter.html', s: 'wetter schnee temperatur info' },
     { n: 'Semesterplan-Widget', d: 'Für den iPhone-Homescreen', u: 'widget.html', s: 'widget iphone scriptable' }
   ];
   var eingabe = document.getElementById('suche');

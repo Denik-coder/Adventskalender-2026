@@ -188,7 +188,7 @@ var SYNTHORA_SUPABASE = {
     if (m.indexOf('database error saving new user') >= 0) return 'Dieser Name ist schon vergeben oder nicht erlaubt.';
     if (c === 'weak_password' || m.indexOf('password should') >= 0) return 'Das Passwort ist zu schwach. Nimm mindestens 8 Zeichen, gern mit Zahlen und Sonderzeichen.';
     if (c === 'email_not_confirmed' || m.indexOf('not confirmed') >= 0)
-      return 'Konto noch nicht bestätigt. (Admin: In Supabase unter Authentication → Email „Confirm email“ ausschalten.)';
+      return 'Konto noch nicht bestätigt. (Admin: In Supabase unter Authentication → Sign In / Providers → User Signups „Confirm email“ ausschalten.)';
     if (c === 'email_address_invalid' || m.indexOf('invalid') >= 0 && m.indexOf('email') >= 0)
       return 'Supabase lehnt die interne Adresse ab. (Admin: in synthora-konto.js eine andere „nutzerDomain“ eintragen.)';
     if (c.indexOf('rate_limit') >= 0 || m.indexOf('rate limit') >= 0) return 'Zu viele Versuche. Bitte warte kurz und probiere es dann noch einmal.';
@@ -216,7 +216,7 @@ var SYNTHORA_SUPABASE = {
         : await client.auth.signInWithPassword({ email: mailVon(name), password: pw });
       if (r.error) { fehler(uebersetze(r.error)); return; }
       if (!r.data || !r.data.session) {
-        fehler('Konto erstellt, aber noch nicht aktiv. (Admin: In Supabase unter Authentication → Email „Confirm email“ ausschalten.)');
+        fehler('Konto erstellt, aber noch nicht aktiv. (Admin: In Supabase unter Authentication → Sign In / Providers → User Signups „Confirm email“ ausschalten.)');
         return;
       }
       kForm.reset();

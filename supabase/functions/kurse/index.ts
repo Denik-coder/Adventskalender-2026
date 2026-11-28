@@ -21,7 +21,7 @@
 
 const FINNHUB_KEY = Deno.env.get("FINNHUB_KEY") ?? "";
 const MAX_SYMBOLE = 30;
-const CACHE_MS = 5 * 60 * 1000;          // Kurse 5 Minuten zwischenspeichern
+const CACHE_MS = 30 * 1000;              // Kurse 30 Sekunden zwischenspeichern (schont das Finnhub-Limit)
 const SYMBOL_MUSTER = /^[A-Za-z0-9.^=-]{1,15}$/;
 
 const CORS = {

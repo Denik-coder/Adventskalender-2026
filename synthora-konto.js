@@ -315,8 +315,11 @@ var SYNTHORA_SUPABASE = {
     { id: 'tropfenAnzahl', feld: 'anzahl', text: function (v) { return String(v); } },
     { id: 'tropfenTempo', feld: 'tempo', text: prozent },
     { id: 'tropfenGroesse', feld: 'groesse', text: prozent },
-    { id: 'tropfenHaeufigkeit', feld: 'haeufigkeit', text: prozent }
+    { id: 'tropfenHaeufigkeit', feld: 'haeufigkeit', text: prozent },
+    { id: 'tropfenFall', feld: 'fallSichtbar', text: sekunden },
+    { id: 'tropfenVerschwimmen', feld: 'verschwimmen', text: sekunden }
   ];
+  function sekunden(v) { return v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'; }
   function prozent(v) { return Math.round(v * 100) + ' %'; }
   function tGespeichert() {
     var std = T ? T.standard() : {};

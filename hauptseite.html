@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="synthora.css?v=20261128e">
+  <link rel="stylesheet" href="synthora.css?v=20261128f">
 
   <script type="importmap">
   {
@@ -341,6 +341,14 @@
           <span>Häufigkeit <output id="tropfenHaeufigkeitWert"></output></span>
           <input type="range" id="tropfenHaeufigkeit" min="0.3" max="3" step="0.1">
         </label>
+        <label class="regler">
+          <span>Sichtbar beim Fallen <output id="tropfenFallWert"></output></span>
+          <input type="range" id="tropfenFall" min="0.2" max="3" step="0.1">
+        </label>
+        <label class="regler">
+          <span>Verschwimmen <output id="tropfenVerschwimmenWert"></output></span>
+          <input type="range" id="tropfenVerschwimmen" min="0.2" max="3" step="0.1">
+        </label>
       </div>
       <div class="anpassen-fuss">
         <button type="button" class="mini-knopf" id="anpassenReset">Zurücksetzen</button>
@@ -351,10 +359,10 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="synthora-pflanzen.js?v=20261128e"></script>
-  <script src="synthora-tropfen.js?v=20261128e"></script>
-  <script src="synthora.js?v=20261128e"></script>
-  <script src="synthora-konto.js?v=20261128e"></script>
-  <script type="module" src="synthora-wuerfel.js?v=20261128e"></script>
+  <script src="synthora-pflanzen.js?v=20261128f"></script>
+  <script src="synthora-tropfen.js?v=20261128f"></script>
+  <script src="synthora.js?v=20261128f"></script>
+  <script src="synthora-konto.js?v=20261128f"></script>
+  <script type="module" src="synthora-wuerfel.js?v=20261128f"></script>
 </body>
 </html>

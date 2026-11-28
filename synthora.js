@@ -118,23 +118,35 @@
   }
   kachelnEinrichten(document);
 
-  /* ---------- Spiele-Auswahl ---------- */
-  var dialog = document.getElementById('spieleDialog');
+  /* ---------- Dialoge (Spiele, Konto, Anpassen) ---------- */
   var zuletztFokus = null;
-  function dialogAuf() {
+  function oeffne(d, fokusAuswahl) {
+    if (!d) return;
     zuletztFokus = document.activeElement;
-    dialog.classList.add('offen');
-    dialog.setAttribute('aria-hidden', 'false');
-    setTimeout(function () { var a = dialog.querySelector('.kachel'); if (a) a.focus(); }, 60);
+    d.classList.add('offen');
+    d.setAttribute('aria-hidden', 'false');
+    setTimeout(function () {
+      var f = d.querySelector(fokusAuswahl || '.kachel, input, button:not(.dialog-zu)');
+      if (f) f.focus();
+    }, 60);
   }
-  function dialogZu() {
-    dialog.classList.remove('offen');
-    dialog.setAttribute('aria-hidden', 'true');
+  function schliesse(d) {
+    if (!d || !d.classList.contains('offen')) return;
+    d.classList.remove('offen');
+    d.setAttribute('aria-hidden', 'true');
     if (zuletztFokus && zuletztFokus.focus) zuletztFokus.focus();
   }
-  dialog.addEventListener('click', function (e) { if (e.target === dialog) dialogZu(); });
-  dialog.querySelector('.dialog-zu').addEventListener('click', dialogZu);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dialog.classList.contains('offen')) dialogZu(); });
+  document.querySelectorAll('.dialog').forEach(function (d) {
+    d.addEventListener('click', function (e) { if (e.target === d) schliesse(d); });
+    var zu = d.querySelector('.dialog-zu');
+    if (zu) zu.addEventListener('click', function () { schliesse(d); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') document.querySelectorAll('.dialog.offen').forEach(schliesse);
+  });
+
+  var dialog = document.getElementById('spieleDialog');
+  function dialogAuf() { oeffne(dialog); }
   document.querySelectorAll('[data-aktion="spiele"]').forEach(function (b) {
     if (!b.classList.contains('kachel')) b.addEventListener('click', function (e) { e.preventDefault(); dialogAuf(); });
   });
@@ -143,6 +155,9 @@
   document.querySelectorAll('.nav a[href$=".html"], .nav a[href*=".html#"], .profil-menue a').forEach(function (a) {
     a.addEventListener('click', function (e) { wechsle(a.getAttribute('href'), e); });
   });
+
+  /* für synthora-konto.js */
+  window.Synthora = { wechsle: wechsle, spielen: spielen, oeffne: oeffne, schliesse: schliesse };
 
   /* ---------- Suche ---------- */
   var ZIELE = [
@@ -202,23 +217,15 @@
     }
   });
 
-  /* ---------- Profil-Menü ---------- */
-  var pKnopf = document.getElementById('profilKnopf'), pMenue = document.getElementById('profilMenue');
-  pKnopf.addEventListener('click', function (e) {
-    e.stopPropagation();
-    pMenue.hidden = !pMenue.hidden;
-    pKnopf.setAttribute('aria-expanded', String(!pMenue.hidden));
-  });
-  document.addEventListener('click', function (e) {
-    if (!pMenue.hidden && !e.target.closest('.profil')) { pMenue.hidden = true; pKnopf.setAttribute('aria-expanded', 'false'); }
-  });
-
-  /* ---------- Begrüßung ---------- */
-  var g = document.getElementById('gruss');
-  if (g) {
+  /* ---------- Begrüßung (Name setzt synthora-konto.js nach dem Login) ---------- */
+  function gruss(name) {
+    var g = document.getElementById('gruss');
+    if (!g) return;
     var d = new Date(), h = d.getHours();
     var t = h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : h < 22 ? 'Guten Abend' : 'Gute Nacht';
     var datum = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-    g.textContent = t + ', Niklas · ' + datum;
+    g.textContent = t + (name ? ', ' + name : '') + ' · ' + datum;
   }
+  gruss(null);
+  window.Synthora.gruss = gruss;
 })();

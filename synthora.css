@@ -53,7 +53,7 @@ a { color: inherit; }
 
 /* ---------- Kopfzeile ---------- */
 .kopf {
-  position: sticky; top: 0;
+  position: sticky; top: 0; z-index: 10;   /* über dem Inhalt, damit Menü & Suchliste nicht verdeckt werden */
   display: flex; align-items: center; gap: 1.6rem;
   padding: 0.85rem max(1rem, calc((100vw - 1180px) / 2));
   background: linear-gradient(180deg, rgba(8, 10, 15, 0.92), rgba(8, 10, 15, 0.7));
@@ -270,6 +270,76 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 1rem 4rem; }
   width: 32px; height: 32px; border-radius: 8px;
 }
 .dialog-zu:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+
+/* ---------- Konto: Profil-Knopf & Menü ---------- */
+.profil > button { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 190px; }
+.profil > button #profilName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profil-punkt { width: 7px; height: 7px; border-radius: 50%; background: #4b5363; flex-shrink: 0; transition: background 0.3s, box-shadow 0.3s; }
+.profil > button.angemeldet .profil-punkt { background: #5ef2a4; box-shadow: 0 0 8px rgba(94, 242, 164, 0.7); }
+.profil-menue p b { color: var(--text); font-weight: 600; }
+.profil-menue button {
+  display: block; width: 100%; text-align: left; font: inherit; font-size: 0.9rem; color: var(--text);
+  background: none; border: 0; padding: 0.55rem 0.7rem; border-radius: 8px; cursor: pointer;
+}
+.profil-menue button:hover { background: rgba(169, 139, 255, 0.1); }
+.profil-menue hr { border: 0; border-top: 1px solid var(--line); margin: 0.3rem 0.4rem; }
+#abmeldenKnopf { color: #ff9db4; }
+
+.kacheln-titel { flex-wrap: wrap; }
+.kacheln-titel #dashboardHinweis { margin-left: auto; }
+.mini-knopf {
+  font: inherit; font-size: 0.82rem; color: var(--text); cursor: pointer;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 8px; padding: 0.35rem 0.7rem;
+  transition: border-color 0.2s, background 0.2s;
+}
+.mini-knopf:hover { border-color: rgba(94, 231, 242, 0.45); background: rgba(94, 231, 242, 0.07); }
+.kachel[hidden] { display: none !important; }
+.kacheln-leer { color: var(--text-2); text-align: center; padding: 2rem 1rem; border: 1px dashed var(--line); border-radius: var(--radius); }
+
+/* ---------- Konto-Dialog ---------- */
+.konto-box { width: min(420px, 100%); }
+.reiter { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; margin: 1.2rem 0 1rem; padding: 0.25rem; border-radius: 11px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
+.reiter button { font: inherit; font-size: 0.9rem; color: var(--text-2); background: none; border: 0; border-radius: 8px; padding: 0.5rem; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.reiter button[aria-selected="true"] { color: var(--text); background: linear-gradient(135deg, rgba(94, 231, 242, 0.16), rgba(169, 139, 255, 0.16)); box-shadow: inset 0 0 0 1px rgba(169, 139, 255, 0.35); }
+.feld { display: block; margin-bottom: 0.85rem; }
+.feld[hidden] { display: none; }
+.feld > span:first-child { display: block; font-size: 0.82rem; color: var(--text-2); margin-bottom: 0.35rem; }
+.feld input {
+  width: 100%; font: inherit; font-size: 1rem; color: var(--text);
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.85rem; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.feld input:focus { border-color: rgba(94, 231, 242, 0.55); box-shadow: 0 0 0 3px rgba(94, 231, 242, 0.12); }
+.pw { position: relative; display: block; }
+.pw input { padding-right: 2.8rem; }
+.pw-zeigen { position: absolute; right: 0.4rem; top: 50%; translate: 0 -50%; background: none; border: 0; cursor: pointer; font-size: 1rem; opacity: 0.55; padding: 0.3rem; border-radius: 6px; }
+.pw-zeigen:hover, .pw-zeigen.an { opacity: 1; }
+.feld-hinweis { font-size: 0.78rem; color: var(--text-2); margin: -0.2rem 0 0.8rem; line-height: 1.4; }
+.konto-fehler { font-size: 0.86rem; color: #ffb3c4; background: rgba(255, 90, 130, 0.08); border: 1px solid rgba(255, 90, 130, 0.3); border-radius: 10px; padding: 0.6rem 0.75rem; margin-bottom: 0.9rem; line-height: 1.4; }
+.knopf--voll { width: 100%; justify-content: center; margin-top: 0.2rem; }
+.knopf:disabled { opacity: 0.6; cursor: default; transform: none; }
+
+/* ---------- Dashboard anpassen ---------- */
+.anpassen-liste { list-style: none; margin: 1.1rem 0; display: grid; gap: 0.45rem; }
+.anpassen-liste li {
+  display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.7rem; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); transition: opacity 0.2s;
+}
+.anpassen-liste li.aus .anpassen-name { opacity: 0.45; text-decoration: line-through; }
+.anpassen-name { flex: 1; font-size: 0.95rem; }
+.pfeil { font: inherit; font-size: 0.7rem; color: var(--text-2); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 7px; width: 30px; height: 28px; cursor: pointer; }
+.pfeil:hover:not(:disabled) { color: var(--text); border-color: rgba(94, 231, 242, 0.45); }
+.pfeil:disabled { opacity: 0.25; cursor: default; }
+.schalter { position: relative; width: 38px; height: 22px; flex-shrink: 0; cursor: pointer; }
+.schalter input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.schalter i { position: absolute; inset: 0; border-radius: 999px; background: #2a3040; transition: background 0.25s; pointer-events: none; }
+.schalter i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #cfd6e3; transition: transform 0.25s; }
+.schalter input:checked + i { background: linear-gradient(90deg, var(--cyan), var(--violet)); }
+.schalter input:checked + i::after { transform: translateX(16px); background: #fff; }
+.schalter input:focus-visible + i { box-shadow: 0 0 0 2px var(--cyan); }
+.anpassen-fuss { display: flex; align-items: center; gap: 0.8rem; }
+.anpassen-fuss .knopf--voll { width: auto; margin: 0 0 0 auto; padding: 0.65rem 1.4rem; }
+.anpassen-status { font-size: 0.85rem; color: #5ef2a4; }
 
 /* ---------- Seitenwechsel-Zoom (passend zum Sound) ---------- */
 .wechsel main, .wechsel .kopf { transition: opacity 0.45s ease, transform 0.5s cubic-bezier(.5, 0, .75, 0), filter 0.45s; }

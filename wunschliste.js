@@ -164,6 +164,8 @@
     }
     $('listeEmoji').textContent = l.emoji;
     $('listeTitel').textContent = l.titel;
+    var abz = []; if (l.oeffentlich) abz.push('🌍 Öffentlich'); if (l.teil_token) abz.push('🔗 Link aktiv');
+    $('listeAbzeichen').textContent = abz.join(' · ');
     $('listeBeschreibung').hidden = !l.beschreibung;
     $('listeBeschreibung').textContent = l.beschreibung || '';
 
@@ -263,9 +265,17 @@
     var pfad = decodeURIComponent(url.slice((S.config.url + marke).length));
     return pfad.indexOf(nutzer.id + '/') === 0 ? pfad : null;
   }
-  function bildAufraeumen(url) {
+  /* Bild nur löschen, wenn es kein Wunsch mehr benutzt – auch keine übernommene Kopie
+     eines anderen Nutzers (Prüfung in der Datenbank, siehe supabase-community.sql). */
+  async function bildAufraeumen(url) {
     var p = eigenerSpeicherPfad(url);
-    if (p) db.storage.from(BUCKET).remove([p]).then(function () {}, function () {});
+    if (!p) return;
+    try {
+      var r = await db.rpc('bild_noch_benutzt', { p_url: url });
+      if (!r.error && r.data === true) return;                       // noch in Verwendung
+      if (r.error && !/could not find|does not exist/i.test(r.error.message || '')) return;   // im Zweifel behalten
+    } catch (e) { return; }
+    db.storage.from(BUCKET).remove([p]).then(function () {}, function () {});
   }
   async function bildVerkleinern(datei) {
     var bmp = await createImageBitmap(datei);
@@ -604,6 +614,51 @@
     malen(); status('Liste gelöscht ✓');
   });
   $('wunschNeu').addEventListener('click', function () { wunschDialog(null); });
+
+  /* =================== Liste teilen =================== */
+  function teilLinkUrl(token) { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'community.html?link=' + token; }
+  function teilDialogZeigen() {
+    var l = aktiveListe(); if (!l) return;
+    $('teilTitel').textContent = l.emoji + ' „' + l.titel + '“ teilen';
+    var c = $('teilCommunity');
+    c.href = l.oeffentlich ? 'community.html?profil=' + encodeURIComponent(profil.name) : 'community.html?teilen=wunschliste&liste=' + encodeURIComponent(l.id);
+    c.textContent = l.oeffentlich ? 'Ist veröffentlicht – in der Community ansehen' : 'In der Community veröffentlichen';
+    $('teilLinkBox').hidden = !l.teil_token;
+    $('teilLink').value = l.teil_token ? teilLinkUrl(l.teil_token) : '';
+    $('teilLinkErstellen').textContent = l.teil_token ? 'Neuen Link erstellen' : 'Link erstellen';
+    $('teilLinkErstellen').title = l.teil_token ? 'Der alte Link funktioniert danach nicht mehr' : '';
+    $('teilLinkWeg').hidden = !l.teil_token;
+  }
+  async function teilTokenSetzen(token) {
+    var l = aktiveListe(); if (!l) return;
+    var r = await db.from('wunschlisten').update({ teil_token: token }).eq('id', l.id).select().single();
+    if (r.error) { status(/teil_token/.test(r.error.message || '') ? 'Teilen per Link braucht supabase-community.sql.' : fehlerText(r.error), true); return; }
+    listen = listen.map(function (x) { return x.id === r.data.id ? r.data : x; });
+    teilDialogZeigen(); malen();
+  }
+  $('listeTeilen').addEventListener('click', function () { teilDialogZeigen(); dialogAuf($('teilDialog'), '#teilCommunity'); });
+  $('teilLinkErstellen').addEventListener('click', async function () {
+    var l = aktiveListe();
+    if (l && l.teil_token && !(await frage('Neuen Link erstellen? Der bisherige Link funktioniert dann nicht mehr.', 'Neuer Link'))) { dialogAuf($('teilDialog')); return; }
+    await teilTokenSetzen(zufallsUuid());
+    status('Link erstellt ✓');
+    if ($('teilDialog').getAttribute('aria-hidden') === 'true') dialogAuf($('teilDialog'));
+  });
+  $('teilLinkWeg').addEventListener('click', async function () {
+    if (!(await frage('Link zurückziehen? Wer ihn hat, kann die Liste danach nicht mehr sehen.', 'Zurückziehen'))) { dialogAuf($('teilDialog')); return; }
+    await teilTokenSetzen(null); status('Link zurückgezogen ✓'); dialogAuf($('teilDialog'));
+  });
+  $('teilKopieren').addEventListener('click', async function () {
+    try { await navigator.clipboard.writeText($('teilLink').value); this.textContent = '✓ Kopiert'; }
+    catch (e) { $('teilLink').select(); document.execCommand('copy'); this.textContent = '✓ Kopiert'; }
+    var k = this; setTimeout(function () { k.textContent = '📋 Kopieren'; }, 2000);
+  });
+  function zufallsUuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
 
   /* =================== Import der Adventskalender-Wünsche =================== */
   function importAnbieten() {

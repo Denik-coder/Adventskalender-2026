@@ -102,10 +102,12 @@ window.SynthoraModul = (function () {
       clearTimeout(statusTimer);
       if (t && !fehler && /✓/.test(t)) statusTimer = setTimeout(function () { status.textContent = ''; }, 2200);
     };
+    var teilen = document.getElementById('teilenLink');
     api.setzeAngemeldet = function (ja) {
       api.angemeldet = ja;
       knopf.hidden = !ja;
       gast.hidden = ja;
+      if (teilen) teilen.hidden = !ja;
     };
     function modus(an) {
       api.bearbeiten = an;
@@ -113,6 +115,7 @@ window.SynthoraModul = (function () {
       knopf.textContent = an ? '✓ Fertig' : '✎ Bearbeiten';
       knopf.setAttribute('aria-pressed', String(an));
       if (abbrechen) abbrechen.hidden = !an;
+      if (teilen) teilen.hidden = an || !api.angemeldet;
       opts.onModus(an);
     }
     api.aendern = function () {      // bei jeder Änderung im Entwurf aufrufen

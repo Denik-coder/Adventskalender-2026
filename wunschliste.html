@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="synthora.css?v=20261129b">
+  <link rel="stylesheet" href="synthora.css?v=20261129c">
 </head>
 <body class="unterseite">
 
@@ -36,6 +36,7 @@
       <a href="finanzen.html">Finanzen</a>
       <a href="wetter.html">Wetter</a>
       <a href="wunschliste.html" class="aktiv" aria-current="page">Wunschliste</a>
+      <a href="community.html">Community</a>
     </nav>
     <a class="konto-chip" id="kontoChip" href="hauptseite.html"><span class="profil-punkt" aria-hidden="true"></span><span data-name>Anmelden</span></a>
   </header>
@@ -77,11 +78,12 @@
         <div class="liste-titel">
           <span class="liste-emoji" id="listeEmoji">🎁</span>
           <div>
-            <h2 id="listeTitel"></h2>
+            <h2><span id="listeTitel"></span> <span class="liste-abzeichen" id="listeAbzeichen"></span></h2>
             <p id="listeSumme"></p>
           </div>
         </div>
         <div class="liste-aktionen">
+          <button type="button" class="mini-knopf" id="listeTeilen" title="Liste teilen">🌍 Teilen</button>
           <button type="button" class="mini-knopf" id="listeBearbeiten" title="Liste umbenennen">✎ Liste</button>
           <button type="button" class="mini-knopf gefahr" id="listeLoeschen" title="Liste löschen">🗑</button>
           <button type="button" class="knopf knopf--klein" id="wunschNeu">+ Wunsch</button>
@@ -214,6 +216,34 @@
     </div>
   </div>
 
+  <!-- Liste teilen -->
+  <div class="dialog" id="teilDialog" role="dialog" aria-modal="true" aria-labelledby="teilTitel" aria-hidden="true">
+    <div class="dialog-box">
+      <button class="dialog-zu" type="button" aria-label="Schließen">×</button>
+      <h2 id="teilTitel">Liste teilen</h2>
+
+      <div class="teil-option">
+        <h3>🌍 In der Community</h3>
+        <p id="teilCommunityText">Alle angemeldeten Nutzer können die Liste sehen, liken, kommentieren und Wünsche heimlich reservieren („Ich schenke das“).</p>
+        <a class="knopf knopf--klein" id="teilCommunity" href="community.html">In der Community veröffentlichen</a>
+      </div>
+
+      <div class="teil-option">
+        <h3>🔗 Per privatem Link</h3>
+        <p>Nur wer den Link hat, sieht die Liste – auch ohne Konto (z. B. Familie). Reservieren geht mit Konto. Du kannst den Link jederzeit zurückziehen.</p>
+        <div class="teil-link" id="teilLinkBox" hidden>
+          <input id="teilLink" readonly aria-label="Link zur Liste">
+          <button type="button" class="mini-knopf" id="teilKopieren">📋 Kopieren</button>
+        </div>
+        <div class="teil-knoepfe">
+          <button type="button" class="knopf knopf--klein" id="teilLinkErstellen">Link erstellen</button>
+          <button type="button" class="mini-knopf gefahr" id="teilLinkWeg" hidden>Link zurückziehen</button>
+        </div>
+      </div>
+      <p class="feld-hinweis">🎁 Reservierungen bei deinen eigenen Wünschen siehst du nie – damit die Überraschung bleibt.</p>
+    </div>
+  </div>
+
   <!-- Sicherheitsabfrage -->
   <div class="dialog" id="frageDialog" role="alertdialog" aria-modal="true" aria-labelledby="frageText" aria-hidden="true">
     <div class="dialog-box frage-box">
@@ -226,9 +256,9 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="synthora-sitzung.js?v=20261129b"></script>
-  <script src="synthora-daten.js?v=20261129b"></script>
-  <script src="synthora-merken.js?v=20261129b"></script>
-  <script src="wunschliste.js?v=20261129b"></script>
+  <script src="synthora-sitzung.js?v=20261129c"></script>
+  <script src="synthora-daten.js?v=20261129c"></script>
+  <script src="synthora-merken.js?v=20261129c"></script>
+  <script src="wunschliste.js?v=20261129c"></script>
 </body>
 </html>

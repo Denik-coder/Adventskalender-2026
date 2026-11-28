@@ -18,6 +18,31 @@
   var MAX_BILD_PX = 1200;
 
   var nutzer = null, profil = null;
+
+  /* ---------- Merken-Knopf: Daten aus #merken=… übernehmen ----------
+     Der Link kommt vom Lesezeichen (synthora-merken.js). Inhalte sind fremd und
+     werden nur in Formularfelder geschrieben; gespeichert wird erst beim Klick. */
+  var MERK_KEY = 'synthora-merken-wartet';
+  (function merkDatenAusAdresse() {
+    var h = location.hash || '';
+    if (h.indexOf('#merken=') !== 0) return;
+    try {
+      var d = JSON.parse(decodeURIComponent(h.slice(8)));
+      var sauber = {
+        n: typeof d.n === 'string' ? d.n.slice(0, 160) : '',
+        p: typeof d.p === 'number' && isFinite(d.p) && d.p > 0 && d.p < 1e7 ? d.p : null,
+        w: typeof d.w === 'string' && /^[A-Z]{3}$/.test(d.w) ? d.w : 'EUR',
+        b: typeof d.b === 'string' && /^https:\/\//i.test(d.b) ? d.b.slice(0, 2000) : '',
+        l: typeof d.l === 'string' && /^https?:\/\//i.test(d.l) ? d.l.slice(0, 2000) : '',
+        s: typeof d.s === 'string' ? d.s.slice(0, 80) : ''
+      };
+      if (sauber.n || sauber.l) localStorage.setItem(MERK_KEY, JSON.stringify(sauber));
+    } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  })();
+  function merkDaten() {
+    try { return JSON.parse(localStorage.getItem(MERK_KEY) || 'null'); } catch (e) { return null; }
+  }
   var listen = [], wuensche = [], aktiveId = null;
   var STAND_KEY = 'synthora-wunschliste-aktiv';
 
@@ -296,6 +321,12 @@
     $('wTop').checked = !!(w && w.top);
     $('wNotiz').value = w && w.notiz || '';
     $('wFehler').hidden = true; $('wInfoStatus').hidden = true;
+    var sel = $('wListe'); sel.innerHTML = '';
+    listen.forEach(function (l) {
+      var o = document.createElement('option'); o.value = l.id; o.textContent = l.emoji + ' ' + l.titel; sel.appendChild(o);
+    });
+    sel.value = w ? w.liste_id : aktiveId;
+    $('feldListe').hidden = listen.length < 2;
     bildZeigen(w ? w.bild_url : null);
     autoFelder = {};
     dialogAuf($('wunschDialog'), w ? '#wName' : '#wLink');
@@ -476,7 +507,8 @@
     if (preis !== null && isNaN(preis)) { f.textContent = 'Der Preis ist ungültig (z. B. 19,99).'; f.hidden = false; $('wPreis').focus(); return; }
     var daten = {
       name: name.slice(0, 160), link: link || null, preis: preis, bild_url: bildAktuell,
-      notiz: $('wNotiz').value.trim().slice(0, 600) || null, top: $('wTop').checked
+      notiz: $('wNotiz').value.trim().slice(0, 600) || null, top: $('wTop').checked,
+      liste_id: $('wListe').value || aktiveId
     };
     var knopf = $('wSpeichern'); knopf.disabled = true;
     try {
@@ -487,13 +519,16 @@
         if (bearbeitet.bild_url && bearbeitet.bild_url !== daten.bild_url) bildAufraeumen(bearbeitet.bild_url);
         wuensche = wuensche.map(function (x) { return x.id === bearbeitet.id ? r.data : x; });
       } else {
-        var pos = wuensche.filter(function (x) { return x.liste_id === aktiveId; }).reduce(function (m, x) { return Math.max(m, x.position); }, -1) + 1;
-        daten.liste_id = aktiveId; daten.position = pos;
+        var pos = wuensche.filter(function (x) { return x.liste_id === daten.liste_id; }).reduce(function (m, x) { return Math.max(m, x.position); }, -1) + 1;
+        daten.position = pos;
         r = await db.from('wuensche').insert(daten).select().single();
         if (r.error) throw r.error;
         wuensche.push(r.data);
       }
       wunschDialogZu(true);
+      if (daten.liste_id !== aktiveId) {                // in eine andere Liste gespeichert -> dorthin wechseln
+        aktiveId = daten.liste_id; try { localStorage.setItem(STAND_KEY, aktiveId); } catch (x) {}
+      }
       malen(); status('Gespeichert ✓');
     } catch (err) {
       console.warn(err);
@@ -613,20 +648,84 @@
     }
   });
 
+  /* =================== Merken-Knopf =================== */
+  function lesezeichenCode() {
+    var ziel = location.origin + location.pathname;
+    return 'javascript:' + encodeURIComponent('(' + window.SynthoraMerkenImShop.toString() + ')(' + JSON.stringify(ziel) + ');void 0');
+  }
+  (function merkenEinrichten() {
+    if (!window.SynthoraMerkenImShop) return;
+    var link = $('merkenLink');
+    link.href = lesezeichenCode();
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var k = $('merkenKopiert');
+      k.textContent = 'Nicht hier klicken – zieh den Knopf in die Lesezeichenleiste.';
+      setTimeout(function () { k.textContent = ''; }, 4000);
+    });
+    $('merkenKnopf').addEventListener('click', function () { dialogAuf($('merkenDialog'), '#merkenLink'); });
+    $('merkenKopieren').addEventListener('click', async function () {
+      var k = $('merkenKopiert');
+      try { await navigator.clipboard.writeText(lesezeichenCode()); k.textContent = 'Kopiert ✓'; }
+      catch (e) {
+        var t = document.createElement('textarea'); t.value = lesezeichenCode(); document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); k.textContent = 'Kopiert ✓'; } catch (x) { k.textContent = 'Kopieren nicht möglich.'; }
+        t.remove();
+      }
+      setTimeout(function () { k.textContent = ''; }, 3000);
+    });
+  })();
+
+  /* gemerkten Wunsch öffnen (nach dem Laden der Listen) */
+  async function gemerktenWunschOeffnen() {
+    var d = merkDaten();
+    if (!d) return;
+    try { localStorage.removeItem(MERK_KEY); } catch (e) {}
+    if (!listen.length) {                               // noch keine Liste: eine anlegen
+      var r = await db.from('wunschlisten').insert({ titel: 'Meine Wünsche', emoji: '🎁', position: 0 }).select().single();
+      if (r.error) { status(fehlerText(r.error), true); return; }
+      listen.push(r.data); aktiveId = r.data.id; malen();
+    }
+    wunschDialog(null);
+    $('wLink').value = d.l || '';
+    if (d.n) { $('wName').value = d.n; autoFelder.wName = true; }
+    var s = $('wInfoStatus'), teile = [];
+    if (d.p !== null) {
+      var e = await inEuro(d.p, d.w);
+      if (e) { $('wPreis').value = e.wert.toFixed(2).replace('.', ','); autoFelder.wPreis = true; if (e.hinweis) teile.push(e.hinweis); }
+    }
+    s.textContent = '🔖 Vom Merken-Knopf' + (d.s ? ' (' + d.s + ')' : '') + ' übernommen' + (teile.length ? ' · ' + teile.join(', ') : '') +
+      (d.p === null ? ' · Preis bitte ergänzen' : '') + ' – kurz prüfen und speichern.';
+    s.hidden = false;
+    if (d.b) {
+      var ok = await bildLinkSetzen(d.b);
+      if (ok) autoFelder.bild = true;
+      else $('wFehler').hidden = true;                  // fehlendes Bild ist kein Fehler – man kann eins hochladen
+    }
+  }
+
   /* =================== Start =================== */
   S.kontoChip($('kontoChip'));
   S.bereit.then(async function (s) {
     if (!s || !db) {
       $('ladeHinweis').hidden = true;
       $('gastHinweis').hidden = false;
+      var g = merkDaten();
+      if (g) {
+        var p = document.createElement('p'); p.className = 'gast-hinweis merk-wartet';
+        p.textContent = '🔖 „' + (g.n || 'Dein Wunsch') + '“ wartet auf dich – melde dich an und öffne danach wieder die Wunschliste, dann wird er übernommen.';
+        $('gastHinweis').after(p);
+      }
       return;
     }
     nutzer = s.nutzer; profil = s.profil;
     $('neueListeKnopf').hidden = false;
+    $('merkenKnopf').hidden = false;
     try {
       await laden();
       importAnbieten();
       malen();
+      await gemerktenWunschOeffnen();
     } catch (e) {
       console.warn(e);
       $('ladeHinweis').hidden = true;

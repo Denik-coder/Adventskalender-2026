@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="synthora.css?v=20261129a">
+  <link rel="stylesheet" href="synthora.css?v=20261129b">
 </head>
 <body class="unterseite">
 
@@ -48,6 +48,7 @@
       </div>
       <div class="seiten-aktionen">
         <span class="speicher-status" id="speicherStatus" role="status"></span>
+        <button type="button" class="mini-knopf" id="merkenKnopf" hidden>🔖 Merken-Knopf</button>
         <a class="mini-knopf" href="adventskalender.html">🎄 Adventskalender</a>
         <button type="button" class="knopf knopf--klein" id="neueListeKnopf" hidden>+ Neue Liste</button>
       </div>
@@ -100,6 +101,11 @@
     <form class="dialog-box wunsch-form" id="wunschForm" novalidate>
       <button class="dialog-zu" type="button" aria-label="Schließen">×</button>
       <h2 id="wunschDialogTitel">Neuer Wunsch</h2>
+
+      <label class="feld" id="feldListe">
+        <span>Liste</span>
+        <select id="wListe"></select>
+      </label>
 
       <label class="feld">
         <span>Link zum Shop <small>(optional – füllt Name, Bild und Preis automatisch aus)</small></span>
@@ -178,6 +184,36 @@
     </form>
   </div>
 
+  <!-- Merken-Knopf (Lesezeichen) einrichten -->
+  <div class="dialog" id="merkenDialog" role="dialog" aria-modal="true" aria-labelledby="merkenTitel" aria-hidden="true">
+    <div class="dialog-box merken-box">
+      <button class="dialog-zu" type="button" aria-label="Schließen">×</button>
+      <h2 id="merkenTitel">🔖 Merken-Knopf</h2>
+      <p>Mit diesem Lesezeichen landet jedes Produkt mit <b>einem Klick</b> auf deiner Wunschliste – Name, Preis und Bild werden
+        direkt aus der Seite gelesen, die du gerade ansiehst. Funktioniert mit allen Shops, auch Amazon und MediaMarkt.</p>
+
+      <div class="merken-ziehen">
+        <a id="merkenLink" class="merken-lesezeichen" href="#" title="In die Lesezeichenleiste ziehen">🎁 Zu Synthora</a>
+        <span>Diesen Knopf mit der Maus in deine <b>Lesezeichenleiste</b> ziehen</span>
+      </div>
+
+      <h3>💻 Am PC (Chrome, Edge, Firefox, Safari)</h3>
+      <ol>
+        <li>Lesezeichenleiste einblenden: <kbd>Strg</kbd> + <kbd>Umschalt</kbd> + <kbd>B</kbd> (Mac: <kbd>⌘</kbd> + <kbd>Umschalt</kbd> + <kbd>B</kbd>).</li>
+        <li>Den Knopf <b>„🎁 Zu Synthora“</b> oben in die Leiste ziehen.</li>
+        <li>Auf einer Produktseite auf das Lesezeichen klicken – fertig.</li>
+      </ol>
+
+      <h3>📱 Am Handy</h3>
+      <ol>
+        <li><button type="button" class="mini-knopf" id="merkenKopieren">📋 Code kopieren</button> <span class="merken-kopiert" id="merkenKopiert" role="status"></span></li>
+        <li>Diese Seite als Lesezeichen speichern, dann das Lesezeichen <b>bearbeiten</b>: Name <b>Zu Synthora</b>, und die Adresse durch den kopierten Code <b>ersetzen</b>.</li>
+        <li>Auf einer Produktseite: <b>Chrome</b> – oben in die Adressleiste <i>Zu Synthora</i> tippen und das Lesezeichen antippen. <b>Safari</b> – Lesezeichen öffnen und antippen.</li>
+      </ol>
+      <p class="feld-hinweis">Das Lesezeichen liest nur die gerade geöffnete Produktseite und öffnet dann Synthora. Gespeichert wird erst, wenn du auf „Speichern“ drückst.</p>
+    </div>
+  </div>
+
   <!-- Sicherheitsabfrage -->
   <div class="dialog" id="frageDialog" role="alertdialog" aria-modal="true" aria-labelledby="frageText" aria-hidden="true">
     <div class="dialog-box frage-box">
@@ -190,8 +226,9 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="synthora-sitzung.js?v=20261129a"></script>
-  <script src="synthora-daten.js?v=20261129a"></script>
-  <script src="wunschliste.js?v=20261129a"></script>
+  <script src="synthora-sitzung.js?v=20261129b"></script>
+  <script src="synthora-daten.js?v=20261129b"></script>
+  <script src="synthora-merken.js?v=20261129b"></script>
+  <script src="wunschliste.js?v=20261129b"></script>
 </body>
 </html>

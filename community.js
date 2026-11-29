@@ -25,6 +25,7 @@
 
   var ich = null, profil = null;
   var namen = {};                 // id -> Name
+  var stile = {};                 // id -> Namensstil (leuchtendes Namensschild)
   var meineLikes = {};            // beitrag_id -> true
   var beitraege = [], offset = 0, filterArt = '', sortierung = 'neu', profilFilter = null;
   var offen = null;               // aktuell geöffneter Beitrag
@@ -59,12 +60,11 @@
     fehlen = fehlen.filter(function (v, i) { return fehlen.indexOf(v) === i; });
     if (!fehlen.length) return;
     var r = await db.rpc('profilnamen', { ids: fehlen });
-    (r.data || []).forEach(function (p) { namen[p.id] = p.name; });
+    (r.data || []).forEach(function (p) { namen[p.id] = p.name; stile[p.id] = p.namensstil || null; });
   }
   function profilLink(id) {
     var n = namen[id] || 'Unbekannt';
-    var a = el('a', 'autor', n); a.href = 'community.html?profil=' + encodeURIComponent(n);
-    return a;
+    return D.namensschild(n, stile[id], 'community.html?profil=' + encodeURIComponent(n));
   }
 
   /* =================== Dialoge =================== */
@@ -244,8 +244,7 @@
       k('✎ Bearbeiten', function () { teilenDialog(b); });
       k('🗑 Nicht mehr teilen', function () { beitragLoeschen(b); }, 'gefahr');
     } else if (b.art === 'finanzen' || b.art === 'wetter') {
-      k('➕ Zu meiner Auswahl hinzufügen', function () { auswahlUebernehmen(b, false); });
-      k('⇄ Meine Auswahl ersetzen', function () { auswahlUebernehmen(b, true); });
+      k('📥 Übernehmen', function () { auswahlUebernehmen(b); });
     } else if (b.art === 'dashboard') {
       k('🎨 Look übernehmen', function () { lookUebernehmen(b); });
     } else if (b.art === 'wunschliste') {
@@ -368,29 +367,31 @@
 
   /* =================== Übernehmen =================== */
   async function meineListen() {
-    var r = await db.from('wunschlisten').select('id, titel, emoji, position').eq('besitzer', ich.id).order('position');
+    var r = await db.from('wunschlisten').select('id, titel, emoji, position, herkunft').eq('besitzer', ich.id).order('position');
     return r.data || [];
   }
+  function herkunftVon(b, listenTitel) {
+    return { von_id: b.besitzer, von_name: namen[b.besitzer] || '', beitrag_id: b.id, liste_titel: listenTitel || b.titel, zeit: new Date().toISOString() };
+  }
+  /* Sammelliste für einzeln übernommene Wünsche (eine pro Nutzer, erscheint unter "📥 Übernommen") */
+  async function sammelListe() {
+    var r = await db.from('wunschlisten').select('id, herkunft, position').eq('besitzer', ich.id);
+    var alle = r.data || [];
+    var da = alle.filter(function (l) { return l.herkunft && l.herkunft.sammel; })[0];
+    if (da) return da.id;
+    var n = await db.from('wunschlisten').insert({ titel: 'Einzeln übernommen', emoji: '📥', position: alle.length, herkunft: { sammel: true } }).select().single();
+    if (n.error) throw n.error;
+    return n.data.id;
+  }
   async function wunschUebernehmen(w) {
-    var listen = await meineListen();
-    var sel = $('uListe'); sel.innerHTML = '';
-    listen.forEach(function (l) { var o = el('option', null, l.emoji + ' ' + l.titel); o.value = l.id; sel.appendChild(o); });
-    var neu = el('option', null, '➕ Neue Liste „Übernommen“'); neu.value = '__neu'; sel.appendChild(neu);
-    var d = $('uebernehmenDialog');
-    var ok = await new Promise(function (fertig) {
-      $('uJa').onclick = function () { fertig(true); }; $('uNein').onclick = function () { fertig(false); };
-      auf(d, '#uListe');
-    });
-    $('uJa').onclick = $('uNein').onclick = null; zu(d);
-    if (!ok) return;
-    var ziel = sel.value;
-    if (ziel === '__neu') {
-      var l = await db.from('wunschlisten').insert({ titel: 'Übernommen', emoji: '📋', position: listen.length }).select().single();
-      if (l.error) { status(fehlerText(l.error), true); return; }
-      ziel = l.data.id;
-    }
-    var r = await db.from('wuensche').insert({ liste_id: ziel, name: w.name, link: w.link, preis: w.preis, bild_url: w.bild_url, notiz: w.notiz, top: false, position: 9999 });
-    status(r.error ? fehlerText(r.error) : '„' + w.name.slice(0, 40) + '“ übernommen ✓', !!r.error);
+    var b = offen;
+    try {
+      var ziel = await sammelListe();
+      var r = await db.from('wuensche').insert({ liste_id: ziel, name: w.name, link: w.link, preis: w.preis, bild_url: w.bild_url, notiz: w.notiz, top: false, position: 9999,
+                                                 herkunft: herkunftVon(b, b && b.titel) });
+      if (r.error) throw r.error;
+      status('„' + w.name.slice(0, 40) + '“ übernommen ✓ – in deiner Wunschliste unter 📥 Übernommen');
+    } catch (e) { status(fehlerText(e), true); }
   }
 
   async function listeKopieren(b) {
@@ -399,44 +400,37 @@
     if (l.error || w.error) { status(fehlerText(l.error || w.error), true); return; }
     if (!(await frage('Die Liste „' + l.data.titel + '“ mit ' + w.data.length + ' Wünschen als Kopie in deine Wunschliste übernehmen?', 'Übernehmen'))) return;
     var listen = await meineListen();
-    var neu = await db.from('wunschlisten').insert({ titel: (l.data.titel + ' (von ' + (namen[b.besitzer] || '…') + ')').slice(0, 60), emoji: l.data.emoji, beschreibung: l.data.beschreibung, position: listen.length }).select().single();
+    var her = herkunftVon(b, l.data.titel);
+    var neu = await db.from('wunschlisten').insert({ titel: l.data.titel.slice(0, 60), emoji: l.data.emoji, beschreibung: l.data.beschreibung, position: listen.length, herkunft: her }).select().single();
     if (neu.error) { status(fehlerText(neu.error), true); return; }
     var zeilen = w.data.filter(function (x) { return !x.erfuellt; }).map(function (x, n) {
-      return { liste_id: neu.data.id, name: x.name, link: x.link, preis: x.preis, bild_url: x.bild_url, notiz: x.notiz, top: x.top, position: n };
+      return { liste_id: neu.data.id, name: x.name, link: x.link, preis: x.preis, bild_url: x.bild_url, notiz: x.notiz, top: x.top, position: n, herkunft: her };
     });
     if (zeilen.length) { var r = await db.from('wuensche').insert(zeilen); if (r.error) { status(fehlerText(r.error), true); return; } }
-    status('Liste übernommen ✓ – du findest sie in deiner Wunschliste');
+    status('Liste übernommen ✓ – in deiner Wunschliste unter 📥 Übernommen');
   }
 
-  async function auswahlUebernehmen(b, ersetzen) {
-    var teil = b.art, neu = b.inhalt || {};
-    if (ersetzen && !(await frage('Deine ' + (teil === 'finanzen' ? 'Finanz-Auswahl' : 'Wetter-Orte') + ' durch diese ersetzen?', 'Ersetzen'))) return;
-    var eigene = (profil.einstellungen || {})[teil] || null;
-    var ergebnis;
-    if (teil === 'finanzen') {
-      var alt = eigene || { waehrungen: ['USD', 'CHF', 'GBP', 'JPY'], aktien: [], krypto: [] };
-      function misch(a, b2, key, max) {
-        var r = (a || []).slice();
-        (b2 || []).forEach(function (x) { if (r.length < max && !r.some(function (y) { return key(y) === key(x); })) r.push(x); });
-        return r;
-      }
-      ergebnis = ersetzen ? JSON.parse(JSON.stringify(neu)) : {
-        basis: alt.basis || 'EUR',
-        waehrungen: misch(alt.waehrungen, neu.waehrungen, function (x) { return x; }, 15).filter(function (c) { return c !== (alt.basis || 'EUR'); }),
-        aktien: misch(alt.aktien, neu.aktien, function (x) { return String(x.s).toUpperCase(); }, 20),
-        krypto: misch(alt.krypto, neu.krypto, function (x) { return x.id; }, 15)
-      };
-    } else {
-      var altO = (eigene && eigene.orte) || [];
-      var key = function (o) { return Number(o.lat).toFixed(2) + ',' + Number(o.lon).toFixed(2); };
-      var orte = ersetzen ? (neu.orte || []).slice() : altO.slice();
-      if (!ersetzen) (neu.orte || []).forEach(function (o) { if (orte.length < 12 && !orte.some(function (x) { return key(x) === key(o); })) orte.push(o); });
-      ergebnis = { orte: orte.slice(0, 12) };
-    }
+  async function auswahlUebernehmen(b) {
+    var teil = b.art;
+    var eigene = JSON.parse(JSON.stringify((profil.einstellungen || {})[teil] || {}));
+    // Nur den Bereich "übernommen" ergänzen – die eigene Auswahl (oder deren Standard) bleibt unberührt
+    var bloecke = Array.isArray(eigene.uebernommen) ? eigene.uebernommen : [];
+    var i = b.inhalt || {};
+    var block = {
+      id: b.id, von_id: b.besitzer, von_name: namen[b.besitzer] || '', titel: b.titel, zeit: new Date().toISOString(),
+      inhalt: teil === 'finanzen'
+        ? { waehrungen: (i.waehrungen || []).slice(0, 15), aktien: (i.aktien || []).slice(0, 20), krypto: (i.krypto || []).slice(0, 15) }
+        : { orte: (i.orte || []).slice(0, 12) }
+    };
+    var schon = bloecke.some(function (x) { return x.id === b.id; });
+    bloecke = bloecke.filter(function (x) { return x.id !== b.id; });
+    bloecke.unshift(block);
+    if (bloecke.length > 8) bloecke = bloecke.slice(0, 8);
+    eigene.uebernommen = bloecke;
     try {
-      var o = {}; o[teil] = ergebnis;
+      var o = {}; o[teil] = eigene;
       profil.einstellungen = await S.speichern(o);
-      status((ersetzen ? 'Ersetzt' : 'Hinzugefügt') + ' ✓ – siehe ' + (teil === 'finanzen' ? 'Finanz-Hub' : 'Wetter'));
+      status((schon ? 'Aktualisiert' : 'Übernommen') + ' ✓ – siehe ' + (teil === 'finanzen' ? 'Finanz-Hub' : 'Wetter') + ' unter 📥 Übernommen');
     } catch (e) { status(fehlerText(e), true); }
   }
 
@@ -536,7 +530,7 @@
   }
   async function listenAuswahl(vorwahl) {
     var sel = $('tListe'); sel.innerHTML = '';
-    var listen = await meineListen();
+    var listen = (await meineListen()).filter(function (l) { return !l.herkunft; });   // übernommene Listen kann man nicht teilen
     var veroeff = await db.from('beitraege').select('liste_id').eq('besitzer', ich.id).eq('art', 'wunschliste');
     var schon = (veroeff.data || []).map(function (x) { return x.liste_id; });
     listen.forEach(function (l) {
@@ -671,7 +665,8 @@
       $('feedUnterzeile').textContent = p.id === ich.id ? 'Alles, was du mit der Community teilst' : 'Alles, was ' + p.name + ' mit der Community teilt';
       $('profilKarte').hidden = false;
       $('profilAvatar').textContent = (p.name || '?').slice(0, 1).toUpperCase();
-      $('profilName').textContent = p.name;
+      stile[p.id] = p.namensstil || stile[p.id] || null;
+      $('profilName').innerHTML = ''; var ns = D.namensschild(p.name, stile[p.id]); ns.classList.add('gross'); $('profilName').appendChild(ns);
       $('profilInfo').textContent = 'Mitglied seit ' + new Date(p.erstellt).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
       $('meinProfil').hidden = p.id === ich.id;
       $('teilenKnopf').hidden = p.id !== ich.id;

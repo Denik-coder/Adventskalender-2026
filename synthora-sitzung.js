@@ -45,12 +45,15 @@ var SYNTHORA_SUPABASE = {
   async function laden() {
     var nutzer = await aktuellerNutzer();
     if (!nutzer) return null;
-    var r = await client.from('profile').select('name, einstellungen').eq('id', nutzer.id).single();
+    // erweiterte Spalten (Profilbild, Über mich, Namensstil) – fehlen sie noch (SQL nicht ausgeführt), reicht die Grundform
+    var r = await client.from('profile').select('name, einstellungen, namensstil, avatar_url, avatar_privat, bio, erstellt').eq('id', nutzer.id).single();
+    if (r.error) r = await client.from('profile').select('name, einstellungen').eq('id', nutzer.id).single();
     if (r.error) throw r.error;
     var profil = r.data;
     profil.einstellungen = profil.einstellungen || {};
     schreib(CACHE_NAME, profil.name);
     schreib(CACHE_EINST, JSON.stringify(profil.einstellungen));
+    schreib('synthora-avatar', profil.avatar_url || null);
     return { nutzer: nutzer, profil: profil };
   }
 
@@ -58,6 +61,20 @@ var SYNTHORA_SUPABASE = {
     console.warn('Profil konnte nicht geladen werden:', e);
     return null;
   });
+
+  /* Online-Status: etwa jede Minute "ich bin da" melden, solange die Seite sichtbar ist */
+  var puls = null;
+  function pulsStarten() {
+    if (puls || !client) return;
+    function melden() {
+      if (document.visibilityState === 'hidden') return;
+      bereit.then(function (s) { if (s) client.rpc('ich_bin_da').then(function () {}, function () {}); });
+    }
+    melden();
+    puls = setInterval(melden, 60000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') melden(); });
+  }
+  bereit.then(function (s) { if (s) pulsStarten(); });
 
   /* Teil-Einstellungen speichern: zuerst über die Datenbank-Funktion (sicher bei
      mehreren offenen Seiten), sonst lesen-mischen-schreiben als Ausweichweg. */
@@ -102,6 +119,14 @@ var SYNTHORA_SUPABASE = {
     bereit: bereit,
     speichern: speichern,
     kontoChip: kontoChip,
-    neuLaden: function () { bereit = laden().catch(function () { return null; }); window.SynthoraSitzung.bereit = bereit; return bereit; }
+    neuLaden: function () {
+      bereit = laden().catch(function () { return null; });
+      window.SynthoraSitzung.bereit = bereit;
+      bereit.then(function (s) {
+        if (s) pulsStarten();
+        try { document.dispatchEvent(new CustomEvent('synthora:sitzung', { detail: s })); } catch (e) {}
+      });
+      return bereit;
+    }
   };
 })();

@@ -222,7 +222,15 @@
     $('listeSumme').textContent = teile.join(' · ');
 
     var g = $('wunschRaster'); g.innerHTML = '';
-    ws.forEach(function (w) { g.appendChild(karte(w)); });
+    var top = ws.filter(function (w) { return w.top && !w.erfuellt; });
+    var normal = ws.filter(function (w) { return !w.top && !w.erfuellt; });
+    var erfuellt = ws.filter(function (w) { return w.erfuellt; });
+    // Top-Wünsche stehen in einem eigenen Bereich; per Drag & Drop lässt sich sortieren und zwischen den Bereichen wechseln
+    if (ws.length) {
+      bereich(g, 'top', '⭐ Top-Wünsche', top, top.length ? null : 'Zieh einen Wunsch hierher (oder tippe auf ☆), um ihn zum Top-Wunsch zu machen.');
+      bereich(g, 'normal', top.length ? '🎁 Weitere Wünsche' : '🎁 Wünsche', normal, normal.length ? null : 'Keine weiteren offenen Wünsche.');
+      if (erfuellt.length) bereich(g, 'erfuellt', '✓ Erfüllt', erfuellt, null);
+    }
     if (!ws.length) {
       var p = document.createElement('div'); p.className = 'listen-leer';
       p.innerHTML = '<p>Diese Liste ist noch leer.</p>';
@@ -231,10 +239,21 @@
       p.appendChild(k2); g.appendChild(p);
     }
   }
+  function bereich(g, art, titel, liste, leerText) {
+    var sec = document.createElement('section'); sec.className = 'wunsch-bereich bereich-' + art;
+    var h = document.createElement('h3'); h.className = 'wunsch-bereich-titel'; h.textContent = titel;
+    if (art !== 'erfuellt') { var z = document.createElement('small'); z.textContent = liste.length; h.appendChild(z); }
+    sec.appendChild(h);
+    var r = document.createElement('div'); r.className = 'wunsch-raster'; r.dataset.gruppe = art;
+    liste.forEach(function (w) { r.appendChild(karte(w, art !== 'erfuellt')); });
+    if (leerText) { var l = document.createElement('p'); l.className = 'bereich-leer'; l.textContent = leerText; r.appendChild(l); }
+    sec.appendChild(r); g.appendChild(sec);
+  }
 
-  function karte(w) {
+  function karte(w, ziehbar) {
     var a = document.createElement('article');
-    a.className = 'wunsch-karte' + (w.top ? ' ist-top' : '') + (w.erfuellt ? ' ist-erfuellt' : '');
+    a.className = 'wunsch-karte' + (w.top ? ' ist-top' : '') + (w.erfuellt ? ' ist-erfuellt' : '') + (ziehbar ? ' ziehbar' : '');
+    a.dataset.id = w.id;
 
     var bild = document.createElement('div'); bild.className = 'wunsch-bild';
     var q = bildQuelle(w.bild_url);
@@ -254,6 +273,14 @@
     if (w.preis !== null) { var pb = document.createElement('span'); pb.className = 'preis-plakette'; pb.textContent = euro(Number(w.preis)); bild.appendChild(pb); }
     if (w.erfuellt) { var eb = document.createElement('span'); eb.className = 'erfuellt-plakette'; eb.textContent = '✓ Erfüllt'; bild.appendChild(eb); }
     if (w.top && !w.erfuellt) { var tb = document.createElement('span'); tb.className = 'top-band'; tb.textContent = '⭐ Top-Wunsch'; bild.appendChild(tb); }
+    if (ziehbar) {
+      var griff = document.createElement('button');
+      griff.type = 'button'; griff.className = 'zieh-griff'; griff.textContent = '⠿';
+      griff.title = 'Ziehen zum Verschieben (oder Pfeiltasten)';
+      griff.setAttribute('aria-label', '„' + w.name + '“ verschieben – Pfeiltasten verschieben, Leertaste Top an/aus');
+      griff.addEventListener('keydown', function (e) { tastaturZiehen(e, w); });
+      bild.appendChild(griff);
+    }
     a.appendChild(bild);
 
     var inhalt = document.createElement('div'); inhalt.className = 'wunsch-inhalt';
@@ -286,6 +313,126 @@
     inhalt.appendChild(akt);
     a.appendChild(inhalt);
     return a;
+  }
+
+  /* =================== Drag & Drop =================== */
+  /* Maus: ganze Karte ziehen · Touch/Stift: am Griff ⠿ ziehen · Tastatur: Pfeiltasten am Griff.
+     Ziehen zwischen „Top-Wünsche“ und „Weitere Wünsche“ schaltet den Top-Status um. */
+  var zug = null;
+  document.addEventListener('pointerdown', function (e) {
+    var k = e.target.closest && e.target.closest('#wunschRaster .wunsch-karte.ziehbar');
+    if (!k || e.button > 0) return;
+    var amGriff = !!e.target.closest('.zieh-griff');
+    if (!amGriff && (e.pointerType !== 'mouse' || e.target.closest('button, a, input, label'))) return;
+    zug = { karte: k, id: k.dataset.id, x: e.clientX, y: e.clientY, aktiv: false, pid: e.pointerId };
+    if (amGriff) { e.preventDefault(); zugStarten(e); }
+  });
+  function zugStarten(e) {
+    var k = zug.karte, b = k.getBoundingClientRect();
+    zug.aktiv = true;
+    zug.dx = e.clientX - b.left; zug.dy = e.clientY - b.top;
+    var geist = k.cloneNode(true);
+    geist.className += ' zieh-geist';
+    geist.style.width = b.width + 'px'; geist.style.height = b.height + 'px';
+    document.body.appendChild(geist);
+    zug.geist = geist;
+    k.classList.add('zieht');
+    document.body.classList.add('am-ziehen');
+    geistBewegen(e);
+  }
+  function geistBewegen(e) {
+    zug.geist.style.transform = 'translate(' + (e.clientX - zug.dx) + 'px,' + (e.clientY - zug.dy) + 'px) rotate(1.5deg)';
+  }
+  document.addEventListener('pointermove', function (e) {
+    if (!zug) return;
+    if (!zug.aktiv) {
+      if (Math.abs(e.clientX - zug.x) + Math.abs(e.clientY - zug.y) < 7) return;
+      zugStarten(e);
+    }
+    e.preventDefault();
+    geistBewegen(e);
+    zug.letzteY = e.clientY;
+    var unter = document.elementFromPoint(e.clientX, e.clientY);
+    var raster = unter && unter.closest('#wunschRaster .wunsch-raster');
+    if (!raster || raster.dataset.gruppe === 'erfuellt') return;
+    var ziel = unter.closest('.wunsch-karte');
+    if (ziel && ziel !== zug.karte && ziel.parentNode === raster) {
+      var r = ziel.getBoundingClientRect();
+      var davor = (e.clientY < r.top + r.height / 2 && e.clientX < r.right) || (e.clientX < r.left + r.width / 2 && e.clientY < r.bottom);
+      raster.insertBefore(zug.karte, davor ? ziel : ziel.nextSibling);
+    } else if (!ziel && zug.karte.parentNode !== raster) {
+      var leer = raster.querySelector('.bereich-leer');
+      raster.insertBefore(zug.karte, leer);
+    }
+  }, { passive: false });
+  // am Bildschirmrand automatisch scrollen
+  (function randScrollen() {
+    if (zug && zug.aktiv && zug.letzteY !== undefined) {
+      var h = window.innerHeight, y = zug.letzteY;
+      if (y < 70) window.scrollBy(0, -Math.ceil((70 - y) / 6));
+      else if (y > h - 70) window.scrollBy(0, Math.ceil((y - h + 70) / 6));
+    }
+    requestAnimationFrame(randScrollen);
+  })();
+  function zugEnde() {
+    if (!zug) return;
+    var z = zug; zug = null;
+    if (!z.aktiv) return;
+    z.geist.remove();
+    z.karte.classList.remove('zieht');
+    document.body.classList.remove('am-ziehen');
+    // Klick nach dem Ziehen nicht als Klick werten
+    window.addEventListener('click', function weg(ev) { ev.stopPropagation(); ev.preventDefault(); window.removeEventListener('click', weg, true); }, true);
+    setTimeout(function () { window.dispatchEvent(new Event('click')); }, 0);
+    reihenfolgeSpeichern();
+  }
+  document.addEventListener('pointerup', zugEnde);
+  document.addEventListener('pointercancel', zugEnde);
+
+  /* Tastatur: Pfeile verschieben innerhalb des Bereichs, Leertaste/Enter schaltet Top um */
+  function tastaturZiehen(e, w) {
+    var k = e.target.closest('.wunsch-karte'), raster = k.parentNode;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      var v = k.previousElementSibling; if (v && v.classList.contains('wunsch-karte')) raster.insertBefore(k, v); else return;
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      var n = k.nextElementSibling; if (n && n.classList.contains('wunsch-karte')) raster.insertBefore(n, k); else return;
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault(); umschalten(w, 'top'); return;
+    } else return;
+    reihenfolgeSpeichern(w.id);
+  }
+
+  async function reihenfolgeSpeichern(fokusId) {
+    var l = aktiveListe(); if (!l) return;
+    var neu = [];
+    ['top', 'normal'].forEach(function (gr) {
+      var r = document.querySelector('#wunschRaster .wunsch-raster[data-gruppe="' + gr + '"]');
+      if (!r) return;
+      r.querySelectorAll('.wunsch-karte').forEach(function (k) { neu.push({ id: k.dataset.id, top: gr === 'top' }); });
+    });
+    var aenderungen = [];
+    neu.forEach(function (x, i) {
+      var w = wuensche.filter(function (y) { return y.id === x.id; })[0];
+      if (!w) return;
+      if (w.position !== i || !!w.top !== x.top) aenderungen.push({ w: w, alt: { position: w.position, top: w.top }, neu: { position: i, top: x.top } });
+    });
+    if (!aenderungen.length) { malen(); return; }
+    var topWechsel = aenderungen.filter(function (a) { return !!a.alt.top !== a.neu.top; });
+    aenderungen.forEach(function (a) { a.w.position = a.neu.position; a.w.top = a.neu.top; });
+    malen();
+    if (fokusId) { var g = document.querySelector('#wunschRaster .wunsch-karte[data-id="' + fokusId + '"] .zieh-griff'); if (g) g.focus(); }
+    status('Speichern …');
+    var ergebnisse = await Promise.all(aenderungen.map(function (a) {
+      return db.from('wuensche').update(a.neu).eq('id', a.w.id);
+    }));
+    var fehler = ergebnisse.filter(function (r) { return r.error; })[0];
+    if (fehler) {
+      aenderungen.forEach(function (a) { a.w.position = a.alt.position; a.w.top = a.alt.top; });
+      malen(); status(fehlerText(fehler.error), true); return;
+    }
+    status(topWechsel.length === 1 ? (topWechsel[0].neu.top ? '⭐ Ist jetzt ein Top-Wunsch ✓' : 'Kein Top-Wunsch mehr ✓') : 'Reihenfolge gespeichert ✓');
   }
 
   /* =================== Aktionen: Wünsche =================== */

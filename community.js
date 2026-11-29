@@ -9,7 +9,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  var S = window.SynthoraSitzung, D = window.SynthoraDaten;
+  var S = window.SynthoraSitzung, D = window.SynthoraDaten, P = window.SynthoraProfil, T = window.SynthoraTeilen;
   var db = S.client;
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(location.search);
@@ -18,7 +18,7 @@
     wunschliste: { icon: '🎁', name: 'Wunschliste' },
     finanzen: { icon: '💰', name: 'Finanz-Auswahl' },
     wetter: { icon: '🌤️', name: 'Wetter-Orte' },
-    dashboard: { icon: '⚙️', name: 'Dashboard-Look' }
+    dashboard: { icon: '⚙️', name: 'Settings-Look' }
   };
   var KACHELN = { semester: '📅 Semesterplaner', finanzen: '💰 Finanz-Hub', spiele: '🎮 Zeitvertreib', wunsch: '🎁 Wunschliste', wetter: '🌤️ Wetter & Info', zukunft: '💡 Zukunft & Ideen' };
   var SEITE = 24;
@@ -26,6 +26,7 @@
   var ich = null, profil = null;
   var namen = {};                 // id -> Name
   var stile = {};                 // id -> Namensstil (leuchtendes Namensschild)
+  var avatare = {};               // id -> Profilbild-URL (leer bei privat)
   var meineLikes = {};            // beitrag_id -> true
   var beitraege = [], offset = 0, filterArt = '', sortierung = 'neu', profilFilter = null;
   var offen = null;               // aktuell geöffneter Beitrag
@@ -60,12 +61,20 @@
     fehlen = fehlen.filter(function (v, i) { return fehlen.indexOf(v) === i; });
     if (!fehlen.length) return;
     var r = await db.rpc('profilnamen', { ids: fehlen });
-    (r.data || []).forEach(function (p) { namen[p.id] = p.name; stile[p.id] = p.namensstil || null; });
+    (r.data || []).forEach(function (p) { namen[p.id] = p.name; stile[p.id] = p.namensstil || null; avatare[p.id] = p.avatar_url || null; });
   }
   function profilLink(id) {
     var n = namen[id] || 'Unbekannt';
     return D.namensschild(n, stile[id], 'community.html?profil=' + encodeURIComponent(n));
   }
+  /* kleines Profilbild + leuchtender Name */
+  function autor(id) {
+    var w = el('span', 'autor');
+    w.appendChild(D.avatar(namen[id] || '?', avatare[id], 'mini'));
+    w.appendChild(profilLink(id));
+    return w;
+  }
+  function teileVon(i, alle) { return Array.isArray(i.teile) && i.teile.length ? i.teile : alle; }
 
   /* =================== Dialoge =================== */
   var fokusVorher = null;
@@ -149,31 +158,47 @@
       v.appendChild(el('p', 'bk-info', pv.anzahl + (pv.anzahl === 1 ? ' Wunsch' : ' Wünsche') + (pv.summe ? ' · ' + euro(pv.summe) : '')));
     } else if (b.art === 'finanzen') {
       var c = el('div', 'bk-chips');
-      [].concat((i.aktien || []).map(function (x) { return x.s; }), (i.krypto || []).map(function (x) { return x.sym || x.n; }), i.waehrungen || [])
+      var ft = teileVon(i, ['waehrungen', 'aktien', 'krypto']);
+      [].concat(ft.indexOf('aktien') >= 0 ? (i.aktien || []).map(function (x) { return x.s; }) : [],
+                ft.indexOf('krypto') >= 0 ? (i.krypto || []).map(function (x) { return x.sym || x.n; }) : [],
+                ft.indexOf('waehrungen') >= 0 ? i.waehrungen || [] : [])
         .slice(0, 10).forEach(function (t) { c.appendChild(el('span', null, t)); });
       v.appendChild(c);
-      v.appendChild(el('p', 'bk-info', (i.aktien || []).length + ' Aktien · ' + (i.krypto || []).length + ' Kryptos · ' + (i.waehrungen || []).length + ' Währungen' + (i.basis && i.basis !== 'EUR' ? ' · Basis ' + i.basis : '')));
+      var fi = [];
+      if (ft.indexOf('aktien') >= 0) fi.push((i.aktien || []).length + ' Aktien');
+      if (ft.indexOf('krypto') >= 0) fi.push((i.krypto || []).length + ' Kryptos');
+      if (ft.indexOf('waehrungen') >= 0) fi.push((i.waehrungen || []).length + ' Währungen' + (i.basis && i.basis !== 'EUR' ? ' (Basis ' + i.basis + ')' : ''));
+      v.appendChild(el('p', 'bk-info', fi.join(' · ')));
     } else if (b.art === 'wetter') {
       var c2 = el('div', 'bk-chips');
       ((i.orte || []).slice(0, 8)).forEach(function (o) { c2.appendChild(el('span', null, '📍 ' + o.n)); });
       v.appendChild(c2);
       v.appendChild(el('p', 'bk-info', (i.orte || []).length + ' Orte'));
     } else if (b.art === 'dashboard') {
-      var c3 = el('div', 'bk-chips');
-      var k = i.kacheln || {};
-      (k.reihenfolge || Object.keys(KACHELN)).forEach(function (id) {
-        if ((k.aus || []).indexOf(id) >= 0 || !KACHELN[id]) return;
-        c3.appendChild(el('span', null, KACHELN[id]));
-      });
-      v.appendChild(c3);
-      var t = i.tropfen;
-      v.appendChild(el('p', 'bk-info', t ? (t.an === false ? '💧 Tropfen aus' : '💧 ' + (t.anzahl || 6) + ' Tropfen · Tempo ' + Math.round((t.tempo || 1) * 100) + ' %') : '💧 Standard-Tropfen'));
+      var dt = teileVon(i, ['kacheln', 'tropfen']);
+      if (dt.indexOf('namensstil') >= 0 && i.namensstil) {
+        var nv = el('div', 'bk-namensstil'); nv.appendChild(D.namensschild(namen[b.besitzer] || 'Name', i.namensstil)); v.appendChild(nv);
+      }
+      if (dt.indexOf('kacheln') >= 0) {
+        var c3 = el('div', 'bk-chips');
+        var k = i.kacheln || {};
+        (k.reihenfolge || Object.keys(KACHELN)).forEach(function (id) {
+          if ((k.aus || []).indexOf(id) >= 0 || !KACHELN[id]) return;
+          c3.appendChild(el('span', null, KACHELN[id]));
+        });
+        v.appendChild(c3);
+      }
+      var di = [];
+      if (dt.indexOf('kacheln') >= 0) di.push('🧩 Dashboard');
+      if (dt.indexOf('tropfen') >= 0) { var t = i.tropfen; di.push(t ? (t.an === false ? '💧 Tropfen aus' : '💧 ' + (t.anzahl || 6) + ' Tropfen · Tempo ' + Math.round((t.tempo || 1) * 100) + ' %') : '💧 Standard-Tropfen'); }
+      if (dt.indexOf('namensstil') >= 0) di.push('✨ Namensstil');
+      v.appendChild(el('p', 'bk-info', di.join(' · ')));
     }
     a.appendChild(v);
 
     var fuss = el('div', 'bk-fuss');
-    var autor = el('span', 'bk-autor'); autor.appendChild(document.createTextNode('von ')); autor.appendChild(profilLink(b.besitzer));
-    fuss.appendChild(autor);
+    var au = el('span', 'bk-autor'); au.appendChild(document.createTextNode('von ')); au.appendChild(autor(b.besitzer));
+    fuss.appendChild(au);
     var z = el('span', 'bk-zahlen');
     z.appendChild(likeKnopf(b, true));
     z.appendChild(el('span', 'bk-kommentare', '💬 ' + b.kommentare));
@@ -220,7 +245,7 @@
     $('bArt').textContent = ART[b.art].icon + ' ' + ART[b.art].name;
     $('bTitel').textContent = b.titel;
     var m = $('bMeta'); m.innerHTML = '';
-    m.appendChild(document.createTextNode('von ')); m.appendChild(profilLink(b.besitzer));
+    m.appendChild(document.createTextNode('von ')); m.appendChild(autor(b.besitzer));
     m.appendChild(document.createTextNode(' · ' + wann(b.erstellt) + (b.geaendert && b.art !== 'wunschliste' && new Date(b.geaendert) - new Date(b.erstellt) > 60000 ? ' · aktualisiert ' + wann(b.geaendert) : '')));
     $('bBeschreibung').hidden = !b.beschreibung; $('bBeschreibung').textContent = b.beschreibung || '';
     aktionenZeigen(b);
@@ -262,9 +287,11 @@
       await wunschRasterZeigen(box, ws, { token: null, eigen: b.besitzer === ich.id });
     } else if (b.art === 'finanzen') {
       var t = el('div', 'inhalt-gruppen');
-      gruppe(t, '💱 Währungen' + (i.basis && i.basis !== 'EUR' ? ' (Basis ' + i.basis + ')' : ''), (i.waehrungen || []).map(function (c) { return c; }));
-      gruppe(t, '📈 Aktien & ETFs', (i.aktien || []).map(function (a) { return a.n + ' · ' + a.s; }));
-      gruppe(t, '🪙 Krypto', (i.krypto || []).map(function (k) { return k.n + (k.sym ? ' · ' + k.sym : ''); }));
+      var ft = teileVon(i, ['waehrungen', 'aktien', 'krypto']);
+      if (ft.indexOf('waehrungen') >= 0) gruppe(t, '💱 Währungen' + (i.basis && i.basis !== 'EUR' ? ' (Basis ' + i.basis + ')' : ''), (i.waehrungen || []).map(function (c) { return c; }));
+      if (ft.indexOf('aktien') >= 0) gruppe(t, '📈 Aktien & ETFs', (i.aktien || []).map(function (a) { return a.n + ' · ' + a.s; }));
+      if (ft.indexOf('krypto') >= 0) gruppe(t, '🪙 Krypto', (i.krypto || []).map(function (k) { return k.n + (k.sym ? ' · ' + k.sym : ''); }));
+      if (ft.length < 3) t.appendChild(el('p', 'bk-info', 'Geteilt wurde nur: ' + ft.map(function (x) { return { waehrungen: 'Währungen', aktien: 'Aktien & ETFs', krypto: 'Krypto' }[x]; }).join(', ')));
       box.appendChild(t);
     } else if (b.art === 'wetter') {
       var t2 = el('div', 'inhalt-gruppen');
@@ -272,11 +299,20 @@
       box.appendChild(t2);
     } else if (b.art === 'dashboard') {
       var t3 = el('div', 'inhalt-gruppen');
+      var dt = teileVon(i, ['kacheln', 'tropfen']);
+      if (dt.indexOf('namensstil') >= 0 && i.namensstil) {
+        var ng = el('div', 'inhalt-gruppe'); ng.appendChild(el('h4', null, '✨ Namensstil'));
+        var nv = el('div', 'bk-namensstil gross'); var ns = D.namensschild(namen[b.besitzer] || 'Name', i.namensstil); ns.classList.add('gross'); nv.appendChild(ns);
+        var nsi = D.namensstil(i.namensstil);
+        ng.appendChild(nv);
+        ng.appendChild(el('p', 'bk-info', 'Schrift ' + D.SCHRIFTEN[nsi.schrift].n + ' · Effekt ' + D.EFFEKTE[nsi.effekt] + ' · ' + (nsi.leuchten ? 'leuchtet' : 'leuchtet nicht')));
+        t3.appendChild(ng);
+      }
       var k = i.kacheln || {};
-      gruppe(t3, '🧩 Kacheln (Reihenfolge)', (k.reihenfolge || Object.keys(KACHELN)).filter(function (id) { return KACHELN[id]; })
+      if (dt.indexOf('kacheln') >= 0) gruppe(t3, '🧩 Kacheln (Reihenfolge)', (k.reihenfolge || Object.keys(KACHELN)).filter(function (id) { return KACHELN[id]; })
         .map(function (id) { return KACHELN[id] + ((k.aus || []).indexOf(id) >= 0 ? ' (ausgeblendet)' : ''); }));
       var tr = i.tropfen;
-      gruppe(t3, '💧 Wassertropfen', !tr ? ['Standard'] : tr.an === false ? ['ausgeschaltet'] : [
+      if (dt.indexOf('tropfen') >= 0) gruppe(t3, '💧 Wassertropfen', !tr ? ['Standard'] : tr.an === false ? ['ausgeschaltet'] : [
         'Anzahl ' + (tr.anzahl || 6), 'Geschwindigkeit ' + Math.round((tr.tempo || 1) * 100) + ' %', 'Größe ' + Math.round((tr.groesse || 1) * 100) + ' %',
         'Häufigkeit ' + Math.round((tr.haeufigkeit || 1) * 100) + ' %', 'Sichtbar beim Fallen ' + (tr.fallSichtbar || 0.9) + ' s', 'Verschwimmen ' + (tr.verschwimmen || 1.1) + ' s']);
       box.appendChild(t3);
@@ -309,10 +345,23 @@
     var summe = offene.reduce(function (s, w) { return s + (w.preis !== null ? Number(w.preis) : 0); }, 0);
     box.appendChild(el('p', 'bk-info', offene.length + (offene.length === 1 ? ' offener Wunsch' : ' offene Wünsche') + (summe ? ' · Gesamt ' + euro(summe) : '') +
       (opt.eigen ? ' · Reservierungen siehst du bei deinen eigenen Wünschen nicht – damit die Überraschung bleibt 🎁' : '')));
-    var g = el('div', 'wunsch-raster');
-    ws.forEach(function (w) { g.appendChild(wunschKarte(w, reserv[w.id], opt)); });
-    if (!ws.length) g.appendChild(el('p', 'modul-leer', 'Diese Liste ist noch leer.'));
-    box.appendChild(g);
+    if (!ws.length) { box.appendChild(el('p', 'modul-leer', 'Diese Liste ist noch leer.')); return; }
+    // Top-Wünsche gesondert, dann die übrigen, erfüllte zuletzt
+    var gruppen = [
+      ['⭐ Top-Wünsche', ws.filter(function (w) { return w.top && !w.erfuellt; }), 'bereich-top'],
+      [null, ws.filter(function (w) { return !w.top && !w.erfuellt; }), 'bereich-normal'],
+      ['✓ Erfüllt', ws.filter(function (w) { return w.erfuellt; }), 'bereich-erfuellt']
+    ];
+    var mitTop = gruppen[0][1].length > 0;
+    gruppen.forEach(function (gr) {
+      if (!gr[1].length) return;
+      var sec = el('section', 'wunsch-bereich ' + gr[2]);
+      var titel = gr[0] || (mitTop ? '🎁 Weitere Wünsche' : null);
+      if (titel) sec.appendChild(el('h3', 'wunsch-bereich-titel', titel));
+      var g = el('div', 'wunsch-raster');
+      gr[1].forEach(function (w) { g.appendChild(wunschKarte(w, reserv[w.id], opt)); });
+      sec.appendChild(g); box.appendChild(sec);
+    });
   }
 
   function wunschKarte(w, res, opt) {
@@ -435,12 +484,24 @@
   }
 
   async function lookUebernehmen(b) {
-    if (!(await frage('Kachel-Reihenfolge und Tropfen-Einstellungen von „' + b.titel + '“ für dein Dashboard übernehmen?', 'Übernehmen'))) return;
-    var i = b.inhalt || {}, o = {};
-    if (i.kacheln) o.kacheln = i.kacheln;
-    if (i.tropfen) o.tropfen = i.tropfen;
-    try { profil.einstellungen = await S.speichern(o); status('Look übernommen ✓ – schau aufs Dashboard'); }
-    catch (e) { status(fehlerText(e), true); }
+    var i = b.inhalt || {}, dt = teileVon(i, ['kacheln', 'tropfen']);
+    var teile = dt.filter(function (x) { return i[x]; });
+    var namenT = { kacheln: 'Dashboard-Kacheln', tropfen: 'Regentropfen', namensstil: 'Namensstil' };
+    if (!teile.length) { status('In diesem Beitrag ist nichts zum Übernehmen.', true); return; }
+    if (!(await frage(teile.map(function (x) { return namenT[x]; }).join(', ') + ' von „' + b.titel + '“ für dich übernehmen? Deine bisherigen Einstellungen dafür werden ersetzt.', 'Übernehmen'))) return;
+    var o = {};
+    if (teile.indexOf('kacheln') >= 0) o.kacheln = i.kacheln;
+    if (teile.indexOf('tropfen') >= 0) o.tropfen = i.tropfen;
+    try {
+      if (Object.keys(o).length) profil.einstellungen = await S.speichern(o);
+      if (teile.indexOf('namensstil') >= 0) {
+        var ns = D.namensstil(i.namensstil);
+        var r = await db.from('profile').update({ namensstil: ns }).eq('id', ich.id).select('id').single();
+        if (r.error) throw r.error;
+        profil.namensstil = ns; stile[ich.id] = ns;
+      }
+      status('Übernommen ✓ – ' + teile.map(function (x) { return namenT[x]; }).join(', '));
+    } catch (e) { status(fehlerText(e), true); }
   }
 
   /* =================== Kommentare =================== */
@@ -461,7 +522,7 @@
   function kommentarEl(k, b) {
     var d = el('div', 'kommentar');
     var kopf = el('div', 'k-kopf');
-    kopf.appendChild(profilLink(k.besitzer));
+    kopf.appendChild(autor(k.besitzer));
     kopf.appendChild(el('span', 'k-zeit', wann(k.erstellt)));
     d.appendChild(kopf);
     d.appendChild(el('p', 'k-text', k.text));
@@ -543,13 +604,22 @@
       if (frei) sel.value = frei.value;
     }
   }
+  var teileFeld = null;
+  function quelle(art) {
+    var q = JSON.parse(JSON.stringify(T.quelleAus(art, profil) || {}));
+    delete q.uebernommen;                    // Übernommenes von anderen wird nicht weitergeteilt
+    return q;
+  }
   function artGeaendert(start) {
     var art = $('tArt').value;
     $('tListeFeld').hidden = !!bearbeiteter || art !== 'wunschliste';
+    $('tTeile').innerHTML = '';
+    teileFeld = bearbeiteter ? null : T.teileFeld(art, quelle(art));
+    if (teileFeld) $('tTeile').appendChild(teileFeld);
     if (!bearbeiteter && (!$('tTitelFeld').value || !start)) {
       var name = profil.name;
       var vor = { wunschliste: ($('tListe').selectedOptions[0] && $('tListe').selectedOptions[0].dataset.titel) || 'Meine Wunschliste',
-                  finanzen: 'Watchlist von ' + name, wetter: 'Meine Wetter-Orte', dashboard: 'Dashboard-Look von ' + name }[art];
+                  finanzen: 'Watchlist von ' + name, wetter: 'Wetter-Orte von ' + name, dashboard: 'Look von ' + name }[art];
       $('tTitelFeld').value = vor;
     }
   }
@@ -558,12 +628,10 @@
   $('tAbbrechen').addEventListener('click', function () { zu($('teilenDialog')); });
   $('teilenKnopf').addEventListener('click', function () { teilenDialog(); });
 
-  function inhaltFuer(art) {
-    var e = profil.einstellungen || {};
-    if (art === 'finanzen') return e.finanzen || { basis: 'EUR', waehrungen: ['USD', 'CHF', 'GBP', 'JPY'], aktien: [], krypto: [] };
-    if (art === 'wetter') return e.wetter || { orte: [] };
-    if (art === 'dashboard') return { kacheln: e.kacheln || null, tropfen: e.tropfen || null };
-    return {};
+  function inhaltFuer(art, teile) {
+    if (art === 'wunschliste') return {};
+    var alle = (T.TEILE[art] || []).map(function (t) { return t.key; });
+    return T.inhalt(art, teile && teile.length ? teile : alle, quelle(art));
   }
   $('teilenForm').addEventListener('submit', async function (ev) {
     ev.preventDefault();
@@ -584,7 +652,9 @@
       }
       var art = $('tArt').value;
       if (art === 'wunschliste' && !$('tListe').value) { f.textContent = 'Du hast noch keine (freie) Wunschliste zum Teilen.'; f.hidden = false; return; }
-      var daten = { art: art, titel: titel.slice(0, 80), beschreibung: beschr.slice(0, 500) || null, inhalt: inhaltFuer(art), liste_id: art === 'wunschliste' ? $('tListe').value : null };
+      var gew = teileFeld ? teileFeld.gewaehlt() : [];
+      if (T.TEILE[art] && !gew.length) { f.textContent = 'Bitte mindestens einen Teil auswählen.'; f.hidden = false; return; }
+      var daten = { art: art, titel: titel.slice(0, 80), beschreibung: beschr.slice(0, 500) || null, inhalt: inhaltFuer(art, gew), liste_id: art === 'wunschliste' ? $('tListe').value : null };
       r = await db.from('beitraege').insert(daten).select().single();
       if (r.error) throw r.error;
       zu($('teilenDialog')); status('Veröffentlicht ✓');
@@ -595,7 +665,7 @@
   });
 
   async function beitragAktualisieren(b) {
-    var r = await db.from('beitraege').update({ inhalt: inhaltFuer(b.art) }).eq('id', b.id).select().single();
+    var r = await db.from('beitraege').update({ inhalt: inhaltFuer(b.art, (b.inhalt || {}).teile) }).eq('id', b.id).select().single();
     if (r.error) { status(fehlerText(r.error), true); return; }
     Object.assign(b, r.data); status('Aktualisiert ✓');
     beitragOeffnen(b); feedLaden(true);
@@ -643,33 +713,349 @@
     await wunschRasterZeigen(box, d.wuensche || [], { token: token, eigen: !!d.ist_besitzer });
   }
 
+  /* =================== Mitglieder =================== */
+  var mitglieder = [];
+  function seit(iso) { return iso ? 'Mitglied seit ' + new Date(iso).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) : ''; }
+  async function mitgliederAnsicht() {
+    $('mitgliederAnsicht').hidden = false;
+    var box = $('mitgliederListe');
+    box.innerHTML = '<p class="modul-leer"><i class="lade"></i></p>';
+    var r = await db.rpc('mitglieder');
+    box.innerHTML = '';
+    if (r.error) { box.appendChild(el('p', 'gast-hinweis', /mitglieder/.test(r.error.message || '') ? 'Die Mitgliederliste braucht supabase-profil-clubs.sql.' : fehlerText(r.error))); return; }
+    mitglieder = (r.data || []).slice();
+    mitglieder.forEach(function (m) { if (m.id === ich.id) m.online = true; namen[m.id] = m.name; stile[m.id] = m.namensstil || null; avatare[m.id] = m.avatar_url || null; });
+    mitglieder.sort(function (x, y) { return (y.online - x.online) || x.name.localeCompare(y.name, 'de'); });
+    var on = mitglieder.filter(function (m) { return m.online; }).length;
+    $('mitgliederInfo').textContent = mitglieder.length + (mitglieder.length === 1 ? ' Mitglied' : ' Mitglieder') + ' · ' + on + ' online';
+    mitgliederZeigen();
+  }
+  function mitgliederZeigen() {
+    var q = $('mitgliederSuche').value.trim().toLowerCase();
+    var box = $('mitgliederListe'); box.innerHTML = '';
+    var liste = mitglieder.filter(function (m) { return !q || m.name.toLowerCase().indexOf(q) >= 0 || (m.club_name || '').toLowerCase().indexOf(q) >= 0; });
+    liste.forEach(function (m) {
+      var z = el('div', 'mitglied-zeile' + (m.id === ich.id ? ' ich' : ''));
+      var url = 'community.html?profil=' + encodeURIComponent(m.name);
+      z.addEventListener('click', function (e) { if (!e.target.closest('a')) location.href = url; });
+      z.appendChild(D.avatar(m.name, m.avatar_url, 'klein', !!m.online));
+      var mitte = el('div', 'mitglied-mitte');
+      mitte.appendChild(D.namensschild(m.name, m.namensstil, url));
+      mitte.appendChild(el('small', null, (m.online ? '🟢 online · ' : '') + seit(m.erstellt) + (m.id === ich.id ? ' · das bist du' : '')));
+      z.appendChild(mitte);
+      var c = P.clubChip(m, true);
+      z.appendChild(c || el('span', 'kein-club', 'kein Club'));
+      box.appendChild(z);
+    });
+    if (!liste.length) box.appendChild(el('p', 'modul-leer', 'Niemand gefunden.'));
+  }
+  $('mitgliederSuche').addEventListener('input', mitgliederZeigen);
+
+  /* =================== Clubs =================== */
+  var SYMBOLE = ['🛡️', '🦉', '🐺', '🦊', '🐉', '🦁', '🚀', '🎮', '📚', '🎵', '⚽', '🎨', '💻', '🌙', '🔥', '🌿', '🍕', '🏆', '💎', '⚡'];
+  var clubs = [], mitgliedschaften = [], meinClub = null;
+  async function clubsDatenLaden() {
+    var a = await db.from('clubs').select('*').order('erstellt', { ascending: true });
+    if (a.error) throw a.error;
+    var b = await db.from('club_mitglieder').select('nutzer, club_id, beigetreten').order('beigetreten', { ascending: true });
+    if (b.error) throw b.error;
+    clubs = a.data || []; mitgliedschaften = b.data || [];
+    var m = mitgliedschaften.filter(function (x) { return x.nutzer === ich.id; })[0];
+    meinClub = m ? m.club_id : null;
+    await namenLaden(mitgliedschaften.map(function (x) { return x.nutzer; }).concat(clubs.map(function (c) { return c.anfuehrer; })));
+  }
+  function mitgliederVon(id) { return mitgliedschaften.filter(function (x) { return x.club_id === id; }); }
+  function clubFehler(e) {
+    var m = (e && e.message) || '';
+    if (/relation .*club|does not exist|could not find/i.test(m)) return 'Die Clubs brauchen supabase-profil-clubs.sql.';
+    if (/Club|Clubanführer|Nachricht|anmelden|warten|Person/.test(m)) return m;
+    return 'Das hat nicht geklappt. Bitte noch einmal versuchen.';
+  }
+  function anfuehrerZeile(c) {
+    var z = el('div', 'club-anfuehrer');
+    z.appendChild(el('span', 'krone', '👑'));
+    z.appendChild(el('span', 'anfuehrer-label', 'Clubanführer'));
+    if (c.anfuehrer) z.appendChild(autor(c.anfuehrer)); else z.appendChild(el('span', null, '–'));
+    return z;
+  }
+  async function clubsAnsicht() {
+    $('clubsAnsicht').hidden = false;
+    var box = $('clubListe');
+    box.innerHTML = '<p class="modul-leer"><i class="lade"></i></p>';
+    try { await clubsDatenLaden(); } catch (e) { box.innerHTML = ''; box.appendChild(el('p', 'gast-hinweis', clubFehler(e))); $('clubGruendenKnopf').hidden = true; return; }
+    box.innerHTML = '';
+    $('clubGruendenKnopf').hidden = !!meinClub;
+    var sortiert = clubs.slice().sort(function (x, y) { return (y.id === meinClub) - (x.id === meinClub) || mitgliederVon(y.id).length - mitgliederVon(x.id).length; });
+    sortiert.forEach(function (c) {
+      var k = el('article', 'club-karte' + (c.id === meinClub ? ' mein-club' : ''));
+      var kopf = el('div', 'club-karte-kopf');
+      kopf.appendChild(el('span', 'club-symbol gross', c.symbol));
+      var t = el('div');
+      t.appendChild(el('h3', null, c.name));
+      t.appendChild(el('small', null, '👥 ' + mitgliederVon(c.id).length + ' Mitglied' + (mitgliederVon(c.id).length === 1 ? '' : 'er') + (c.id === meinClub ? ' · dein Club' : '')));
+      kopf.appendChild(t);
+      k.appendChild(kopf);
+      if (c.beschreibung) k.appendChild(el('p', 'club-beschreibung', c.beschreibung));
+      k.appendChild(anfuehrerZeile(c));
+      var akt = el('div', 'club-aktionen');
+      var an = el('a', 'mini-knopf', c.id === meinClub ? '💬 Zum Club-Chat' : 'Ansehen'); an.href = 'community.html?club=' + encodeURIComponent(c.id);
+      akt.appendChild(an);
+      if (c.id !== meinClub) {
+        var b = el('button', 'knopf knopf--klein', meinClub ? 'Wechseln' : 'Beitreten'); b.type = 'button';
+        b.addEventListener('click', function () { beitreten(c); });
+        akt.appendChild(b);
+      }
+      k.appendChild(akt);
+      box.appendChild(k);
+    });
+    if (!clubs.length) {
+      var l = el('div', 'listen-leer');
+      l.appendChild(el('p', null, 'Noch keine Clubs – gründe den ersten!'));
+      var g = el('button', 'knopf knopf--klein', '+ Club gründen'); g.type = 'button'; g.addEventListener('click', clubGruendenDialog);
+      l.appendChild(g); box.appendChild(l);
+    }
+  }
+  async function beitreten(c) {
+    try {
+      if (meinClub && meinClub !== c.id) {
+        var alt = clubs.filter(function (x) { return x.id === meinClub; })[0];
+        if (!(await frage('Du bist schon in „' + (alt ? alt.name : 'einem Club') + '“. Dort austreten und „' + c.name + '“ beitreten?', 'Wechseln'))) return;
+        var v = await db.rpc('club_verlassen'); if (v.error) throw v.error;
+      }
+      var r = await db.rpc('club_beitreten', { p_club: c.id });
+      if (r.error) throw r.error;
+      location.href = 'community.html?club=' + encodeURIComponent(c.id);
+    } catch (e) { status(clubFehler(e), true); }
+  }
+
+  /* Club gründen / bearbeiten */
+  var clubBearbeiten = null, cdSymbol = SYMBOLE[0];
+  (function symboleZeigen() {
+    SYMBOLE.forEach(function (sy) {
+      var b = el('button', null, sy); b.type = 'button'; b.setAttribute('aria-label', 'Symbol ' + sy);
+      b.addEventListener('click', function () { cdSymbol = sy; symbolMarkieren(); });
+      $('cdSymbole').appendChild(b);
+    });
+  })();
+  function symbolMarkieren() { $('cdSymbole').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.textContent === cdSymbol)); }); }
+  function clubGruendenDialog(c) {
+    clubBearbeiten = c && c.id ? c : null;
+    $('cdTitel').textContent = clubBearbeiten ? 'Club bearbeiten' : 'Club gründen';
+    $('cdSpeichern').textContent = clubBearbeiten ? 'Speichern' : 'Gründen';
+    $('cdName').value = clubBearbeiten ? clubBearbeiten.name : '';
+    $('cdName').disabled = !!clubBearbeiten;
+    $('cdBeschreibung').value = clubBearbeiten ? clubBearbeiten.beschreibung || '' : '';
+    cdSymbol = clubBearbeiten ? clubBearbeiten.symbol : SYMBOLE[0];
+    symbolMarkieren();
+    $('cdFehler').hidden = true;
+    auf($('clubDialog'), clubBearbeiten ? '#cdBeschreibung' : '#cdName');
+  }
+  $('clubGruendenKnopf').addEventListener('click', function () { clubGruendenDialog(); });
+  $('cdAbbrechen').addEventListener('click', function () { zu($('clubDialog')); });
+  $('clubForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var f = $('cdFehler'); f.hidden = true;
+    var name = $('cdName').value.trim(), beschr = $('cdBeschreibung').value.trim();
+    if (!clubBearbeiten && (name.length < 3 || name.length > 30)) { f.textContent = 'Der Name braucht 3–30 Zeichen.'; f.hidden = false; return; }
+    if (/[<>]/.test(name)) { f.textContent = 'Bitte keine spitzen Klammern im Namen.'; f.hidden = false; return; }
+    $('cdSpeichern').disabled = true;
+    try {
+      if (clubBearbeiten) {
+        var b = await db.rpc('club_bearbeiten', { p_beschreibung: beschr.slice(0, 300), p_symbol: cdSymbol });
+        if (b.error) throw b.error;
+        zu($('clubDialog')); location.reload(); return;
+      }
+      var r = await db.rpc('club_gruenden', { p_name: name, p_beschreibung: beschr.slice(0, 300) || null, p_symbol: cdSymbol });
+      if (r.error) throw r.error;
+      zu($('clubDialog'));
+      location.href = 'community.html?club=' + encodeURIComponent(r.data);
+    } catch (err) { f.textContent = clubFehler(err); f.hidden = false; }
+    finally { $('cdSpeichern').disabled = false; }
+  });
+
+  /* Ein Club: Mitglieder + Chat */
+  var chatLetzte = 0, chatTimer = null, chatBox = null, chatClub = null;
+  async function clubAnsicht(id) {
+    var box = $('clubAnsicht'); box.hidden = false; box.innerHTML = '<p class="modul-leer"><i class="lade"></i></p>';
+    try { await clubsDatenLaden(); } catch (e) { box.innerHTML = ''; box.appendChild(el('p', 'gast-hinweis', clubFehler(e))); return; }
+    var c = clubs.filter(function (x) { return x.id === id; })[0];
+    box.innerHTML = '';
+    if (!c) { box.appendChild(el('p', 'gast-hinweis', 'Diesen Club gibt es nicht (mehr).')); return; }
+    var drin = meinClub === c.id, binAnfuehrer = c.anfuehrer === ich.id;
+    var ms = mitgliederVon(c.id);
+
+    var kopf = el('div', 'seiten-kopf club-kopf');
+    var t = el('div', 'club-titel');
+    t.appendChild(el('span', 'club-symbol riesig', c.symbol));
+    var tt = el('div');
+    tt.appendChild(el('h1', null, c.name));
+    tt.appendChild(el('p', null, '👥 ' + ms.length + ' Mitglied' + (ms.length === 1 ? '' : 'er') + ' · gegründet ' + new Date(c.erstellt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })));
+    t.appendChild(tt);
+    kopf.appendChild(t);
+    var akt = el('div', 'seiten-aktionen');
+    var zur = el('a', 'mini-knopf', '← Alle Clubs'); zur.href = 'community.html?ansicht=clubs'; akt.appendChild(zur);
+    if (binAnfuehrer) { var be = el('button', 'mini-knopf', '✎ Bearbeiten'); be.type = 'button'; be.addEventListener('click', function () { clubGruendenDialog(c); }); akt.appendChild(be); }
+    if (drin) {
+      var raus = el('button', 'mini-knopf gefahr', '🚪 Verlassen'); raus.type = 'button';
+      raus.addEventListener('click', async function () {
+        var text = ms.length <= 1 ? 'Du bist das letzte Mitglied – der Club „' + c.name + '“ wird dabei gelöscht. Wirklich verlassen?'
+          : binAnfuehrer ? 'Du bist Clubanführer. Wenn du gehst, übernimmt das Mitglied, das am längsten dabei ist. Wirklich verlassen?'
+          : '„' + c.name + '“ wirklich verlassen?';
+        if (!(await frage(text, 'Verlassen'))) return;
+        var r = await db.rpc('club_verlassen');
+        if (r.error) { status(clubFehler(r.error), true); return; }
+        location.href = 'community.html?ansicht=clubs';
+      });
+      akt.appendChild(raus);
+    } else {
+      var rein = el('button', 'knopf knopf--klein', meinClub ? 'Zu diesem Club wechseln' : 'Beitreten'); rein.type = 'button';
+      rein.addEventListener('click', function () { beitreten(c); });
+      akt.appendChild(rein);
+    }
+    kopf.appendChild(akt);
+    box.appendChild(kopf);
+    if (c.beschreibung) box.appendChild(el('p', 'liste-beschreibung', c.beschreibung));
+
+    var lay = el('div', 'club-layout');
+    // Mitglieder (Anführer zuerst, hervorgehoben)
+    var mBox = el('section', 'club-mitglieder');
+    mBox.appendChild(el('h2', null, '👥 Mitglieder'));
+    await namenLaden(ms.map(function (m) { return m.nutzer; }));
+    var on = {};
+    try { var o = await db.rpc('profilnamen', { ids: ms.map(function (m) { return m.nutzer; }) }); (o.data || []).forEach(function (x) { on[x.id] = !!x.online; }); } catch (e) {}
+    ms.slice().sort(function (x, y) { return (y.nutzer === c.anfuehrer) - (x.nutzer === c.anfuehrer); }).forEach(function (m) {
+      var istA = m.nutzer === c.anfuehrer;
+      var z = el('div', 'club-mitglied' + (istA ? ' ist-anfuehrer' : ''));
+      z.appendChild(D.avatar(namen[m.nutzer] || '?', avatare[m.nutzer], 'klein', on[m.nutzer]));
+      var mitte = el('div', 'mitglied-mitte');
+      mitte.appendChild(profilLink(m.nutzer));
+      mitte.appendChild(el('small', null, istA ? '👑 Clubanführer' : 'dabei seit ' + new Date(m.beigetreten).toLocaleDateString('de-DE')));
+      z.appendChild(mitte);
+      if (binAnfuehrer && !istA) {
+        var u = el('button', 'mini-knopf klein', '👑 Übergeben'); u.type = 'button'; u.title = 'Clubführung an ' + (namen[m.nutzer] || '') + ' übergeben';
+        u.addEventListener('click', async function () {
+          if (!(await frage('Die Clubführung an ' + (namen[m.nutzer] || 'dieses Mitglied') + ' übergeben? Du bist danach normales Mitglied.', 'Übergeben'))) return;
+          var r = await db.rpc('club_anfuehrer_uebergeben', { p_neu: m.nutzer });
+          if (r.error) { status(clubFehler(r.error), true); return; }
+          clubAnsicht(c.id);
+        });
+        z.appendChild(u);
+      }
+      mBox.appendChild(z);
+    });
+    lay.appendChild(mBox);
+
+    // Chat
+    var cBox = el('section', 'club-chat');
+    cBox.appendChild(el('h2', null, '💬 Club-Chat'));
+    if (!drin) {
+      cBox.appendChild(el('p', 'chat-gesperrt', '🔒 Den Chat sehen nur Mitglieder. Tritt bei, um mitzulesen und mitzuschreiben.'));
+    } else {
+      chatBox = el('div', 'chat-verlauf'); chatBox.setAttribute('role', 'log'); chatBox.setAttribute('aria-live', 'polite');
+      cBox.appendChild(chatBox);
+      var form = el('form', 'chat-form');
+      var ta = document.createElement('textarea'); ta.rows = 1; ta.maxLength = 1000; ta.placeholder = 'Nachricht an den Club …'; ta.setAttribute('aria-label', 'Nachricht');
+      var send = el('button', 'knopf knopf--klein', 'Senden'); send.type = 'submit';
+      form.appendChild(ta); form.appendChild(send);
+      ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var text = ta.value.trim(); if (!text) return;
+        send.disabled = true;
+        var r = await db.rpc('club_schreiben', { p_text: text });
+        send.disabled = false;
+        if (r.error) { status(clubFehler(r.error), true); return; }
+        ta.value = '';
+        await chatLaden();
+        ta.focus();
+      });
+      cBox.appendChild(form);
+      chatClub = c.id; chatLetzte = 0;
+      await chatLaden();
+      clearInterval(chatTimer);
+      chatTimer = setInterval(function () { if (!document.hidden) chatLaden(); }, 4000);
+    }
+    lay.appendChild(cBox);
+    box.appendChild(lay);
+  }
+  var chatLaedt = false;
+  async function chatLaden() {
+    if (!chatBox || chatLaedt) return;
+    chatLaedt = true;
+    try {
+      var r = await db.from('club_nachrichten').select('*').eq('club_id', chatClub).gt('id', chatLetzte).order('id', { ascending: true }).limit(200);
+      if (r.error) return;
+      var neu = r.data || [];
+      if (!neu.length) { if (!chatLetzte && !chatBox.children.length) chatBox.appendChild(el('p', 'modul-leer chat-leer', 'Noch keine Nachrichten – sag Hallo! 👋')); return; }
+      var leer = chatBox.querySelector('.chat-leer'); if (leer) leer.remove();
+      await namenLaden(neu.map(function (n) { return n.autor; }).filter(Boolean));
+      var unten = chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 60;
+      neu.forEach(function (n) {
+        chatLetzte = Math.max(chatLetzte, n.id);
+        if (n.art === 'system') { chatBox.appendChild(el('p', 'chat-system', n.text + ' · ' + wann(n.erstellt))); return; }
+        var m = el('div', 'chat-nachricht' + (n.autor === ich.id ? ' von-mir' : ''));
+        var k = el('div', 'chat-kopf');
+        if (n.autor) k.appendChild(autor(n.autor)); else k.appendChild(el('span', null, 'Gelöschtes Konto'));
+        k.appendChild(el('span', 'k-zeit', wann(n.erstellt)));
+        m.appendChild(k);
+        m.appendChild(el('p', 'chat-text', n.text));
+        chatBox.appendChild(m);
+      });
+      if (unten || chatLetzte === neu[neu.length - 1].id) chatBox.scrollTop = chatBox.scrollHeight;
+    } finally { chatLaedt = false; }
+  }
+
   /* =================== Start =================== */
   S.kontoChip($('kontoChip'));
+  function reiterMarkieren(bereich) {
+    $('communityReiter').hidden = false;
+    $('communityReiter').querySelectorAll('a').forEach(function (a) {
+      var an = a.dataset.bereich === bereich;
+      a.classList.toggle('aktiv', an);
+      if (an) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
   S.bereit.then(async function (s) {
-    if (s) { ich = s.nutzer; profil = s.profil; namen[ich.id] = profil.name; }
+    if (s) { ich = s.nutzer; profil = s.profil; namen[ich.id] = profil.name; stile[ich.id] = profil.namensstil || null; avatare[ich.id] = profil.avatar_url || null; }
     var link = params.get('link');
     if (link) { await linkAnsicht(link); return; }
     $('ladeHinweis').hidden = true;
     if (!s || !db) { $('gastHinweis').hidden = false; return; }
 
+    var ansicht = params.get('ansicht'), clubId = params.get('club');
+    if (clubId) { reiterMarkieren('clubs'); await clubAnsicht(clubId); return; }
+    if (ansicht === 'mitglieder') { reiterMarkieren('mitglieder'); await mitgliederAnsicht(); return; }
+    if (ansicht === 'clubs') { reiterMarkieren('clubs'); await clubsAnsicht(); return; }
+
+    reiterMarkieren(params.get('profil') ? 'mitglieder' : 'feed');
     $('feedAnsicht').hidden = false;
     $('meinProfil').href = 'community.html?profil=' + encodeURIComponent(profil.name);
 
     var pn = params.get('profil');
     if (pn) {
-      var r = await db.rpc('profil_nach_name', { p_name: pn });
-      var p = r.data && r.data[0];
+      var p = null;
+      try { p = await P.laden(pn); } catch (e) {
+        var alt = await db.rpc('profil_nach_name', { p_name: pn });      // falls nur ältere Funktion vorhanden
+        p = alt.data && alt.data[0];
+      }
       if (!p) { $('feed').appendChild(el('p', 'gast-hinweis', 'Dieses Profil gibt es nicht.')); return; }
-      profilFilter = p; namen[p.id] = p.name;
-      $('feedTitel').textContent = p.id === ich.id ? 'Mein Profil' : p.name;
-      $('feedUnterzeile').textContent = p.id === ich.id ? 'Alles, was du mit der Community teilst' : 'Alles, was ' + p.name + ' mit der Community teilt';
+      profilFilter = p; namen[p.id] = p.name; stile[p.id] = p.namensstil || stile[p.id] || null; avatare[p.id] = p.avatar_url || null;
+      var eigen = p.id === ich.id;
+      if (eigen) p.online = true;
+      $('feedTitel').textContent = eigen ? 'Mein Profil' : 'Profil';
+      $('feedUnterzeile').textContent = eigen ? 'So sehen dich die anderen Mitglieder' : 'Was ' + p.name + ' mit der Community teilt';
       $('profilKarte').hidden = false;
-      $('profilAvatar').textContent = (p.name || '?').slice(0, 1).toUpperCase();
-      stile[p.id] = p.namensstil || stile[p.id] || null;
-      $('profilName').innerHTML = ''; var ns = D.namensschild(p.name, stile[p.id]); ns.classList.add('gross'); $('profilName').appendChild(ns);
-      $('profilInfo').textContent = 'Mitglied seit ' + new Date(p.erstellt).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
-      $('meinProfil').hidden = p.id === ich.id;
-      $('teilenKnopf').hidden = p.id !== ich.id;
+      $('profilBeitraegeTitel').hidden = false;
+      $('profilKopf').innerHTML = ''; $('profilKopf').appendChild(P.kopf(p));
+      if (eigen) {
+        var bt = el('button', 'mini-knopf profil-bearbeiten', '⚙️ Profil bearbeiten'); bt.type = 'button';
+        bt.addEventListener('click', function () { if (window.SynthoraSettings) window.SynthoraSettings.oeffne('profilbild'); });
+        $('profilKopf').appendChild(bt);
+      }
+      $('profilUeber').innerHTML = ''; $('profilUeber').appendChild(P.ueberMich(p, eigen));
+      $('meinProfil').hidden = eigen;
+      $('teilenKnopf').hidden = !eigen;
+      document.addEventListener('synthora:profil', function () { if (eigen) location.reload(); });
     }
     await feedLaden(true);
 

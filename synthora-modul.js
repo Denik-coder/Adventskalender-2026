@@ -88,6 +88,7 @@ window.SynthoraModul = (function () {
        onFertig()        – async, speichert; wirft bei Fehler -> bleibt im Bearbeiten-Modus
        onAbbrechen()     – alten Stand wiederherstellen
        onModus(an)       – neu zeichnen
+       teilen()          – „🌍 Teilen“ geklickt (öffnet das Teilen-Fenster auf der Seite)
      } */
   function seite(opts) {
     var knopf = document.getElementById('bearbeitenKnopf');
@@ -103,6 +104,7 @@ window.SynthoraModul = (function () {
       if (t && !fehler && /✓/.test(t)) statusTimer = setTimeout(function () { status.textContent = ''; }, 2200);
     };
     var teilen = document.getElementById('teilenLink');
+    if (teilen && opts.teilen) teilen.addEventListener('click', function (e) { e.preventDefault(); opts.teilen(); });
     api.setzeAngemeldet = function (ja) {
       api.angemeldet = ja;
       knopf.hidden = !ja;

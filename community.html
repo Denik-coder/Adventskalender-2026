@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="synthora.css?v=20261129d">
+  <link rel="stylesheet" href="synthora.css?v=20261130a">
 </head>
 <body class="unterseite">
 
@@ -43,12 +43,19 @@
   </header>
 
   <main class="seite">
+    <!-- Bereiche der Community -->
+    <nav class="community-reiter" id="communityReiter" aria-label="Community-Bereiche" hidden>
+      <a href="community.html" data-bereich="feed">📰 Beiträge</a>
+      <a href="community.html?ansicht=mitglieder" data-bereich="mitglieder">👥 Mitglieder</a>
+      <a href="community.html?ansicht=clubs" data-bereich="clubs">🛡️ Clubs</a>
+    </nav>
+
     <!-- Ansicht: Community-Feed / Profil -->
     <section id="feedAnsicht" hidden>
       <div class="seiten-kopf">
         <div>
           <h1 id="feedTitel">Community</h1>
-          <p id="feedUnterzeile">Entdecke Wunschlisten, Watchlists, Wetter-Orte und Dashboard-Looks</p>
+          <p id="feedUnterzeile">Entdecke Wunschlisten, Watchlists, Wetter-Orte und Settings-Looks</p>
         </div>
         <div class="seiten-aktionen">
           <span class="speicher-status" id="speicherStatus" role="status"></span>
@@ -57,19 +64,19 @@
         </div>
       </div>
 
-      <div class="profil-karte" id="profilKarte" hidden>
-        <span class="profil-avatar" id="profilAvatar"></span>
-        <div><h2 id="profilName"></h2><p id="profilInfo"></p></div>
-        <a class="mini-knopf" href="community.html">← Zur Community</a>
+      <div class="profil-seite" id="profilKarte" hidden>
+        <div id="profilKopf"></div>
+        <div id="profilUeber"></div>
       </div>
 
+      <h2 class="profil-beitraege-titel" id="profilBeitraegeTitel" hidden>🌍 Geteilt</h2>
       <div class="feed-filter">
         <div class="filter-chips" role="tablist" aria-label="Art">
           <button type="button" class="reiter-knopf" data-art="" aria-selected="true">Alle</button>
           <button type="button" class="reiter-knopf" data-art="wunschliste" aria-selected="false">🎁 Wunschlisten</button>
           <button type="button" class="reiter-knopf" data-art="finanzen" aria-selected="false">💰 Finanzen</button>
           <button type="button" class="reiter-knopf" data-art="wetter" aria-selected="false">🌤️ Wetter</button>
-          <button type="button" class="reiter-knopf" data-art="dashboard" aria-selected="false">⚙️ Dashboards</button>
+          <button type="button" class="reiter-knopf" data-art="dashboard" aria-selected="false">⚙️ Settings-Looks</button>
         </div>
         <label class="sortierung">
           <span class="sr-only">Sortierung</span>
@@ -83,6 +90,38 @@
       <div class="feed-raster" id="feed"></div>
       <div class="feed-mehr"><button type="button" class="mini-knopf" id="mehrLaden" hidden>Mehr laden</button></div>
     </section>
+
+    <!-- Ansicht: Mitglieder -->
+    <section id="mitgliederAnsicht" hidden>
+      <div class="seiten-kopf">
+        <div>
+          <h1>Mitglieder</h1>
+          <p id="mitgliederInfo">Alle, die bei Synthora ein Konto haben</p>
+        </div>
+        <label class="mitglieder-suche">
+          <span class="sr-only">Mitglied suchen</span>
+          <input type="search" id="mitgliederSuche" placeholder="Mitglied suchen …" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <div class="mitglieder-liste" id="mitgliederListe"></div>
+    </section>
+
+    <!-- Ansicht: Clubs -->
+    <section id="clubsAnsicht" hidden>
+      <div class="seiten-kopf">
+        <div>
+          <h1>Clubs</h1>
+          <p>Schließt euch zusammen – jeder Club hat einen eigenen Chat und einen Clubanführer.</p>
+        </div>
+        <div class="seiten-aktionen">
+          <button type="button" class="knopf knopf--klein" id="clubGruendenKnopf">+ Club gründen</button>
+        </div>
+      </div>
+      <div class="club-raster" id="clubListe"></div>
+    </section>
+
+    <!-- Ansicht: ein Club -->
+    <section id="clubAnsicht" hidden></section>
 
     <!-- Ansicht: per Link geteilte Liste -->
     <section id="linkAnsicht" hidden></section>
@@ -135,9 +174,10 @@
           <option value="wunschliste">🎁 Eine Wunschliste</option>
           <option value="finanzen">💰 Meine Finanz-Auswahl (Watchlist)</option>
           <option value="wetter">🌤️ Meine Wetter-Orte</option>
-          <option value="dashboard">⚙️ Meinen Dashboard-Look (Kacheln & Tropfen)</option>
+          <option value="dashboard">⚙️ Meinen Settings-Look (Dashboard, Tropfen, Namensstil)</option>
         </select>
       </label>
+      <div id="tTeile"></div>
       <label class="feld" id="tListeFeld">
         <span>Welche Liste?</span>
         <select id="tListe"></select>
@@ -158,6 +198,32 @@
     </form>
   </div>
 
+  <!-- Club gründen -->
+  <div class="dialog" id="clubDialog" role="dialog" aria-modal="true" aria-labelledby="cdTitel" aria-hidden="true">
+    <form class="dialog-box" id="clubForm" novalidate>
+      <button class="dialog-zu" type="button" aria-label="Schließen">×</button>
+      <h2 id="cdTitel">Club gründen</h2>
+      <p class="feld-hinweis">Du wirst automatisch Mitglied und 👑 Clubanführer. Den Titel kannst du später an ein anderes Mitglied weitergeben. Jedes Mitglied kann in einem Club sein.</p>
+      <label class="feld">
+        <span>Name * <small>(3–30 Zeichen)</small></span>
+        <input id="cdName" maxlength="30" required autocomplete="off">
+      </label>
+      <div class="feld">
+        <span>Symbol</span>
+        <div class="emoji-wahl" id="cdSymbole"></div>
+      </div>
+      <label class="feld">
+        <span>Beschreibung</span>
+        <textarea id="cdBeschreibung" rows="3" maxlength="300" placeholder="optional – worum geht es in eurem Club?"></textarea>
+      </label>
+      <p class="konto-fehler" id="cdFehler" hidden></p>
+      <div class="dialog-fuss">
+        <button type="button" class="mini-knopf" id="cdAbbrechen">Abbrechen</button>
+        <button type="submit" class="knopf knopf--klein" id="cdSpeichern">Gründen</button>
+      </div>
+    </form>
+  </div>
+
   <!-- Sicherheitsabfrage -->
   <div class="dialog" id="frageDialog" role="alertdialog" aria-modal="true" aria-labelledby="frageText" aria-hidden="true">
     <div class="dialog-box frage-box">
@@ -170,8 +236,13 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="synthora-sitzung.js?v=20261129d"></script>
-  <script src="synthora-daten.js?v=20261129d"></script>
-  <script src="community.js?v=20261129d"></script>
+  <script src="synthora-sitzung.js?v=20261130a"></script>
+  <script src="synthora-daten.js?v=20261130a"></script>
+  <script src="synthora-menue.js?v=20261130a"></script>
+  <script src="synthora-farbrad.js?v=20261130a"></script>
+  <script src="synthora-profil.js?v=20261130a"></script>
+  <script src="synthora-teilen.js?v=20261130a"></script>
+  <script src="synthora-settings.js?v=20261130a"></script>
+  <script src="community.js?v=20261130a"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="synthora.css?v=20261129c">
+  <link rel="stylesheet" href="synthora.css?v=20261129d">
 </head>
 <body class="unterseite">
 
@@ -84,11 +84,13 @@
         </div>
         <div class="liste-aktionen">
           <button type="button" class="mini-knopf" id="listeTeilen" title="Liste teilen">🌍 Teilen</button>
+          <button type="button" class="mini-knopf gefahr" id="listeNichtTeilen" title="Nicht mehr in der Community teilen" hidden>🚫 Nicht mehr teilen</button>
           <button type="button" class="mini-knopf" id="listeBearbeiten" title="Liste umbenennen">✎ Liste</button>
           <button type="button" class="mini-knopf gefahr" id="listeLoeschen" title="Liste löschen">🗑</button>
           <button type="button" class="knopf knopf--klein" id="wunschNeu">+ Wunsch</button>
         </div>
       </div>
+      <p class="liste-herkunft" id="listeHerkunft" hidden></p>
       <p class="liste-beschreibung" id="listeBeschreibung" hidden></p>
       <div class="wunsch-raster" id="wunschRaster"></div>
     </section>
@@ -104,10 +106,14 @@
       <button class="dialog-zu" type="button" aria-label="Schließen">×</button>
       <h2 id="wunschDialogTitel">Neuer Wunsch</h2>
 
-      <label class="feld" id="feldListe">
-        <span>Liste</span>
+      <div class="feld" id="feldListe">
+        <label for="wListe">Liste <small>(hier verschieben)</small></label>
         <select id="wListe"></select>
-      </label>
+        <div class="kopie-wahl" id="kopieWahl" hidden>
+          <span>Zusätzlich <b>kopieren</b> in:</span>
+          <div class="kopie-listen" id="wKopieren"></div>
+        </div>
+      </div>
 
       <label class="feld">
         <span>Link zum Shop <small>(optional – füllt Name, Bild und Preis automatisch aus)</small></span>
@@ -225,12 +231,24 @@
       <div class="teil-option">
         <h3>🌍 In der Community</h3>
         <p id="teilCommunityText">Alle angemeldeten Nutzer können die Liste sehen, liken, kommentieren und Wünsche heimlich reservieren („Ich schenke das“).</p>
-        <a class="knopf knopf--klein" id="teilCommunity" href="community.html">In der Community veröffentlichen</a>
+        <form id="teilCommunityNeu" novalidate>
+          <label class="feld"><span>Titel *</span><input id="teilTitelFeld" maxlength="80" required></label>
+          <label class="feld"><span>Beschreibung</span><textarea id="teilBeschreibung" rows="2" maxlength="500" placeholder="optional – z. B. wofür die Liste ist"></textarea></label>
+          <p class="konto-fehler" id="teilFehler" hidden></p>
+          <button type="submit" class="knopf knopf--klein" id="teilCommunity">🌍 Teilen</button>
+        </form>
+        <div id="teilCommunityAktiv" hidden>
+          <p class="teil-aktiv">✓ Diese Liste ist in der Community veröffentlicht.</p>
+          <div class="teil-knoepfe">
+            <a class="knopf knopf--klein" id="teilAnsehen" href="community.html">In der Community ansehen</a>
+            <button type="button" class="mini-knopf gefahr" id="teilNichtMehr">🚫 Nicht mehr teilen</button>
+          </div>
+        </div>
       </div>
 
       <div class="teil-option">
         <h3>🔗 Per privatem Link</h3>
-        <p>Nur wer den Link hat, sieht die Liste – auch ohne Konto (z. B. Familie). Reservieren geht mit Konto. Du kannst den Link jederzeit zurückziehen.</p>
+        <p>Nur wer den Link hat, sieht die Liste – auch ohne Konto (z. B. Familie). Reservieren geht nur mit Konto! Du kannst den Link jederzeit zurückziehen.</p>
         <div class="teil-link" id="teilLinkBox" hidden>
           <input id="teilLink" readonly aria-label="Link zur Liste">
           <button type="button" class="mini-knopf" id="teilKopieren">📋 Kopieren</button>
@@ -256,9 +274,9 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="synthora-sitzung.js?v=20261129c"></script>
-  <script src="synthora-daten.js?v=20261129c"></script>
-  <script src="synthora-merken.js?v=20261129c"></script>
-  <script src="wunschliste.js?v=20261129c"></script>
+  <script src="synthora-sitzung.js?v=20261129d"></script>
+  <script src="synthora-daten.js?v=20261129d"></script>
+  <script src="synthora-merken.js?v=20261129d"></script>
+  <script src="wunschliste.js?v=20261129d"></script>
 </body>
 </html>

@@ -117,6 +117,25 @@
     }
   }
 
+  /* =================== Herkunft (übernommene Listen/Wünsche) =================== */
+  var herkunftStil = {};             // von_id -> { name, stil }
+  async function herkunftLaden() {
+    var ids = [];
+    listen.concat(wuensche).forEach(function (x) { if (x.herkunft && x.herkunft.von_id && ids.indexOf(x.herkunft.von_id) < 0 && !herkunftStil[x.herkunft.von_id]) ids.push(x.herkunft.von_id); });
+    if (!ids.length) return;
+    try {
+      var r = await db.rpc('profilnamen', { ids: ids });
+      (r.data || []).forEach(function (p) { herkunftStil[p.id] = { name: p.name, stil: p.namensstil || null }; });
+    } catch (e) {}
+  }
+  function herkunftSchild(h) {
+    var info = herkunftStil[h.von_id] || {};
+    var name = info.name || h.von_name || 'Unbekannt';
+    return D.namensschild(name, info.stil, 'community.html?profil=' + encodeURIComponent(name));
+  }
+  function eigeneListen() { return listen.filter(function (l) { return !l.herkunft; }); }
+  function uebernommeneListen() { return listen.filter(function (l) { return !!l.herkunft; }); }
+
   /* =================== Anzeige =================== */
   function aktiveListe() { return listen.filter(function (l) { return l.id === aktiveId; })[0] || null; }
   function wuenscheVon(id) {
@@ -130,25 +149,34 @@
   function malen() {
     $('ladeHinweis').hidden = true;
     var r = $('listenReiter'); r.innerHTML = '';
-    listen.forEach(function (l) {
+    function reiter(l, extra) {
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'reiter-knopf'; b.setAttribute('role', 'tab');
+      b.type = 'button'; b.className = 'reiter-knopf' + (extra ? ' ' + extra : ''); b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(l.id === aktiveId));
       var anzahl = wuensche.filter(function (w) { return w.liste_id === l.id && !w.erfuellt; }).length;
       b.textContent = l.emoji + ' ' + l.titel;
+      if (l.herkunft && !l.herkunft.sammel && l.herkunft.von_name) { var v = document.createElement('em'); v.textContent = 'von ' + l.herkunft.von_name; b.appendChild(v); }
       var z = document.createElement('small'); z.textContent = anzahl; b.appendChild(z);
       b.addEventListener('click', function () { aktiveId = l.id; try { localStorage.setItem(STAND_KEY, l.id); } catch (e) {} malen(); });
-      r.appendChild(b);
-    });
+      return b;
+    }
+    eigeneListen().forEach(function (l) { r.appendChild(reiter(l)); });
     var plus = document.createElement('button');
     plus.type = 'button'; plus.className = 'reiter-knopf reiter-plus'; plus.textContent = '+ Liste';
     plus.addEventListener('click', function () { listeDialog(null); });
     r.appendChild(plus);
+    var ueb = uebernommeneListen();
+    if (ueb.length) {
+      var trenner = document.createElement('span'); trenner.className = 'reiter-trenner'; trenner.textContent = '📥 Übernommen';
+      r.appendChild(trenner);
+      ueb.forEach(function (l) { r.appendChild(reiter(l, 'reiter-uebernommen')); });
+    }
 
-    var gesamt = wuensche.length;
-    $('unterzeile').textContent = listen.length
-      ? listen.length + (listen.length === 1 ? ' Liste · ' : ' Listen · ') + gesamt + (gesamt === 1 ? ' Wunsch' : ' Wünsche')
-      : 'Lege deine erste Liste an';
+    var eigene = eigeneListen();
+    var gesamt = wuensche.filter(function (w) { return eigene.some(function (l) { return l.id === w.liste_id; }); }).length;
+    $('unterzeile').textContent = eigene.length
+      ? eigene.length + (eigene.length === 1 ? ' Liste · ' : ' Listen · ') + gesamt + (gesamt === 1 ? ' Wunsch' : ' Wünsche') + (ueb.length ? ' · ' + ueb.length + ' übernommen' : '')
+      : (ueb.length ? ueb.length + ' übernommene Liste(n)' : 'Lege deine erste Liste an');
 
     var l = aktiveListe();
     $('listeBereich').hidden = !l;
@@ -166,6 +194,19 @@
     $('listeTitel').textContent = l.titel;
     var abz = []; if (l.oeffentlich) abz.push('🌍 Öffentlich'); if (l.teil_token) abz.push('🔗 Link aktiv');
     $('listeAbzeichen').textContent = abz.join(' · ');
+    // Herkunft übernommener Listen + Teilen-Knöpfe
+    var hk = $('listeHerkunft'); hk.innerHTML = '';
+    hk.hidden = !l.herkunft;
+    if (l.herkunft) {
+      if (l.herkunft.sammel) hk.appendChild(document.createTextNode('📥 Einzeln übernommene Wünsche – bei jedem steht, von wem er stammt. Über ✎ kannst du sie in deine Listen verschieben oder kopieren.'));
+      else {
+        hk.appendChild(document.createTextNode('📥 Übernommen von '));
+        hk.appendChild(herkunftSchild(l.herkunft));
+        hk.appendChild(document.createTextNode(' aus „' + (l.herkunft.liste_titel || l.titel) + '“' + (l.herkunft.zeit ? ' · am ' + new Date(l.herkunft.zeit).toLocaleDateString('de-DE') : '')));
+      }
+    }
+    $('listeTeilen').hidden = !!l.herkunft;
+    $('listeNichtTeilen').hidden = !!l.herkunft || !l.oeffentlich;
     $('listeBeschreibung').hidden = !l.beschreibung;
     $('listeBeschreibung').textContent = l.beschreibung || '';
 
@@ -218,6 +259,13 @@
     var inhalt = document.createElement('div'); inhalt.className = 'wunsch-inhalt';
     var h = document.createElement('h3'); h.textContent = w.name; inhalt.appendChild(h);
     if (w.notiz) { var n = document.createElement('p'); n.className = 'wunsch-notiz'; n.textContent = w.notiz; inhalt.appendChild(n); }
+    if (w.herkunft && w.herkunft.von_id) {
+      var hz = document.createElement('p'); hz.className = 'wunsch-herkunft';
+      hz.appendChild(document.createTextNode('📥 von '));
+      hz.appendChild(herkunftSchild(w.herkunft));
+      if (w.herkunft.liste_titel) hz.appendChild(document.createTextNode(' · aus „' + w.herkunft.liste_titel + '“'));
+      inhalt.appendChild(hz);
+    }
 
     var akt = document.createElement('div'); akt.className = 'wunsch-aktionen';
     var link = sichereUrl(w.link);
@@ -332,15 +380,40 @@
     $('wNotiz').value = w && w.notiz || '';
     $('wFehler').hidden = true; $('wInfoStatus').hidden = true;
     var sel = $('wListe'); sel.innerHTML = '';
-    listen.forEach(function (l) {
-      var o = document.createElement('option'); o.value = l.id; o.textContent = l.emoji + ' ' + l.titel; sel.appendChild(o);
-    });
+    function gruppe(titel, ls) {
+      if (!ls.length) return;
+      var g = document.createElement('optgroup'); g.label = titel;
+      ls.forEach(function (l) { var o = document.createElement('option'); o.value = l.id; o.textContent = l.emoji + ' ' + l.titel + (l.herkunft && l.herkunft.von_name ? ' (von ' + l.herkunft.von_name + ')' : ''); g.appendChild(o); });
+      sel.appendChild(g);
+    }
+    gruppe('Meine Listen', eigeneListen());
+    gruppe('📥 Übernommen', uebernommeneListen());
     sel.value = w ? w.liste_id : aktiveId;
     $('feldListe').hidden = listen.length < 2;
+    kopieListeZeigen();
     bildZeigen(w ? w.bild_url : null);
     autoFelder = {};
     dialogAuf($('wunschDialog'), w ? '#wName' : '#wLink');
   }
+
+  /* Checkboxen "zusätzlich kopieren in" – alle eigenen Listen außer der gewählten */
+  function kopieListeZeigen() {
+    var box = $('wKopieren'); box.innerHTML = '';
+    var ziel = $('wListe').value;
+    var moeglich = eigeneListen().filter(function (l) { return l.id !== ziel; });
+    $('kopieWahl').hidden = !moeglich.length;
+    moeglich.forEach(function (l) {
+      var lab = document.createElement('label'); lab.className = 'kopie-chip';
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = l.id;
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + l.emoji + ' ' + l.titel));
+      box.appendChild(lab);
+    });
+  }
+  $('wListe').addEventListener('change', function () {
+    var gewaehlt = Array.prototype.map.call($('wKopieren').querySelectorAll('input:checked'), function (c) { return c.value; });
+    kopieListeZeigen();
+    $('wKopieren').querySelectorAll('input').forEach(function (c) { c.checked = gewaehlt.indexOf(c.value) >= 0; });
+  });
 
   function wunschDialogZu(gespeichert) {
     // hochgeladene, aber nicht verwendete Bilder wieder entfernen
@@ -535,11 +608,24 @@
         if (r.error) throw r.error;
         wuensche.push(r.data);
       }
+      // zusätzlich kopieren
+      var kopieZiele = Array.prototype.map.call($('wKopieren').querySelectorAll('input:checked'), function (c) { return c.value; })
+        .filter(function (id) { return id !== daten.liste_id; });
+      var gespeichert = r.data, kopiert = 0;
+      if (kopieZiele.length) {
+        var kopien = kopieZiele.map(function (id) {
+          return { liste_id: id, name: gespeichert.name, link: gespeichert.link, preis: gespeichert.preis, bild_url: gespeichert.bild_url,
+                   notiz: gespeichert.notiz, top: gespeichert.top, herkunft: gespeichert.herkunft || null, position: 9999 };
+        });
+        var kr = await db.from('wuensche').insert(kopien).select();
+        if (kr.error) status('Gespeichert – aber das Kopieren hat nicht geklappt.', true);
+        else { wuensche = wuensche.concat(kr.data); kopiert = kr.data.length; }
+      }
       wunschDialogZu(true);
       if (daten.liste_id !== aktiveId) {                // in eine andere Liste gespeichert -> dorthin wechseln
         aktiveId = daten.liste_id; try { localStorage.setItem(STAND_KEY, aktiveId); } catch (x) {}
       }
-      malen(); status('Gespeichert ✓');
+      malen(); status(kopiert ? 'Gespeichert ✓ · in ' + kopiert + (kopiert === 1 ? ' weitere Liste' : ' weitere Listen') + ' kopiert' : 'Gespeichert ✓');
     } catch (err) {
       console.warn(err);
       f.textContent = fehlerText(err); f.hidden = false;
@@ -617,18 +703,63 @@
 
   /* =================== Liste teilen =================== */
   function teilLinkUrl(token) { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'community.html?link=' + token; }
-  function teilDialogZeigen() {
+  async function listeNeuLaden(id) {
+    var r = await db.from('wunschlisten').select('*').eq('id', id).single();
+    if (!r.error && r.data) listen = listen.map(function (x) { return x.id === id ? r.data : x; });
+  }
+  async function beitragZurListe(id) {
+    var r = await db.from('beitraege').select('id').eq('liste_id', id);
+    return r.data && r.data[0] ? r.data[0].id : null;
+  }
+  async function teilDialogZeigen() {
     var l = aktiveListe(); if (!l) return;
     $('teilTitel').textContent = l.emoji + ' „' + l.titel + '“ teilen';
-    var c = $('teilCommunity');
-    c.href = l.oeffentlich ? 'community.html?profil=' + encodeURIComponent(profil.name) : 'community.html?teilen=wunschliste&liste=' + encodeURIComponent(l.id);
-    c.textContent = l.oeffentlich ? 'Ist veröffentlicht – in der Community ansehen' : 'In der Community veröffentlichen';
+    $('teilFehler').hidden = true;
+    $('teilCommunityNeu').hidden = !!l.oeffentlich;
+    $('teilCommunityAktiv').hidden = !l.oeffentlich;
+    if (l.oeffentlich) {
+      var bid = await beitragZurListe(l.id);
+      $('teilAnsehen').href = bid ? 'community.html?b=' + bid : 'community.html?profil=' + encodeURIComponent(profil.name);
+    } else {
+      $('teilTitelFeld').value = l.titel;
+      $('teilBeschreibung').value = l.beschreibung || '';
+    }
     $('teilLinkBox').hidden = !l.teil_token;
     $('teilLink').value = l.teil_token ? teilLinkUrl(l.teil_token) : '';
     $('teilLinkErstellen').textContent = l.teil_token ? 'Neuen Link erstellen' : 'Link erstellen';
     $('teilLinkErstellen').title = l.teil_token ? 'Der alte Link funktioniert danach nicht mehr' : '';
     $('teilLinkWeg').hidden = !l.teil_token;
   }
+  $('teilCommunityNeu').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var l = aktiveListe(); if (!l) return;
+    var titel = $('teilTitelFeld').value.trim(), f = $('teilFehler');
+    if (!titel) { f.textContent = 'Bitte einen Titel eingeben.'; f.hidden = false; return; }
+    $('teilCommunity').disabled = true;
+    var r = await db.from('beitraege').insert({ art: 'wunschliste', titel: titel.slice(0, 80), beschreibung: $('teilBeschreibung').value.trim().slice(0, 500) || null, inhalt: {}, liste_id: l.id }).select().single();
+    $('teilCommunity').disabled = false;
+    if (r.error) {
+      f.textContent = /duplicate/i.test(r.error.message || '') ? 'Diese Liste ist schon veröffentlicht.'
+        : /does not exist|could not find/i.test(r.error.message || '') ? 'Die Community-Tabellen fehlen noch (supabase-community.sql).' : fehlerText(r.error);
+      f.hidden = false; return;
+    }
+    await listeNeuLaden(l.id);
+    malen(); await teilDialogZeigen(); status('In der Community geteilt ✓');
+  });
+  async function nichtMehrTeilen() {
+    var l = aktiveListe(); if (!l) return;
+    if (!(await frage('„' + l.titel + '“ nicht mehr in der Community teilen? Likes und Kommentare gehen dabei verloren. Die Liste selbst bleibt dir erhalten.', 'Nicht mehr teilen'))) return false;
+    var r = await db.from('beitraege').delete().eq('liste_id', l.id);
+    if (r.error) { status(fehlerText(r.error), true); return false; }
+    await listeNeuLaden(l.id);
+    malen(); status('Wird nicht mehr geteilt ✓');
+    return true;
+  }
+  $('listeNichtTeilen').addEventListener('click', nichtMehrTeilen);
+  $('teilNichtMehr').addEventListener('click', async function () {
+    dialogZu($('teilDialog'));
+    if (await nichtMehrTeilen()) { await teilDialogZeigen(); dialogAuf($('teilDialog')); }
+  });
   async function teilTokenSetzen(token) {
     var l = aktiveListe(); if (!l) return;
     var r = await db.from('wunschlisten').update({ teil_token: token }).eq('id', l.id).select().single();
@@ -636,7 +767,7 @@
     listen = listen.map(function (x) { return x.id === r.data.id ? r.data : x; });
     teilDialogZeigen(); malen();
   }
-  $('listeTeilen').addEventListener('click', function () { teilDialogZeigen(); dialogAuf($('teilDialog'), '#teilCommunity'); });
+  $('listeTeilen').addEventListener('click', async function () { await teilDialogZeigen(); dialogAuf($('teilDialog'), aktiveListe() && aktiveListe().oeffentlich ? '#teilAnsehen' : '#teilTitelFeld'); });
   $('teilLinkErstellen').addEventListener('click', async function () {
     var l = aktiveListe();
     if (l && l.teil_token && !(await frage('Neuen Link erstellen? Der bisherige Link funktioniert dann nicht mehr.', 'Neuer Link'))) { dialogAuf($('teilDialog')); return; }
@@ -778,6 +909,7 @@
     $('merkenKnopf').hidden = false;
     try {
       await laden();
+      await herkunftLaden();
       importAnbieten();
       malen();
       await gemerktenWunschOeffnen();

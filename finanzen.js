@@ -55,8 +55,25 @@
       basis: WAEHRUNGEN[f.basis] ? f.basis : 'EUR',
       waehrungen: (Array.isArray(f.waehrungen) ? f.waehrungen : STANDARD.waehrungen).filter(function (w) { return WAEHRUNGEN[w] && w !== (WAEHRUNGEN[f.basis] ? f.basis : 'EUR'); }),
       aktien: (Array.isArray(f.aktien) ? f.aktien : STANDARD.aktien).filter(function (a) { return a && a.s; }),
-      krypto: (Array.isArray(f.krypto) ? f.krypto : STANDARD.krypto).filter(function (k) { return k && k.id; })
+      krypto: (Array.isArray(f.krypto) ? f.krypto : STANDARD.krypto).filter(function (k) { return k && k.id; }),
+      // aus der Community übernommene Watchlists – eigene Karten mit Herkunft
+      uebernommen: (Array.isArray(f.uebernommen) ? f.uebernommen : []).filter(function (b) { return b && b.id && b.inhalt; }).map(function (b) {
+        var i = b.inhalt || {};
+        return { id: b.id, von_id: b.von_id || null, von_name: b.von_name || '', titel: b.titel || '', zeit: b.zeit || null,
+                 inhalt: { waehrungen: (i.waehrungen || []).filter(function (w) { return WAEHRUNGEN[w]; }), aktien: (i.aktien || []).filter(function (a) { return a && a.s; }), krypto: (i.krypto || []).filter(function (k) { return k && k.id; }) } };
+      })
     };
+    return r;
+  }
+  /* alles, was angezeigt wird (eigene + übernommene), ohne Doppelte */
+  function alleAktien() {
+    var r = auswahl.aktien.slice();
+    (auswahl.uebernommen || []).forEach(function (b) { b.inhalt.aktien.forEach(function (a) { if (!r.some(function (x) { return x.s === a.s; })) r.push(a); }); });
+    return r;
+  }
+  function alleKrypto() {
+    var r = auswahl.krypto.slice();
+    (auswahl.uebernommen || []).forEach(function (b) { b.inhalt.krypto.forEach(function (k) { if (!r.some(function (x) { return x.id === k.id; })) r.push(k); }); });
     return r;
   }
 
@@ -149,7 +166,7 @@
   }
 
   async function ladeKrypto(neu) {
-    var ids = auswahl.krypto.map(function (k) { return k.id; });
+    var ids = alleKrypto().map(function (k) { return k.id; });
     if (!ids.length) return;
     var KEY = 'syn-krypto-' + ids.slice().sort().join(',');
     var c = !neu && D.cache.lies(KEY, 900e3);
@@ -170,7 +187,7 @@
   var live = { ws: null, schluessel: '', verbunden: false, wartet: null };
   function liveStarten() {
     var paare = {};
-    auswahl.krypto.forEach(function (k) {
+    alleKrypto().forEach(function (k) {
       if (k.sym && /^[A-Z0-9]{2,10}$/.test(k.sym)) paare[(k.sym + 'EUR').toLowerCase()] = k.id;
     });
     var schluessel = Object.keys(paare).sort().join('/');
@@ -253,7 +270,7 @@
     $('stand').textContent = 'wird geladen …';
     kurse = await ladeKurse(neu);
     malen();
-    await Promise.all([ladeKrypto(neu).then(malen), ladeAktien(auswahl.aktien, neu).then(malen)]);
+    await Promise.all([ladeKrypto(neu).then(malen), ladeAktien(alleAktien(), neu).then(malen)]);
     standZeigen();
     liveStarten();
   }
@@ -263,14 +280,14 @@
   function takteStarten() {
     takte.forEach(clearInterval);
     takte = [
-      setInterval(function () { ladeAktien(auswahl.aktien, true).then(standZeigen); }, TAKT.aktienMs),
+      setInterval(function () { ladeAktien(alleAktien(), true).then(standZeigen); }, TAKT.aktienMs),
       setInterval(function () { ladeKrypto(true).then(function () { alleAuffrischen('k:'); standZeigen(); }); }, TAKT.kryptoMs),
       setInterval(async function () { kurse = await ladeKurse(true) || kurse; alleAuffrischen('w:'); }, TAKT.waehrungMs)
     ];
   }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { takte.forEach(clearInterval); takte = []; liveStoppen(); }
-    else { takteStarten(); ladeAktien(auswahl.aktien, true); ladeKrypto(true).then(function () { alleAuffrischen('k:'); }); liveStarten(); }
+    else { takteStarten(); ladeAktien(alleAktien(), true); ladeKrypto(true).then(function () { alleAuffrischen('k:'); }); liveStarten(); }
   });
 
   /* =================== Anzeige =================== */
@@ -341,6 +358,14 @@
     if (t === 'w') { i = auswahl.waehrungen.indexOf(id); return i < 0 ? null : datenWaehrung(id, i); }
     if (t === 'a') { for (i = 0; i < auswahl.aktien.length; i++) if (auswahl.aktien[i].s === id) return datenAktie(auswahl.aktien[i], i); }
     if (t === 'k') { for (i = 0; i < auswahl.krypto.length; i++) if (auswahl.krypto[i].id === id) return datenKrypto(auswahl.krypto[i], i); }
+    // nur in übernommenen Blöcken vorhanden
+    var bl = auswahl.uebernommen || [];
+    for (var b = 0; b < bl.length; b++) {
+      var inh = bl[b].inhalt;
+      if (t === 'w' && inh.waehrungen.indexOf(id) >= 0) return datenWaehrung(id, 0);
+      if (t === 'a') { var a = inh.aktien.filter(function (x) { return x.s === id; })[0]; if (a) return datenAktie(a, 0); }
+      if (t === 'k') { var k = inh.krypto.filter(function (x) { return x.id === id; })[0]; if (k) return datenKrypto(k, 0); }
+    }
     return null;
   }
 
@@ -370,9 +395,12 @@
 
   /* einen Wert an Ort und Stelle aktualisieren, mit kurzem Aufblinken */
   function auffrischen(key, alteZahl) {
-    var r = document.querySelector('.zeile[data-key="' + key.replace(/"/g, '') + '"]');
+    var zeilen = document.querySelectorAll('.zeile[data-key="' + key.replace(/"/g, '') + '"]');
     var o = datenFuer(key);
-    if (!r || !o) { malen(); return; }
+    if (!zeilen.length || !o) { malen(); return; }
+    Array.prototype.forEach.call(zeilen, function (r) { zeileAuffrischen(r, o, alteZahl); });
+  }
+  function zeileAuffrischen(r, o, alteZahl) {
     var w = r.querySelector('.wert');
     fuelleWert(w, o);
     setzeAenderung(r.querySelector('.ch'), o.ch);
@@ -384,7 +412,10 @@
     }
   }
   function alleAuffrischen(praefix) {
-    document.querySelectorAll('.zeile[data-key^="' + praefix + '"]').forEach(function (r) { auffrischen(r.getAttribute('data-key'), null); });
+    var gesehen = {};
+    document.querySelectorAll('.zeile[data-key^="' + praefix + '"]').forEach(function (r) {
+      var k = r.getAttribute('data-key'); if (gesehen[k]) return; gesehen[k] = true; auffrischen(k, null);
+    });
   }
   function leer(el, text) { var p = document.createElement('p'); p.className = 'modul-leer'; p.textContent = text; el.appendChild(p); }
 
@@ -413,11 +444,85 @@
     auswahl.krypto.forEach(function (x, i) { k.appendChild(zeile(datenKrypto(x, i))); });
     if (!auswahl.krypto.length) leer(k, 'Keine Kryptowährungen ausgewählt.');
 
+    uebernommenMalen();
+
     ['waehrungen', 'aktien', 'krypto'].forEach(function (t) {
       var voll = auswahl[t].length >= MAX[t];
       var box = document.querySelector('[data-suche="' + t + '"]');
       if (box) box.classList.toggle('voll', voll);
     });
+  }
+
+  /* ---------- Übernommene Watchlists: eigene Karten mit Herkunft ---------- */
+  var herkunftStil = {};
+  async function herkunftLaden() {
+    var ids = (auswahl.uebernommen || []).map(function (b) { return b.von_id; }).filter(function (x) { return x && !herkunftStil[x]; });
+    if (!ids.length || !S.client) return;
+    try { var r = await S.client.rpc('profilnamen', { ids: ids }); (r.data || []).forEach(function (p) { herkunftStil[p.id] = { name: p.name, stil: p.namensstil }; }); } catch (e) {}
+  }
+  function uebernommenMalen() {
+    document.querySelectorAll('.uebernommen-modul').forEach(function (x) { x.remove(); });
+    var raster = document.querySelector('.module');
+    (auswahl.uebernommen || []).forEach(function (b, bi) {
+      var art = document.createElement('article'); art.className = 'modul uebernommen-modul';
+      var h = document.createElement('header');
+      var t = document.createElement('h2'); t.textContent = '📥 ' + (b.titel || 'Übernommen'); h.appendChild(t);
+      var sp = document.createElement('span'); sp.textContent = 'in ' + (WAEHRUNGEN[basis()] || basis()); h.appendChild(sp);
+      art.appendChild(h);
+      var kopf = document.createElement('div'); kopf.className = 'uebernommen-kopf';
+      var info = herkunftStil[b.von_id] || {};
+      var name = info.name || b.von_name || 'Unbekannt';
+      kopf.appendChild(document.createTextNode('Übernommen von '));
+      kopf.appendChild(D.namensschild(name, info.stil, 'community.html?profil=' + encodeURIComponent(name)));
+      if (b.zeit) kopf.appendChild(document.createTextNode(' · am ' + new Date(b.zeit).toLocaleDateString('de-DE')));
+      art.appendChild(kopf);
+
+      function teil(titel, eintraege, datenFn, typ) {
+        if (!eintraege.length) return;
+        art.appendChild(Object.assign(document.createElement('p'), { className: 'ue-teil', textContent: titel }));
+        eintraege.forEach(function (x, i) {
+          var z = zeile(Object.assign(datenFn(x, i), { aktion: null }));
+          var alt = z.querySelector('.zeile-werkzeuge'); if (alt) alt.remove();
+          if (seite.bearbeiten) z.appendChild(ueWerkzeuge(bi, typ, i, x));
+          art.appendChild(z);
+        });
+      }
+      teil('💱 Währungen', b.inhalt.waehrungen, datenWaehrung, 'waehrungen');
+      teil('📈 Aktien & ETFs', b.inhalt.aktien, datenAktie, 'aktien');
+      teil('🪙 Krypto', b.inhalt.krypto, datenKrypto, 'krypto');
+      if (seite.bearbeiten) {
+        var akt = document.createElement('div'); akt.className = 'ue-aktionen';
+        var alle = document.createElement('button'); alle.type = 'button'; alle.className = 'mini-knopf'; alle.textContent = '➕ Alles zu meinen';
+        alle.addEventListener('click', function () {
+          ['waehrungen', 'aktien', 'krypto'].forEach(function (typ) { b.inhalt[typ].slice().forEach(function (x) { zuMeinen(typ, x); }); });
+          auswahl.uebernommen.splice(bi, 1); geaendert();
+        });
+        var weg = document.createElement('button'); weg.type = 'button'; weg.className = 'mini-knopf gefahr'; weg.textContent = '🗑 Karte entfernen';
+        weg.addEventListener('click', function () { auswahl.uebernommen.splice(bi, 1); geaendert(); });
+        akt.appendChild(alle); akt.appendChild(weg); art.appendChild(akt);
+      }
+      raster.appendChild(art);
+    });
+  }
+  function zuMeinen(typ, x) {
+    var schluessel = typ === 'aktien' ? function (y) { return y.s; } : typ === 'krypto' ? function (y) { return y.id; } : function (y) { return y; };
+    if (typ === 'waehrungen' && x === basis()) return;
+    if (auswahl[typ].length < MAX[typ] && !auswahl[typ].some(function (y) { return schluessel(y) === schluessel(x); })) auswahl[typ].push(x);
+  }
+  function ueWerkzeuge(bi, typ, i, x) {
+    var w = document.createElement('span'); w.className = 'zeile-werkzeuge';
+    var rein = document.createElement('button'); rein.type = 'button'; rein.className = 'rein'; rein.textContent = '➕ Meine';
+    rein.title = 'In meine eigene Liste verschieben'; rein.setAttribute('aria-label', rein.title);
+    rein.addEventListener('click', function () { zuMeinen(typ, x); auswahl.uebernommen[bi].inhalt[typ].splice(i, 1); aufraeumen(bi); geaendert(); });
+    var weg = document.createElement('button'); weg.type = 'button'; weg.className = 'weg'; weg.textContent = '×';
+    weg.title = 'Entfernen'; weg.setAttribute('aria-label', 'Entfernen');
+    weg.addEventListener('click', function () { auswahl.uebernommen[bi].inhalt[typ].splice(i, 1); aufraeumen(bi); geaendert(); });
+    w.appendChild(rein); w.appendChild(weg);
+    return w;
+  }
+  function aufraeumen(bi) {               // leere Karte automatisch entfernen
+    var i = auswahl.uebernommen[bi].inhalt;
+    if (!i.waehrungen.length && !i.aktien.length && !i.krypto.length) auswahl.uebernommen.splice(bi, 1);
   }
 
   /* =================== Bearbeiten =================== */
@@ -554,6 +659,7 @@
     var anders = JSON.stringify(neu) !== JSON.stringify(auswahl);
     auswahl = neu;
     if (anders) malen();
+    herkunftLaden().then(malen);
     allesLaden(false);
   });
 

@@ -36,12 +36,24 @@
   function schluessel(o) { return o.lat.toFixed(2) + ',' + o.lon.toFixed(2); }
   function sauber(w) {
     var orte = w && Array.isArray(w.orte) ? w.orte : STANDARD.orte;
-    return { orte: orte.filter(function (o) { return o && isFinite(o.lat) && isFinite(o.lon) && o.n; }) };
+    var ok = function (o) { return o && isFinite(o.lat) && isFinite(o.lon) && o.n; };
+    return {
+      orte: orte.filter(ok),
+      // aus der Community übernommene Orte – eigener Bereich mit Herkunft
+      uebernommen: (w && Array.isArray(w.uebernommen) ? w.uebernommen : []).filter(function (b) { return b && b.id && b.inhalt; }).map(function (b) {
+        return { id: b.id, von_id: b.von_id || null, von_name: b.von_name || '', titel: b.titel || '', zeit: b.zeit || null, inhalt: { orte: (b.inhalt.orte || []).filter(ok) } };
+      })
+    };
+  }
+  function alleOrte() {
+    var r = auswahl.orte.slice();
+    (auswahl.uebernommen || []).forEach(function (b) { b.inhalt.orte.forEach(function (o) { if (!r.some(function (x) { return schluessel(x) === schluessel(o); })) r.push(o); }); });
+    return r;
   }
 
   /* =================== Laden =================== */
   async function laden(neu) {
-    var orte = auswahl.orte;
+    var orte = alleOrte();
     if (!orte.length) { malen(); $('stand').textContent = ''; return; }
     var KEY = 'syn-wetter-' + orte.map(schluessel).join(';');
     var c = !neu && D.cache.lies(KEY, 1800e3);
@@ -68,7 +80,7 @@
   }
 
   /* =================== Anzeige =================== */
-  function karte(o, i) {
+  function karte(o, i, ue) {
     var d = daten[schluessel(o)];
     var k = document.createElement('article');
     k.className = 'wetter-karte';
@@ -79,7 +91,7 @@
     var sub = document.createElement('small'); sub.textContent = [o.region, o.land].filter(Boolean).join(' · ');
     t.appendChild(h); t.appendChild(sub);
     kopf.appendChild(t);
-    if (seite.bearbeiten) kopf.appendChild(M.zeilenWerkzeuge(i, auswahl.orte.length, aktion));
+    if (seite.bearbeiten) kopf.appendChild(ue ? ueWerkzeuge(ue.bi, i, o) : M.zeilenWerkzeuge(i, auswahl.orte.length, aktion));
     k.appendChild(kopf);
 
     if (!d) { var l = document.createElement('p'); l.className = 'modul-leer'; l.innerHTML = '<i class="lade"></i>'; k.appendChild(l); return k; }
@@ -135,6 +147,47 @@
       g.appendChild(p);
     }
     $('neuOrt').classList.toggle('voll', auswahl.orte.length >= MAX);
+
+    // übernommene Orte: eigener Bereich je Herkunft
+    (auswahl.uebernommen || []).forEach(function (b, bi) {
+      var titel = document.createElement('h2'); titel.className = 'wetter-bereich-titel';
+      titel.appendChild(document.createTextNode('📥 ' + (b.titel || 'Übernommen') + ' · von '));
+      var info = herkunftStil[b.von_id] || {}, name = info.name || b.von_name || 'Unbekannt';
+      titel.appendChild(D.namensschild(name, info.stil, 'community.html?profil=' + encodeURIComponent(name)));
+      if (seite.bearbeiten) {
+        var weg = document.createElement('button'); weg.type = 'button'; weg.className = 'mini-knopf gefahr'; weg.textContent = '🗑 Bereich entfernen';
+        weg.addEventListener('click', function () { auswahl.uebernommen.splice(bi, 1); seite.aendern(); malen(); });
+        titel.appendChild(weg);
+      }
+      g.appendChild(titel);
+      b.inhalt.orte.forEach(function (o, i) { var k = karte(o, i, { bi: bi }); k.classList.add('ist-uebernommen'); g.appendChild(k); });
+    });
+  }
+
+  var herkunftStil = {};
+  async function herkunftLaden() {
+    var ids = (auswahl.uebernommen || []).map(function (b) { return b.von_id; }).filter(function (x) { return x && !herkunftStil[x]; });
+    if (!ids.length || !S.client) return;
+    try { var r = await S.client.rpc('profilnamen', { ids: ids }); (r.data || []).forEach(function (p) { herkunftStil[p.id] = { name: p.name, stil: p.namensstil }; }); } catch (e) {}
+  }
+  function ueWerkzeuge(bi, i, o) {
+    var w = document.createElement('span'); w.className = 'zeile-werkzeuge';
+    var rein = document.createElement('button'); rein.type = 'button'; rein.className = 'rein'; rein.textContent = '➕ Meine';
+    rein.title = 'Zu meinen Orten verschieben'; rein.setAttribute('aria-label', rein.title);
+    rein.addEventListener('click', function () {
+      if (auswahl.orte.length < MAX && !auswahl.orte.some(function (x) { return schluessel(x) === schluessel(o); })) auswahl.orte.push(o);
+      entfernen(bi, i);
+    });
+    var weg = document.createElement('button'); weg.type = 'button'; weg.className = 'weg'; weg.textContent = '×';
+    weg.title = 'Entfernen'; weg.setAttribute('aria-label', 'Entfernen');
+    weg.addEventListener('click', function () { entfernen(bi, i); });
+    w.appendChild(rein); w.appendChild(weg);
+    return w;
+  }
+  function entfernen(bi, i) {
+    auswahl.uebernommen[bi].inhalt.orte.splice(i, 1);
+    if (!auswahl.uebernommen[bi].inhalt.orte.length) auswahl.uebernommen.splice(bi, 1);
+    seite.aendern(); malen();
   }
 
   /* =================== Bearbeiten =================== */
@@ -188,7 +241,8 @@
 
   S.bereit.then(function (s) {
     seite.setzeAngemeldet(!!s);
-    auswahl = s ? sauber(s.profil.einstellungen.wetter) : kopie(STANDARD);
+    auswahl = s ? sauber(s.profil.einstellungen.wetter) : sauber(kopie(STANDARD));
+    herkunftLaden().then(malen);
     malen();
     laden(false);
   });

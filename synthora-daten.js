@@ -79,5 +79,34 @@ window.SynthoraDaten = (function () {
     return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); };
   }
 
-  return { direktJson: direktJson, holJson: holJson, cache: cache, uhrzeit: uhrzeit, zahl: zahl, preis: preis, entprellen: entprellen };
+  /* ---------- Leuchtendes Namensschild ----------
+     stil (aus profile.namensstil, später in den Settings einstellbar):
+       { rahmen1, rahmen2, text, glow: '#rrggbb', leuchten: 0..1.5 }  */
+  var STANDARD_STIL = { rahmen1: '#5ee7f2', rahmen2: '#a98bff', text: '#ffffff', glow: '#5ee7f2', leuchten: 0.9 };
+  function farbe(v, std) { return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : std; }
+  function namensstil(stil) {
+    stil = stil && typeof stil === 'object' ? stil : {};
+    var l = Number(stil.leuchten);
+    return {
+      rahmen1: farbe(stil.rahmen1, STANDARD_STIL.rahmen1), rahmen2: farbe(stil.rahmen2, STANDARD_STIL.rahmen2),
+      text: farbe(stil.text, STANDARD_STIL.text), glow: farbe(stil.glow, STANDARD_STIL.glow),
+      leuchten: isFinite(l) ? Math.max(0, Math.min(1.5, l)) : STANDARD_STIL.leuchten
+    };
+  }
+  function namensschild(name, stil, href) {
+    var s = namensstil(stil);
+    var e = document.createElement(href ? 'a' : 'span');
+    e.className = 'namensschild';
+    if (href) e.href = href;
+    e.textContent = name || 'Unbekannt';
+    e.style.setProperty('--n-r1', s.rahmen1);
+    e.style.setProperty('--n-r2', s.rahmen2);
+    e.style.setProperty('--n-text', s.text);
+    e.style.setProperty('--n-glow', s.glow);
+    e.style.setProperty('--n-l', String(s.leuchten));
+    return e;
+  }
+
+  return { direktJson: direktJson, holJson: holJson, cache: cache, uhrzeit: uhrzeit, zahl: zahl, preis: preis, entprellen: entprellen,
+           namensschild: namensschild, namensstil: namensstil, STANDARD_STIL: STANDARD_STIL };
 })();

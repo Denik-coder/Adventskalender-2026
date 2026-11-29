@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="synthora.css?v=20261129d">
+  <link rel="stylesheet" href="synthora.css?v=20261130a">
 
   <script type="importmap">
   {
@@ -108,9 +108,8 @@
       </button>
       <div class="profil-menue" id="profilMenue" hidden>
         <p>Angemeldet als <b id="profilMenueName"></b></p>
-        <button type="button" id="anpassenKnopf">⚙️ Dashboard anpassen</button>
-        <a href="widget.html">📱 Semesterplan-Widget</a>
-        <a href="adventskalender.html">🎄 Adventskalender</a>
+        <button type="button" data-menue="settings">⚙️ Settings</button>
+        <button type="button" data-menue="profil">👤 Mein Profil</button>
         <hr>
         <button type="button" id="abmeldenKnopf">↩ Abmelden</button>
       </div>
@@ -309,63 +308,18 @@
     </div>
   </div>
 
-  <!-- Dashboard anpassen -->
-  <div class="dialog" id="anpassenDialog" role="dialog" aria-modal="true" aria-labelledby="anpassenTitel" aria-hidden="true">
-    <div class="dialog-box">
-      <button class="dialog-zu" type="button" aria-label="Schließen">×</button>
-      <h2 id="anpassenTitel">Dashboard anpassen</h2>
-      <p>Deine Einstellungen werden in deinem Konto gespeichert.</p>
-
-      <h3 class="anpassen-abschnitt">Kacheln</h3>
-      <ul class="anpassen-liste" id="anpassenListe"></ul>
-
-      <h3 class="anpassen-abschnitt">
-        Wassertropfen
-        <label class="schalter" title="Wassertropfen ein/aus">
-          <input type="checkbox" id="tropfenAn" role="switch" aria-label="Wassertropfen anzeigen" checked><i></i>
-        </label>
-      </h3>
-      <div class="regler-gruppe" id="tropfenRegler">
-        <label class="regler">
-          <span>Anzahl <output id="tropfenAnzahlWert"></output></span>
-          <input type="range" id="tropfenAnzahl" min="1" max="12" step="1">
-        </label>
-        <label class="regler">
-          <span>Geschwindigkeit <output id="tropfenTempoWert"></output></span>
-          <input type="range" id="tropfenTempo" min="0.3" max="2.5" step="0.1">
-        </label>
-        <label class="regler">
-          <span>Größe <output id="tropfenGroesseWert"></output></span>
-          <input type="range" id="tropfenGroesse" min="0.6" max="1.8" step="0.1">
-        </label>
-        <label class="regler">
-          <span>Häufigkeit <output id="tropfenHaeufigkeitWert"></output></span>
-          <input type="range" id="tropfenHaeufigkeit" min="0.3" max="3" step="0.1">
-        </label>
-        <label class="regler">
-          <span>Sichtbar beim Fallen <output id="tropfenFallWert"></output></span>
-          <input type="range" id="tropfenFall" min="0.2" max="3" step="0.1">
-        </label>
-        <label class="regler">
-          <span>Verschwimmen <output id="tropfenVerschwimmenWert"></output></span>
-          <input type="range" id="tropfenVerschwimmen" min="0.2" max="3" step="0.1">
-        </label>
-      </div>
-      <div class="anpassen-fuss">
-        <button type="button" class="mini-knopf" id="anpassenReset">Zurücksetzen</button>
-        <a class="mini-knopf" href="community.html?teilen=dashboard" title="Deinen Look mit der Community teilen">🌍 Teilen</a>
-        <span class="anpassen-status" id="anpassenStatus" role="status"></span>
-        <button type="button" class="knopf knopf--voll" id="anpassenSpeichern">Speichern</button>
-      </div>
-    </div>
-  </div>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="synthora-sitzung.js?v=20261129d"></script>
-  <script src="synthora-pflanzen.js?v=20261129d"></script>
-  <script src="synthora-tropfen.js?v=20261129d"></script>
-  <script src="synthora.js?v=20261129d"></script>
-  <script src="synthora-konto.js?v=20261129d"></script>
-  <script type="module" src="synthora-wuerfel.js?v=20261129d"></script>
+  <script src="synthora-sitzung.js?v=20261130a"></script>
+  <script src="synthora-daten.js?v=20261130a"></script>
+  <script src="synthora-pflanzen.js?v=20261130a"></script>
+  <script src="synthora-tropfen.js?v=20261130a"></script>
+  <script src="synthora.js?v=20261130a"></script>
+  <script src="synthora-konto.js?v=20261130a"></script>
+  <script src="synthora-menue.js?v=20261130a"></script>
+  <script src="synthora-farbrad.js?v=20261130a"></script>
+  <script src="synthora-profil.js?v=20261130a"></script>
+  <script src="synthora-teilen.js?v=20261130a"></script>
+  <script src="synthora-settings.js?v=20261130a"></script>
+  <script type="module" src="synthora-wuerfel.js?v=20261130a"></script>
 </body>
 </html>

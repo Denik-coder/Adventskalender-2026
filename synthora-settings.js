@@ -1,0 +1,660 @@
+/* =====================================================================
+   Synthora – Settings (auf jeder Seite über das Konto-Menü erreichbar)
+   Reiter: 🧩 Dashboard · 💧 Regentropfen · ✨ Namensstil · 🖼️ Profilbild · 📝 Über mich
+   * Alles ist ein Entwurf: erst „Speichern“ übernimmt es ins Konto,
+     Schließen ohne Speichern verwirft (mit Nachfrage).
+   * Auf der Startseite gibt es eine Live-Vorschau für Kacheln und Tropfen.
+   * 🌍 Teilen: Dashboard / Regentropfen / Namensstil einzeln auswählbar.
+   Speicherorte: profile.einstellungen (kacheln, tropfen, farben),
+                 profile.namensstil, profile.avatar_url/avatar_privat, profile.bio
+   ===================================================================== */
+window.SynthoraSettings = (function () {
+  'use strict';
+  var S = window.SynthoraSitzung, D = window.SynthoraDaten, M = window.SynthoraMenue;
+
+  var REITER = [
+    { id: 'dashboard', icon: '🧩', text: 'Dashboard' },
+    { id: 'tropfen', icon: '💧', text: 'Regentropfen' },
+    { id: 'namensstil', icon: '✨', text: 'Namensstil' },
+    { id: 'profilbild', icon: '🖼️', text: 'Profilbild' },
+    { id: 'ueber', icon: '📝', text: 'Über mich' }
+  ];
+  var KACHELN = [
+    ['semester', '📅 Semesterplaner'], ['finanzen', '💰 Finanz-Hub'], ['spiele', '🎮 Zeitvertreib'],
+    ['wunsch', '🎁 Wunschliste'], ['wetter', '🌤️ Wetter & Info'], ['zukunft', '💡 Zukunft & Ideen']
+  ];
+  var KACHEL_IDS = KACHELN.map(function (k) { return k[0]; });
+  var TROPFEN_STD = { an: true, anzahl: 6, tempo: 1, groesse: 1, haeufigkeit: 1, fallSichtbar: 0.9, verschwimmen: 1.1 };
+  var REGLER = [
+    { feld: 'anzahl', text: 'Anzahl', min: 1, max: 12, step: 1, zeige: function (v) { return String(v); } },
+    { feld: 'tempo', text: 'Geschwindigkeit', min: 0.3, max: 2.5, step: 0.1, zeige: prozent },
+    { feld: 'groesse', text: 'Größe', min: 0.6, max: 1.8, step: 0.1, zeige: prozent },
+    { feld: 'haeufigkeit', text: 'Häufigkeit', min: 0.3, max: 3, step: 0.1, zeige: prozent },
+    { feld: 'fallSichtbar', text: 'Sichtbar beim Fallen', min: 0.2, max: 3, step: 0.1, zeige: sekunden },
+    { feld: 'verschwimmen', text: 'Verschwimmen', min: 0.2, max: 3, step: 0.1, zeige: sekunden }
+  ];
+  var STANDARD_FARBEN = {
+    schrift: ['#ffffff', '#5ee7f2', '#a98bff', '#ff5ad8', '#ff3b6b', '#ff9f1c', '#ffe14d', '#3dff7a', '#00ffc3', '#2ee6ff', '#4d6bff', '#c04dff', '#ffd36b', '#b8c2d6'],
+    fuellung: ['#0a0d14', '#000000', '#111827', '#1e1b4b', '#2e1065', '#3b0764', '#0c4a6e', '#064e3b', '#422006', '#4c0519', '#1f2937', '#ffffff'],
+    rand: ['#5ee7f2', '#a98bff', '#ff5ad8', '#ff3b6b', '#ff9f1c', '#ffe14d', '#3dff7a', '#2ee6ff', '#4d6bff', '#c04dff', '#ffffff', '#ffd36b']
+  };
+  var MAX_EIGENE = 10;
+  var BUCKET = 'profilbilder';
+
+  function prozent(v) { return Math.round(v * 100) + ' %'; }
+  function sekunden(v) { return v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; }
+  function kopie(o) { return o === undefined || o === null ? o : JSON.parse(JSON.stringify(o)); }
+  function gleich(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); }
+  function schalter(an, label, fn) {
+    var l = el('label', 'schalter'); l.title = label;
+    var c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!an; c.setAttribute('role', 'switch'); c.setAttribute('aria-label', label);
+    c.addEventListener('change', function () { fn(c.checked); });
+    l.appendChild(c); l.appendChild(el('i')); return l;
+  }
+  function regler(text, wert, min, max, step, zeige, fn) {
+    var l = el('label', 'regler');
+    var kopf = el('span'); kopf.appendChild(document.createTextNode(text + ' '));
+    var o = el('output', null, zeige(wert)); kopf.appendChild(o); l.appendChild(kopf);
+    var i = document.createElement('input'); i.type = 'range'; i.min = min; i.max = max; i.step = step; i.value = wert;
+    function f() { i.style.setProperty('--p', ((i.value - min) / (max - min) * 100) + '%'); }
+    f();
+    i.addEventListener('input', function () { var v = Number(i.value); o.textContent = zeige(v); f(); fn(v); });
+    l.appendChild(i); return l;
+  }
+
+  function kachelnSauber(k) {
+    k = k || {};
+    var reihe = (k.reihenfolge || []).filter(function (id) { return KACHEL_IDS.indexOf(id) >= 0; });
+    KACHEL_IDS.forEach(function (id) { if (reihe.indexOf(id) < 0) reihe.push(id); });
+    return { reihenfolge: reihe, aus: (k.aus || []).filter(function (id) { return KACHEL_IDS.indexOf(id) >= 0; }) };
+  }
+  function tropfenSauber(t) { return Object.assign({}, TROPFEN_STD, window.SynthoraTropfen ? window.SynthoraTropfen.standard() : {}, t || {}); }
+  function bioSauber(b) {
+    b = b && typeof b === 'object' ? b : {};
+    return { text: String(b.text || '').slice(0, 300), alter: String(b.alter || '').slice(0, 3), geburtsort: String(b.geburtsort || '').slice(0, 40), lieblingstier: String(b.lieblingstier || '').slice(0, 40) };
+  }
+  function farbenSauber(f) {
+    f = f && typeof f === 'object' ? f : {};
+    var o = {};
+    ['schrift', 'fuellung', 'rand'].forEach(function (k) { o[k] = (Array.isArray(f[k]) ? f[k] : []).filter(D.istFarbe).slice(0, MAX_EIGENE); });
+    return o;
+  }
+
+  /* ---------- Zustand ---------- */
+  var d = null, sitzung = null, ich = null;
+  var entwurf = null, original = null, reiter = 'dashboard';
+  var hochgeladen = [];             // in dieser Sitzung hochgeladene, noch nicht gespeicherte Profilbilder
+
+  function vorschauDashboard(k, t) {
+    var SD = window.SynthoraDashboard;
+    if (!SD) return;
+    if (k && SD.anwenden) SD.anwenden(k);
+    if (t && SD.tropfen) SD.tropfen(t);
+  }
+  function geaendert() {
+    return Object.keys(entwurf).filter(function (k) { return !gleich(entwurf[k], original[k]); });
+  }
+  function aendern() {
+    var g = geaendert();
+    d.status.textContent = g.length ? 'Noch nicht gespeichert' : '';
+    d.status.classList.remove('fehler');
+    d.speichern.disabled = !g.length;
+  }
+
+  /* ---------- Aufbau ---------- */
+  function bauen() {
+    d = M.dialog({ klasse: 's-settings', boxKlasse: 'settings-box' });
+    d.box.setAttribute('aria-labelledby', 'settingsTitel');
+    var kopf = el('div', 'settings-kopf');
+    var h = el('h2', null, '⚙️ Settings'); h.id = 'settingsTitel'; kopf.appendChild(h);
+    d.unter = el('p', null, ''); kopf.appendChild(d.unter);
+    d.box.appendChild(kopf);
+
+    var lay = el('div', 'settings-layout');
+    d.nav = el('nav', 'settings-reiter'); d.nav.setAttribute('role', 'tablist'); d.nav.setAttribute('aria-label', 'Bereiche');
+    REITER.forEach(function (r) {
+      var b = el('button', 'settings-reiter-knopf'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.reiter = r.id;
+      b.appendChild(el('span', 'sr-icon', r.icon)); b.appendChild(el('span', null, r.text));
+      b.addEventListener('click', function () { zeigeReiter(r.id); });
+      d.nav.appendChild(b);
+    });
+    d.nav.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      var i = REITER.findIndex(function (r) { return r.id === reiter; });
+      i = (i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + REITER.length) % REITER.length;
+      zeigeReiter(REITER[i].id);
+      d.nav.querySelector('[data-reiter="' + REITER[i].id + '"]').focus();
+    });
+    d.inhalt = el('div', 'settings-inhalt'); d.inhalt.setAttribute('role', 'tabpanel');
+    lay.appendChild(d.nav); lay.appendChild(d.inhalt);
+    d.box.appendChild(lay);
+
+    var fuss = el('div', 'settings-fuss');
+    d.reset = el('button', 'mini-knopf', '↺ Zurücksetzen'); d.reset.type = 'button'; d.reset.title = 'Diesen Reiter auf Standard zurücksetzen';
+    d.reset.addEventListener('click', zuruecksetzen);
+    d.teilen = el('button', 'mini-knopf', '🌍 Teilen'); d.teilen.type = 'button'; d.teilen.title = 'Dashboard, Regentropfen oder Namensstil mit der Community teilen';
+    d.teilen.addEventListener('click', teilen);
+    d.status = el('span', 'anpassen-status'); d.status.setAttribute('role', 'status');
+    d.speichern = el('button', 'knopf knopf--voll', 'Speichern'); d.speichern.type = 'button';
+    d.speichern.addEventListener('click', function () { speichern(); });
+    fuss.appendChild(d.reset); fuss.appendChild(d.teilen); fuss.appendChild(d.status); fuss.appendChild(d.speichern);
+    d.box.appendChild(fuss);
+
+    d.vorZu = async function () {
+      if (!geaendert().length) return true;
+      return await M.frage('Deine Änderungen sind noch nicht gespeichert. Verwerfen?', 'Verwerfen', 'Weiter bearbeiten');
+    };
+    d.nachZu = function () {
+      // Vorschau zurücksetzen, nicht gespeicherte Uploads wegräumen
+      vorschauDashboard(original.kacheln, original.tropfen);
+      hochgeladen.forEach(function (u) { if (u !== original.avatar_url) bildLoeschen(u); });
+      hochgeladen = [];
+    };
+  }
+
+  async function oeffne(r) {
+    var s = S && await S.bereit;
+    if (!s) { location.href = 'hauptseite.html'; return; }
+    sitzung = s; ich = s.nutzer;
+    if (!d) bauen();
+    var p = s.profil, e = p.einstellungen || {};
+    original = {
+      kacheln: kachelnSauber(e.kacheln),
+      tropfen: tropfenSauber(e.tropfen),
+      farben: farbenSauber(e.farben),
+      namensstil: D.namensstil(p.namensstil),
+      avatar_url: p.avatar_url || null,
+      avatar_privat: !!p.avatar_privat,
+      bio: bioSauber(p.bio)
+    };
+    entwurf = kopie(original);
+    hochgeladen = [];
+    d.unter.textContent = 'Angemeldet als ' + p.name + ' · gespeichert wird in deinem Konto';
+    reiter = REITER.some(function (x) { return x.id === r; }) ? r : reiter;
+    d.auf();
+    zeigeReiter(reiter);
+    aendern();
+    d.status.textContent = '';
+  }
+
+  function zeigeReiter(id) {
+    reiter = id;
+    d.nav.querySelectorAll('[data-reiter]').forEach(function (b) {
+      var an = b.dataset.reiter === id;
+      b.setAttribute('aria-selected', String(an)); b.tabIndex = an ? 0 : -1;
+      if (an && b.scrollIntoView && d.nav.scrollWidth > d.nav.clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    d.inhalt.innerHTML = '';
+    d.inhalt.scrollTop = 0;
+    ({ dashboard: zeichneDashboard, tropfen: zeichneTropfen, namensstil: zeichneNamensstil, profilbild: zeichneProfilbild, ueber: zeichneUeber })[id]();
+    d.reset.hidden = id === 'profilbild' || id === 'ueber';
+  }
+  function abschnitt(titel, text) {
+    var s = el('section', 'settings-abschnitt');
+    if (titel) s.appendChild(el('h3', null, titel));
+    if (text) s.appendChild(el('p', 'settings-text', text));
+    d.inhalt.appendChild(s);
+    return s;
+  }
+  function hinweisVorschau(box) {
+    if (!window.SynthoraDashboard) box.appendChild(el('p', 'settings-text klein', 'Die Live-Vorschau siehst du auf der Startseite. Gespeichert wird es trotzdem schon hier.'));
+  }
+
+  /* ---------- 🧩 Dashboard ---------- */
+  function zeichneDashboard() {
+    var s = abschnitt('🧩 Kacheln', 'Blende Bereiche aus und ändere die Reihenfolge auf deinem Dashboard.');
+    hinweisVorschau(s);
+    var ul = el('ul', 'anpassen-liste');
+    var k = entwurf.kacheln;
+    k.reihenfolge.forEach(function (id, i) {
+      var titel = (KACHELN.filter(function (x) { return x[0] === id; })[0] || [id, id])[1];
+      var an = k.aus.indexOf(id) < 0;
+      var li = el('li', an ? '' : 'aus');
+      li.appendChild(schalter(an, titel + ' anzeigen', function (j) {
+        if (j) k.aus = k.aus.filter(function (x) { return x !== id; }); else k.aus.push(id);
+        nachKacheln();
+      }));
+      li.appendChild(el('span', 'anpassen-name', titel));
+      [['▲', -1, 'nach oben'], ['▼', 1, 'nach unten']].forEach(function (p) {
+        var b = el('button', 'pfeil', p[0]); b.type = 'button'; b.setAttribute('aria-label', titel + ' ' + p[2]);
+        var ziel = i + p[1];
+        b.disabled = ziel < 0 || ziel >= k.reihenfolge.length;
+        b.addEventListener('click', function () {
+          k.reihenfolge.splice(ziel, 0, k.reihenfolge.splice(i, 1)[0]);
+          nachKacheln();
+          var neu = d.inhalt.querySelectorAll('.anpassen-liste li')[ziel];
+          var f = neu && neu.querySelectorAll('.pfeil')[p[1] < 0 ? 0 : 1];
+          if (f && !f.disabled) f.focus();
+        });
+        li.appendChild(b);
+      });
+      ul.appendChild(li);
+    });
+    s.appendChild(ul);
+  }
+  function nachKacheln() { vorschauDashboard(entwurf.kacheln); zeigeReiter('dashboard'); aendern(); }
+
+  /* ---------- 💧 Regentropfen ---------- */
+  function zeichneTropfen() {
+    var t = entwurf.tropfen;
+    var s = abschnitt(null);
+    var h = el('h3', 'mit-schalter', '💧 Wassertropfen');
+    h.appendChild(schalter(t.an !== false, 'Wassertropfen anzeigen', function (an) { t.an = an; gruppe.classList.toggle('aus', !an); nachTropfen(); }));
+    s.appendChild(h);
+    s.appendChild(el('p', 'settings-text', 'Die Tropfen, die an den Pflanzen auf der Startseite herunterlaufen.'));
+    hinweisVorschau(s);
+    var gruppe = el('div', 'regler-gruppe' + (t.an === false ? ' aus' : ''));
+    REGLER.forEach(function (r) {
+      gruppe.appendChild(regler(r.text, t[r.feld], r.min, r.max, r.step, r.zeige, function (v) { t[r.feld] = v; nachTropfen(); }));
+    });
+    s.appendChild(gruppe);
+  }
+  function nachTropfen() {
+    if (window.SynthoraTropfen) entwurf.tropfen = Object.assign(entwurf.tropfen, window.SynthoraTropfen.setze(entwurf.tropfen));
+    aendern();
+  }
+
+  /* ---------- ✨ Namensstil ---------- */
+  var nsVorschau = null;
+  function nachName() {
+    if (nsVorschau) {
+      nsVorschau.innerHTML = '';
+      var gross = D.namensschild(sitzung.profil.name, entwurf.namensstil); gross.classList.add('riesig');
+      nsVorschau.appendChild(gross);
+      var zeile = el('p', 'ns-vorschau-klein');
+      zeile.appendChild(document.createTextNode('So sieht es in der Community aus: von '));
+      zeile.appendChild(D.namensschild(sitzung.profil.name, entwurf.namensstil));
+      nsVorschau.appendChild(zeile);
+    }
+    aendern();
+  }
+  function zeichneNamensstil() {
+    var ns = entwurf.namensstil;
+    var oben = el('div', 'ns-vorschau-box');
+    nsVorschau = el('div', 'ns-vorschau'); oben.appendChild(nsVorschau);
+    d.inhalt.appendChild(oben);
+    nachName();
+
+    // Schriftart
+    var s1 = abschnitt('🔤 Schriftart');
+    var g = el('div', 'schrift-raster');
+    Object.keys(D.SCHRIFTEN).forEach(function (key) {
+      var f = D.SCHRIFTEN[key];
+      D.schriftLaden(key);
+      var b = el('button', 'schrift-wahl'); b.type = 'button';
+      b.setAttribute('aria-pressed', String(ns.schrift === key));
+      var probe = el('span', 'schrift-probe', sitzung.profil.name); probe.style.fontFamily = f.css; if (f.s) probe.style.fontSize = (1.05 * f.s) + 'rem';
+      b.appendChild(probe); b.appendChild(el('small', null, f.n));
+      b.addEventListener('click', function () {
+        ns.schrift = key;
+        g.querySelectorAll('.schrift-wahl').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        nachName();
+      });
+      g.appendChild(b);
+    });
+    s1.appendChild(g);
+
+    // Schriftfarbe + Effekt
+    var s2 = abschnitt('🌈 Farbe der Buchstaben', 'Wie bei einer RGB-Tastatur: wähle einen Effekt und die Farben, die darüber laufen.');
+    var eff = el('div', 'effekt-wahl');
+    var tempoBox = el('div');
+    Object.keys(D.EFFEKTE).forEach(function (key) {
+      var b = el('button', 'effekt-knopf', D.EFFEKTE[key]); b.type = 'button';
+      b.setAttribute('aria-pressed', String(ns.effekt === key));
+      b.addEventListener('click', function () {
+        ns.effekt = key;
+        eff.querySelectorAll('.effekt-knopf').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        tempoZeigen(); farbHinweis(); nachName();
+      });
+      eff.appendChild(b);
+    });
+    s2.appendChild(eff);
+    tempoBox.appendChild(regler('Tempo', ns.tempo, 0.25, 3, 0.05, prozent, function (v) { ns.tempo = v; nachName(); }));
+    s2.appendChild(tempoBox);
+    function tempoZeigen() { tempoBox.hidden = ns.effekt === 'statisch' || ns.effekt === 'verlauf'; }
+    tempoZeigen();
+    var hinweis = el('p', 'settings-text klein');
+    function farbHinweis() {
+      hinweis.textContent = ns.effekt === 'regenbogen' ? 'Die Regenbogenwelle nutzt immer alle Regenbogenfarben.'
+        : ns.effekt === 'statisch' ? 'Statisch nutzt die erste gewählte Farbe.'
+        : ns.effekt === 'funkeln' ? 'Funkeln: erste Farbe als Grundfarbe, zweite blitzt auf (sonst Weiß).'
+        : 'Wähle bis zu 6 Farben – sie laufen in dieser Reihenfolge über deinen Namen.';
+    }
+    farbHinweis();
+    s2.appendChild(hinweis);
+    s2.appendChild(farbBereich({ eigene: 'schrift', max: 6, lesen: function () { return ns.farben; }, setzen: function (l) { ns.farben = l; nachName(); } }));
+
+    // Füllung
+    var s3 = abschnitt('🎨 Füllung', 'Die Farbe innerhalb des Rahmens um deinen Namen.');
+    s3.appendChild(farbBereich({ eigene: 'fuellung', max: 1, lesen: function () { return [ns.fuellung]; }, setzen: function (l) { ns.fuellung = l[0]; nachName(); } }));
+
+    // Rand
+    var s4 = abschnitt('⭕ Rand', 'Eine Farbe oder bis zu drei als Verlauf.');
+    var fl = el('div', 'zeile-schalter');
+    fl.appendChild(el('span', null, 'Rand fließt (animierter Verlauf)'));
+    fl.appendChild(schalter(ns.randFliesst, 'Rand fließt', function (an) { ns.randFliesst = an; nachName(); }));
+    s4.appendChild(fl);
+    s4.appendChild(farbBereich({ eigene: 'rand', max: 3, lesen: function () { return ns.rand; }, setzen: function (l) { ns.rand = l; nachName(); } }));
+
+    // Leuchten
+    var s5 = abschnitt(null);
+    var h = el('h3', 'mit-schalter', '💡 Leuchten');
+    var reg = regler('Intensität', ns.staerke, 0.1, 1.5, 0.05, prozent, function (v) { ns.staerke = v; nachName(); });
+    h.appendChild(schalter(ns.leuchten, 'Name leuchtet', function (an) { ns.leuchten = an; reg.classList.toggle('aus', !an); nachName(); }));
+    s5.appendChild(h);
+    s5.appendChild(el('p', 'settings-text', 'Schaltet das Leuchten von Schrift und Rand ein oder aus.'));
+    reg.classList.add('regler-einzeln'); if (!ns.leuchten) reg.classList.add('aus');
+    s5.appendChild(reg);
+  }
+
+  /* Farbauswahl: Auswahl, Standardfarben, eigene Farben (max. 10), Farbkreis zum Mischen */
+  function farbBereich(o) {
+    var box = el('div', 'farb-bereich');
+    var gewaehltBox = el('div', 'farb-gewaehlt');
+    var stdBox = el('div', 'farb-reihe');
+    var eigeneBox = el('div', 'farb-reihe');
+    var eigeneTitel = el('span', 'farb-titel');
+    function swatch(c, aktiv, fn, label) {
+      var b = el('button', 'farbfeld' + (aktiv ? ' aktiv' : '')); b.type = 'button';
+      b.style.background = c; b.title = label || c; b.setAttribute('aria-label', (label || 'Farbe') + ' ' + c);
+      b.setAttribute('aria-pressed', String(!!aktiv));
+      b.addEventListener('click', fn);
+      return b;
+    }
+    function waehle(c) {
+      var l = o.lesen().slice();
+      if (o.max === 1) l = [c];
+      else if (l.indexOf(c) >= 0) { if (l.length > 1) l.splice(l.indexOf(c), 1); }
+      else if (l.length < o.max) l.push(c);
+      else l[l.length - 1] = c;
+      o.setzen(l); zeichnen();
+    }
+    function zeichnen() {
+      var l = o.lesen();
+      gewaehltBox.innerHTML = '';
+      if (o.max > 1) {
+        gewaehltBox.appendChild(el('span', 'farb-titel', 'Gewählt (' + l.length + '/' + o.max + ')'));
+        var reihe = el('div', 'farb-reihe');
+        l.forEach(function (c, i) {
+          var chip = el('span', 'farb-chip');
+          chip.appendChild(el('i', null)).style.background = c;
+          chip.appendChild(el('span', null, c));
+          if (l.length > 1) {
+            var x = el('button', 'farb-weg', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Farbe ' + c + ' entfernen');
+            x.addEventListener('click', function () { var n = o.lesen().slice(); n.splice(i, 1); o.setzen(n); zeichnen(); });
+            chip.appendChild(x);
+          }
+          reihe.appendChild(chip);
+        });
+        gewaehltBox.appendChild(reihe);
+      }
+      stdBox.innerHTML = '';
+      STANDARD_FARBEN[o.eigene].forEach(function (c) { stdBox.appendChild(swatch(c, l.indexOf(c) >= 0, function () { waehle(c); }, 'Standardfarbe')); });
+      var eig = entwurf.farben[o.eigene];
+      eigeneTitel.textContent = 'Deine Farben (' + eig.length + '/' + MAX_EIGENE + ')';
+      eigeneBox.innerHTML = '';
+      eig.forEach(function (c, i) {
+        var w = el('span', 'farbfeld-halter');
+        w.appendChild(swatch(c, l.indexOf(c) >= 0, function () { waehle(c); }, 'Eigene Farbe'));
+        var x = el('button', 'farbfeld-weg', '×'); x.type = 'button'; x.title = 'Aus deinen Farben löschen'; x.setAttribute('aria-label', 'Eigene Farbe ' + c + ' löschen');
+        x.addEventListener('click', function () { entwurf.farben[o.eigene].splice(i, 1); zeichnen(); aendern(); });
+        w.appendChild(x);
+        eigeneBox.appendChild(w);
+      });
+      if (!eig.length) eigeneBox.appendChild(el('span', 'farb-leer', 'Noch keine – misch dir unten eine und speichere sie.'));
+      speichernKnopf.disabled = eig.length >= MAX_EIGENE;
+      speichernKnopf.textContent = eig.length >= MAX_EIGENE ? 'Speicher voll (10/10)' : '💾 In meinen Farben speichern';
+    }
+    // Mischer
+    var mischKnopf = el('button', 'mini-knopf farb-mischen', '🎨 Eigene Farbe mischen'); mischKnopf.type = 'button';
+    var mischer = el('div', 'farb-mischer'); mischer.hidden = true;
+    var aktuelle = o.lesen()[o.lesen().length - 1] || '#ff3366';
+    var rad = window.SynthoraFarbrad.erstelle({ wert: aktuelle, aendern: function (h) { aktuelle = h; } });
+    mischer.appendChild(rad);
+    var mk = el('div', 'farb-mischer-knoepfe');
+    var nutzen = el('button', 'knopf knopf--klein', '➕ Verwenden'); nutzen.type = 'button';
+    nutzen.addEventListener('click', function () { waehle(rad.wert()); });
+    var speichernKnopf = el('button', 'mini-knopf', ''); speichernKnopf.type = 'button';
+    speichernKnopf.addEventListener('click', function () {
+      var c = rad.wert(), eig = entwurf.farben[o.eigene];
+      if (eig.indexOf(c) < 0 && eig.length < MAX_EIGENE) { eig.push(c); aendern(); }
+      zeichnen();
+    });
+    mk.appendChild(nutzen); mk.appendChild(speichernKnopf);
+    mischer.appendChild(mk);
+    mischKnopf.setAttribute('aria-expanded', 'false');
+    mischKnopf.addEventListener('click', function () {
+      mischer.hidden = !mischer.hidden;
+      mischKnopf.setAttribute('aria-expanded', String(!mischer.hidden));
+      mischKnopf.textContent = mischer.hidden ? '🎨 Eigene Farbe mischen' : '▴ Farbmischer schließen';
+    });
+
+    box.appendChild(gewaehltBox);
+    box.appendChild(el('span', 'farb-titel', 'Standardfarben'));
+    box.appendChild(stdBox);
+    box.appendChild(eigeneTitel);
+    box.appendChild(eigeneBox);
+    box.appendChild(mischKnopf);
+    box.appendChild(mischer);
+    zeichnen();
+    return box;
+  }
+
+  /* ---------- 🖼️ Profilbild ---------- */
+  function zeichneProfilbild() {
+    var s = abschnitt('🖼️ Profilbild', 'Dein Bild erscheint in deinem Profil, oben neben deinem Namen und in der Mitgliederliste.');
+    var reihe = el('div', 'bild-einstellung');
+    var vor = el('div', 'bild-vorschau-gross');
+    vor.appendChild(D.avatar(sitzung.profil.name, entwurf.avatar_url, 'riesig'));
+    reihe.appendChild(vor);
+    var rechts = el('div', 'bild-aktionen');
+    var datei = el('label', 'knopf knopf--klein datei-knopf');
+    datei.appendChild(document.createTextNode(entwurf.avatar_url ? '📷 Anderes Bild' : '📷 Bild hochladen'));
+    var input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.className = 'sr-only';
+    datei.appendChild(input);
+    rechts.appendChild(datei);
+    if (entwurf.avatar_url) {
+      var weg = el('button', 'mini-knopf gefahr', '🗑 Bild entfernen'); weg.type = 'button';
+      weg.addEventListener('click', function () { entwurf.avatar_url = null; zeigeReiter('profilbild'); aendern(); });
+      rechts.appendChild(weg);
+    }
+    var info = el('p', 'settings-text klein', 'JPG, PNG oder WebP. Das Bild wird quadratisch zugeschnitten und verkleinert.');
+    rechts.appendChild(info);
+    var status = el('p', 'settings-text klein'); rechts.appendChild(status);
+    reihe.appendChild(rechts);
+    s.appendChild(reihe);
+
+    input.addEventListener('change', async function () {
+      var f = input.files && input.files[0];
+      input.value = '';
+      if (!f) return;
+      status.textContent = 'Bild wird vorbereitet …';
+      try {
+        var blob = await quadrat(f, 400);
+        status.textContent = 'Hochladen …';
+        var pfad = ich.id + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '.jpg';
+        var r = await S.client.storage.from(BUCKET).upload(pfad, blob, { contentType: 'image/jpeg', upsert: false });
+        if (r.error) throw r.error;
+        var url = S.client.storage.from(BUCKET).getPublicUrl(pfad).data.publicUrl;
+        hochgeladen.push(url);
+        entwurf.avatar_url = url;
+        zeigeReiter('profilbild'); aendern();
+      } catch (e) {
+        console.warn(e);
+        var m = (e && e.message) || '';
+        status.textContent = /bucket|not found/i.test(m) ? 'Der Speicher für Profilbilder fehlt noch (supabase-profil-clubs.sql ausführen).'
+          : /lesen|decode/i.test(m) ? 'Dieses Bildformat kann dein Browser nicht öffnen – bitte JPG oder PNG nehmen.'
+          : 'Hochladen hat nicht geklappt. Bitte noch einmal versuchen.';
+      }
+    });
+
+    var s2 = abschnitt(null);
+    var h = el('h3', 'mit-schalter', '👁️ Für andere sichtbar');
+    h.appendChild(schalter(!entwurf.avatar_privat, 'Profilbild für andere Mitglieder sichtbar', function (an) {
+      entwurf.avatar_privat = !an; sicht.textContent = text(); aendern();
+    }));
+    s2.appendChild(h);
+    function text() {
+      return entwurf.avatar_privat
+        ? '🔒 Privat: Nur du siehst dein Bild. Alle anderen sehen den Anfangsbuchstaben deines Namens.'
+        : '🌍 Alle angemeldeten Mitglieder sehen dein Profilbild. Gäste sehen es nie.';
+    }
+    var sicht = el('p', 'settings-text', text()); s2.appendChild(sicht);
+    s2.appendChild(el('p', 'settings-text klein', '💡 Tipp: Ein Bild, auf dem man dich nicht eindeutig erkennt (z. B. ein Motiv, Haustier oder Avatar), ist oft die entspanntere Wahl.'));
+  }
+
+  function quadrat(datei, px) {
+    return new Promise(function (ok, nein) {
+      var url = URL.createObjectURL(datei), img = new Image();
+      img.onload = function () {
+        var n = Math.min(img.naturalWidth, img.naturalHeight);
+        if (!n) { URL.revokeObjectURL(url); nein(new Error('Bild nicht lesbar')); return; }
+        var c = document.createElement('canvas'); c.width = c.height = Math.min(px, n);
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#10141d'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? ok(b) : nein(new Error('Bild nicht lesbar')); }, 'image/jpeg', 0.88);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); nein(new Error('Bild nicht lesbar')); };
+      img.src = url;
+    });
+  }
+  function eigenerPfad(u) {
+    var m = typeof u === 'string' && u.match(/\/storage\/v1\/object\/public\/profilbilder\/([0-9a-f-]{36}\/[A-Za-z0-9._-]+)$/);
+    return m && ich && m[1].indexOf(ich.id + '/') === 0 ? m[1] : null;
+  }
+  function bildLoeschen(u) {
+    var p = eigenerPfad(u);
+    if (p) S.client.storage.from(BUCKET).remove([p]).then(function () {}, function () {});
+  }
+
+  /* ---------- 📝 Über mich ---------- */
+  var WARNUNGEN = [
+    [/[^\s@]+@[^\s@]+\.[a-z]{2,}/i, 'eine E-Mail-Adresse'],
+    [/(\+|00)\d[\d \/-]{6,}|\b0\d{2,5}[ \/-]?\d{3,}/, 'eine Telefonnummer'],
+    [/\b[a-zäöüß-]+(straße|strasse|str\.|weg|gasse|allee|platz|ring|damm)\s*\d+/i, 'eine Adresse'],
+    [/\b\d{5}\b/, 'eine Postleitzahl'],
+    [/\b\d{1,2}\.\s?\d{1,2}\.\s?(19|20)?\d{2}\b/, 'ein genaues Datum (z. B. Geburtstag)'],
+    [/\b[A-Z]{2}\d{2}(\s?\d{4}){3,}/i, 'eine Kontonummer'],
+    [/https?:\/\/|www\.|(^|\s)@[a-z0-9_.]{3,}/i, 'einen Link oder Nutzernamen von anderen Plattformen'],
+    [/\b(schule|gymnasium|realschule|grundschule|arbeite bei|arbeitgeber)\b/i, 'deine Schule oder deinen Arbeitsplatz']
+  ];
+  function zeichneUeber() {
+    var b = entwurf.bio;
+    var s = abschnitt('📝 Über mich', 'Erzähl der Community ein bisschen von dir – wie eine Bio. Alles ist freiwillig.');
+    var schutz = el('div', 'datenschutz-hinweis');
+    schutz.appendChild(el('b', null, '🔒 Kurz nachgedacht, bevor du etwas einträgst'));
+    schutz.appendChild(el('p', null, 'Alles hier sehen alle Mitglieder. Einzeln wirken Angaben oft harmlos – zusammen verraten sie schnell mehr, als man denkt: wer du bist, wo du wohnst, wann du wo bist. Und was einmal im Netz steht, bekommt man kaum zurück.'));
+    var ul = el('ul');
+    ['Keine Adresse, Telefonnummer, E-Mail oder Kontodaten.', 'Kein vollständiges Geburtsdatum – das Alter reicht.', 'Lieber eine Region statt des genauen Ortes, keine Schule oder Arbeitsstelle.', 'Frag dich: Würde ich das auch einem Fremden auf der Straße erzählen?']
+      .forEach(function (t) { ul.appendChild(el('li', null, t)); });
+    schutz.appendChild(ul);
+    s.appendChild(schutz);
+
+    var warn = el('p', 'bio-warnung'); warn.hidden = true; warn.setAttribute('role', 'status');
+    function pruefen() {
+      var alles = [b.text, b.geburtsort, b.lieblingstier].join(' \n ');
+      var funde = WARNUNGEN.filter(function (w) { return w[0].test(alles); }).map(function (w) { return w[1]; });
+      warn.hidden = !funde.length;
+      warn.textContent = funde.length ? '⚠️ Sieht aus, als stünde hier ' + funde.join(', ') + '. Magst du das wirklich mit allen teilen?' : '';
+    }
+
+    var t = el('label', 'feld');
+    var tk = el('span', null, 'Text'); var zaehler = el('small', null, ''); tk.appendChild(document.createTextNode(' ')); tk.appendChild(zaehler);
+    t.appendChild(tk);
+    var ta = document.createElement('textarea'); ta.rows = 4; ta.maxLength = 300; ta.value = b.text; ta.placeholder = 'z. B. Was du gern machst, worauf du gerade Lust hast …';
+    function zaehlen() { zaehler.textContent = '(' + ta.value.length + '/300)'; }
+    zaehlen();
+    ta.addEventListener('input', function () { b.text = ta.value; zaehlen(); pruefen(); aendern(); });
+    t.appendChild(ta); s.appendChild(t);
+
+    var fragen = el('div', 'bio-fragen');
+    window.SynthoraProfil.FRAGEN.forEach(function (f) {
+      var l = el('label', 'feld');
+      l.appendChild(el('span', null, f.icon + ' ' + f.text));
+      var i = document.createElement('input');
+      i.value = b[f.key]; i.maxLength = f.key === 'alter' ? 3 : 40; i.autocomplete = 'off';
+      if (f.key === 'alter') { i.inputMode = 'numeric'; i.placeholder = 'z. B. 24'; }
+      if (f.key === 'geburtsort') i.placeholder = 'z. B. Bayern oder Hamburg';
+      if (f.key === 'lieblingstier') i.placeholder = 'z. B. Otter';
+      i.addEventListener('input', function () {
+        if (f.key === 'alter') { i.value = i.value.replace(/\D/g, '').slice(0, 3); if (Number(i.value) > 120) i.value = '120'; }
+        b[f.key] = i.value; pruefen(); aendern();
+      });
+      l.appendChild(i);
+      fragen.appendChild(l);
+    });
+    s.appendChild(fragen);
+    s.appendChild(warn);
+    pruefen();
+  }
+
+  /* ---------- Zurücksetzen / Speichern / Teilen ---------- */
+  function zuruecksetzen() {
+    if (reiter === 'dashboard') { entwurf.kacheln = kachelnSauber(null); vorschauDashboard(entwurf.kacheln); }
+    else if (reiter === 'tropfen') { entwurf.tropfen = tropfenSauber(null); nachTropfen(); }
+    else if (reiter === 'namensstil') { entwurf.namensstil = D.namensstil(null); }
+    zeigeReiter(reiter); aendern();
+  }
+
+  async function speichern() {
+    var g = geaendert();
+    if (!g.length) return true;
+    d.speichern.disabled = true;
+    d.status.classList.remove('fehler');
+    d.status.textContent = 'Speichern …';
+    try {
+      var einst = {}, spalten = {};
+      if (g.indexOf('kacheln') >= 0) einst.kacheln = kopie(entwurf.kacheln);
+      if (g.indexOf('tropfen') >= 0) einst.tropfen = kopie(entwurf.tropfen);
+      if (g.indexOf('farben') >= 0) einst.farben = kopie(entwurf.farben);
+      if (g.indexOf('namensstil') >= 0) spalten.namensstil = kopie(entwurf.namensstil);
+      if (g.indexOf('avatar_url') >= 0) spalten.avatar_url = entwurf.avatar_url;
+      if (g.indexOf('avatar_privat') >= 0) spalten.avatar_privat = entwurf.avatar_privat;
+      if (g.indexOf('bio') >= 0) {
+        var b = bioSauber(entwurf.bio), leer = !b.text.trim() && !b.alter && !b.geburtsort.trim() && !b.lieblingstier.trim();
+        spalten.bio = leer ? null : { text: b.text.trim(), alter: b.alter, geburtsort: b.geburtsort.trim(), lieblingstier: b.lieblingstier.trim() };
+      }
+      var p = sitzung.profil;
+      if (Object.keys(spalten).length) {
+        var r = await S.client.from('profile').update(spalten).eq('id', ich.id).select('id').single();
+        if (r.error) throw r.error;
+        Object.keys(spalten).forEach(function (k) { p[k] = spalten[k]; });
+      }
+      if (Object.keys(einst).length) p.einstellungen = await S.speichern(einst);
+      // altes Profilbild und nicht benutzte Uploads aufräumen
+      if (g.indexOf('avatar_url') >= 0 && original.avatar_url) bildLoeschen(original.avatar_url);
+      hochgeladen.forEach(function (u) { if (u !== entwurf.avatar_url) bildLoeschen(u); });
+      hochgeladen = [];
+      try { localStorage.setItem('synthora-avatar', p.avatar_url || ''); } catch (e) {}
+      original = kopie(entwurf);
+      d.status.textContent = 'Gespeichert ✓';
+      try { document.dispatchEvent(new CustomEvent('synthora:profil', { detail: p })); } catch (e) {}
+      if (reiter === 'profilbild') zeigeReiter('profilbild');
+      return true;
+    } catch (e) {
+      console.warn(e);
+      var m = (e && e.message) || '';
+      d.status.textContent = /column|namensstil|avatar|bio|schema cache/i.test(m)
+        ? 'Speichern fehlgeschlagen – bitte zuerst supabase-profil-clubs.sql in Supabase ausführen.'
+        : /profil_avatar_url/.test(m) ? 'Dieses Bild kann nicht verwendet werden.' : 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.';
+      d.status.classList.add('fehler');
+      return false;
+    } finally {
+      d.speichern.disabled = !geaendert().length;
+    }
+  }
+
+  async function teilen() {
+    if (geaendert().length) {
+      if (!(await M.frage('Geteilt wird dein gespeicherter Stand. Jetzt erst speichern und dann teilen?', 'Speichern & teilen'))) return;
+      if (!(await speichern())) return;
+    }
+    window.SynthoraTeilen.oeffne('dashboard', { quelle: { kacheln: original.kacheln, tropfen: original.tropfen, namensstil: original.namensstil } });
+  }
+
+  return { oeffne: oeffne, KACHELN: KACHELN };
+})();

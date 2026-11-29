@@ -638,7 +638,11 @@
     onStart: function () { vorher = kopie(auswahl); },
     onFertig: function () { return S.speichern({ finanzen: kopie(auswahl) }); },
     onAbbrechen: function () { if (vorher) auswahl = vorher; vorher = null; setTimeout(liveStarten, 0); },
-    onModus: function () { malen(); }
+    onModus: function () { malen(); },
+    teilen: function () {
+      var q = kopie(auswahl); delete q.uebernommen;          // Übernommenes gehört anderen – wird nicht weitergeteilt
+      window.SynthoraTeilen.oeffne('finanzen', { quelle: q });
+    }
   });
   $('aktualisieren').addEventListener('click', function () {
     aktienDaten = {}; kryptoDaten = {}; malen(); allesLaden(true);

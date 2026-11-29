@@ -228,7 +228,11 @@
     onStart: function () { vorher = kopie(auswahl); },
     onFertig: function () { return S.speichern({ wetter: kopie(auswahl) }); },
     onAbbrechen: function () { if (vorher) { auswahl = vorher; laden(false); } vorher = null; },
-    onModus: function () { malen(); }
+    onModus: function () { malen(); },
+    teilen: function () {
+      var q = kopie(auswahl); delete q.uebernommen;          // Übernommenes gehört anderen – wird nicht weitergeteilt
+      window.SynthoraTeilen.oeffne('wetter', { quelle: q });
+    }
   });
   $('aktualisieren').addEventListener('click', function () { daten = {}; malen(); laden(true); });
   S.kontoChip($('kontoChip'));

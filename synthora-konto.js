@@ -4,8 +4,8 @@
    * Registrieren / Anmelden nur mit Name + Passwort
      (intern wird daraus eine Schein-E-Mail, weil Supabase eine verlangt)
    * Profil-Menü, Abmelden, persönliche Begrüßung
-   * Dashboard anpassen: Kacheln ein-/ausblenden und sortieren,
-     gespeichert im eigenen Profil (Tabelle "profile", siehe supabase-konten.sql)
+   * wendet die gespeicherten Kacheln und Tropfen an – eingestellt werden sie
+     in den Settings (synthora-settings.js), die hier die Live-Vorschau nutzen
    ===================================================================== */
 
 /* Zugangsdaten (URL, Key, nutzerDomain) stehen in synthora-sitzung.js */
@@ -23,7 +23,7 @@
   if (!S.schliesse) S.schliesse = function (d) { d.classList.remove('offen'); d.setAttribute('aria-hidden', 'true'); };
   if (!S.wechsle) S.wechsle = function (url) { window.location.href = url; };
   if (!window.Synthora) {          // alte synthora.js: Schließen-Knöpfe selbst verdrahten
-    ['kontoDialog', 'anpassenDialog'].forEach(function (id) {
+    ['kontoDialog'].forEach(function (id) {
       var d = document.getElementById(id);
       if (!d) return;
       d.addEventListener('click', function (e) { if (e.target === d) S.schliesse(d); });
@@ -31,7 +31,7 @@
       if (zu) zu.addEventListener('click', function () { S.schliesse(d); });
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') document.querySelectorAll('#kontoDialog.offen, #anpassenDialog.offen').forEach(S.schliesse);
+      if (e.key === 'Escape') document.querySelectorAll('#kontoDialog.offen').forEach(S.schliesse);
     });
   }
   var $ = function (id) { return document.getElementById(id); };
@@ -50,7 +50,6 @@
   var kDialog = $('kontoDialog'), kForm = $('kontoForm'), kName = $('kontoName'), kPw = $('kontoPw'), kPw2 = $('kontoPw2');
   var kFehler = $('kontoFehler'), kSenden = $('kontoSenden'), feldPw2 = $('feldPw2'), kRegeln = $('kontoRegeln');
   var reiterLogin = $('reiterLogin'), reiterNeu = $('reiterNeu');
-  var aDialog = $('anpassenDialog'), aListe = $('anpassenListe'), aStatus = $('anpassenStatus');
   var kachelBox = document.querySelector('.kacheln');
 
   var client = null, nutzer = null, profil = null, modus = 'login';
@@ -125,8 +124,19 @@
     if (client) { try { await client.auth.signOut(); } catch (e) {} }
     abgemeldet();
   });
-  $('anpassenKnopf').addEventListener('click', function () { menueZu(); anpassenAuf(); });
-  $('anpassenKnopf2').addEventListener('click', anpassenAuf);
+  function settingsAuf(reiter) {
+    if (!nutzer) { kontoDialogAuf('login'); return; }
+    if (window.SynthoraSettings) window.SynthoraSettings.oeffne(reiter);
+  }
+  $('anpassenKnopf2').addEventListener('click', function () { settingsAuf('dashboard'); });
+  // Live-Vorschau für die Settings
+  window.SynthoraDashboard = { anwenden: anwenden, tropfen: tropfenAnwenden };
+  document.addEventListener('synthora:profil', function (e) {
+    var p = e.detail; if (!p || !p.einstellungen) return;
+    if (profil) profil.einstellungen = p.einstellungen;
+    schreib(CACHE_EINST, JSON.stringify(p.einstellungen));
+    anwenden(p.einstellungen.kacheln); tropfenAnwenden(p.einstellungen.tropfen);
+  });
 
   /* ---------- Anmelde-Dialog ---------- */
   function setzeModus(m) {
@@ -222,8 +232,9 @@
   });
 
   /* ---------- Sitzung ---------- */
-  async function angemeldet(user) {
+  async function angemeldet(user, beimStart) {
     nutzer = user;
+    if (!beimStart && window.SynthoraSitzung) window.SynthoraSitzung.neuLaden();   // Settings, Profil & Co. kennen den neuen Nutzer
     var name = (user.user_metadata && user.user_metadata.name) || user.email.split('@')[0];
     zeigeAngemeldet(name);
     schreib(CACHE_NAME, name);
@@ -243,148 +254,12 @@
     }
   }
   function abgemeldet() {
+    var warAngemeldet = !!nutzer;
     nutzer = null; profil = null;
-    schreib(CACHE_NAME, null); schreib(CACHE_EINST, null);
+    schreib(CACHE_NAME, null); schreib(CACHE_EINST, null); schreib('synthora-avatar', null);
+    if (warAngemeldet && window.SynthoraSitzung) window.SynthoraSitzung.neuLaden();
     zeigeAbgemeldet();
   }
-
-  /* ---------- Dashboard anpassen ---------- */
-  var entwurf = null;
-
-  function titelVon(id) { var h = kachel(id).querySelector('h3'); return h ? h.textContent : id; }
-
-  function listeZeichnen() {
-    aListe.innerHTML = '';
-    entwurf.reihenfolge.forEach(function (id, i) {
-      var an = entwurf.aus.indexOf(id) < 0;
-      var li = document.createElement('li');
-      li.className = an ? '' : 'aus';
-
-      var schalter = document.createElement('label');
-      schalter.className = 'schalter';
-      var cb = document.createElement('input');
-      cb.type = 'checkbox'; cb.checked = an; cb.setAttribute('role', 'switch');
-      cb.setAttribute('aria-label', titelVon(id) + ' anzeigen');
-      cb.addEventListener('change', function () {
-        if (cb.checked) entwurf.aus = entwurf.aus.filter(function (x) { return x !== id; });
-        else entwurf.aus.push(id);
-        aenderung();
-      });
-      schalter.appendChild(cb);
-      schalter.appendChild(document.createElement('i'));
-
-      var t = document.createElement('span');
-      t.className = 'anpassen-name'; t.textContent = titelVon(id);
-
-      function pfeil(txt, richtung, label) {
-        var b = document.createElement('button');
-        b.type = 'button'; b.className = 'pfeil'; b.textContent = txt; b.setAttribute('aria-label', titelVon(id) + ' ' + label);
-        var ziel = i + richtung;
-        b.disabled = ziel < 0 || ziel >= entwurf.reihenfolge.length;
-        b.addEventListener('click', function () {
-          var r = entwurf.reihenfolge;
-          r.splice(ziel, 0, r.splice(i, 1)[0]);
-          aenderung();
-          var neu = aListe.children[ziel] && aListe.children[ziel].querySelectorAll('.pfeil')[richtung < 0 ? 0 : 1];
-          if (neu && !neu.disabled) neu.focus();
-        });
-        return b;
-      }
-      li.appendChild(schalter); li.appendChild(t);
-      li.appendChild(pfeil('▲', -1, 'nach oben')); li.appendChild(pfeil('▼', 1, 'nach unten'));
-      aListe.appendChild(li);
-    });
-  }
-  function aenderung() { aStatus.textContent = ''; listeZeichnen(); anwenden(entwurf); }   // Live-Vorschau
-
-  function gespeichert() { return sauber(profil && profil.einstellungen && profil.einstellungen.kacheln); }
-
-  /* Regler für die Wassertropfen (Live-Vorschau, gespeichert im Konto) */
-  var tEntwurf = null;
-  var REGLER = [
-    { id: 'tropfenAnzahl', feld: 'anzahl', text: function (v) { return String(v); } },
-    { id: 'tropfenTempo', feld: 'tempo', text: prozent },
-    { id: 'tropfenGroesse', feld: 'groesse', text: prozent },
-    { id: 'tropfenHaeufigkeit', feld: 'haeufigkeit', text: prozent },
-    { id: 'tropfenFall', feld: 'fallSichtbar', text: sekunden },
-    { id: 'tropfenVerschwimmen', feld: 'verschwimmen', text: sekunden }
-  ];
-  function sekunden(v) { return v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'; }
-  function prozent(v) { return Math.round(v * 100) + ' %'; }
-  function tGespeichert() {
-    var std = T ? T.standard() : {};
-    return Object.assign(std, profil && profil.einstellungen && profil.einstellungen.tropfen);
-  }
-  function fuellung(inp) {
-    var p = (inp.value - inp.min) / (inp.max - inp.min) * 100;
-    inp.style.setProperty('--p', p + '%');
-  }
-  function reglerZeichnen() {
-    $('tropfenAn').checked = tEntwurf.an !== false;
-    $('tropfenRegler').classList.toggle('aus', tEntwurf.an === false);
-    REGLER.forEach(function (r) {
-      var inp = $(r.id);
-      inp.value = tEntwurf[r.feld];
-      $(r.id + 'Wert').textContent = r.text(Number(inp.value));
-      fuellung(inp);
-    });
-  }
-  function tAenderung() { aStatus.textContent = ''; if (T) tEntwurf = T.setze(tEntwurf); reglerZeichnen(); }
-  REGLER.forEach(function (r) {
-    $(r.id).addEventListener('input', function () {
-      if (!tEntwurf) return;
-      tEntwurf[r.feld] = Number(this.value);
-      tAenderung();
-    });
-  });
-  $('tropfenAn').addEventListener('change', function () {
-    if (!tEntwurf) return;
-    tEntwurf.an = this.checked;
-    tAenderung();
-  });
-
-  function anpassenAuf() {
-    if (!nutzer) { kontoDialogAuf('login'); return; }
-    entwurf = gespeichert();
-    tEntwurf = tGespeichert();
-    aStatus.textContent = '';
-    listeZeichnen();
-    reglerZeichnen();
-    S.oeffne(aDialog, '.anpassen-liste input');
-  }
-  // Schließen ohne Speichern -> Vorschau verwerfen
-  new MutationObserver(function () {
-    if (!aDialog.classList.contains('offen') && entwurf) {
-      anwenden(gespeichert()); tropfenAnwenden(tGespeichert());
-      entwurf = null; tEntwurf = null;
-    }
-  }).observe(aDialog, { attributes: true, attributeFilter: ['class'] });
-
-  $('anpassenReset').addEventListener('click', function () {
-    entwurf = sauber(null); aenderung();
-    if (T) { tEntwurf = T.standard(); tAenderung(); }
-  });
-
-  $('anpassenSpeichern').addEventListener('click', async function () {
-    if (!nutzer || !entwurf) return;
-    var knopf = this;
-    knopf.disabled = true; aStatus.textContent = 'Speichern …';
-    var teil = {
-      kacheln: { reihenfolge: entwurf.reihenfolge.slice(), aus: entwurf.aus.slice() },
-      tropfen: Object.assign({}, tEntwurf)
-    };
-    try {
-      profil.einstellungen = await window.SynthoraSitzung.speichern(teil);
-      schreib(CACHE_EINST, JSON.stringify(profil.einstellungen));
-      aStatus.textContent = 'Gespeichert ✓';
-      setTimeout(function () { S.schliesse(aDialog); }, 450);
-    } catch (e) {
-      console.warn(e);
-      aStatus.textContent = 'Speichern fehlgeschlagen.';
-    } finally {
-      knopf.disabled = false;
-    }
-  });
 
   /* ---------- Supabase starten ---------- */
   client = window.SynthoraSitzung && window.SynthoraSitzung.client;
@@ -395,7 +270,7 @@
   }
   client.auth.getSession().then(function (r) {
     var s = r && r.data && r.data.session;
-    if (s) { angemeldet(s.user); return; }
+    if (s) { angemeldet(s.user, true); return; }
     if (lies(CACHE_NAME)) abgemeldet();
     // Nicht angemeldet: bei jedem neuen Besuch zuerst das Willkommens-Fenster (Anmelden / Registrieren / Gast).
     // Innerhalb desselben Besuchs (Tab) kommt es nicht noch einmal.

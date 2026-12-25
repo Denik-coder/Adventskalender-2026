@@ -196,6 +196,8 @@
       var di = [];
       if (dt.indexOf('kacheln') >= 0) di.push('🧩 Dashboard');
       if (dt.indexOf('tropfen') >= 0) { var t = i.tropfen; di.push(t ? (t.an === false ? '💧 Tropfen aus' : '💧 ' + (t.anzahl || 6) + ' Tropfen · Tempo ' + Math.round((t.tempo || 1) * 100) + ' %') : '💧 Standard-Tropfen'); }
+      if (dt.indexOf('bienen') >= 0) { var bn = i.bienen; di.push(bn ? (bn.an === false ? '🐝 Bienen aus' : '🐝 ' + (bn.anzahl || 3) + ' Bienen') : '🐝 Standard-Bienen'); }
+      if (dt.indexOf('wind') >= 0) di.push('🍃 Wind ' + Math.round(((i.wind && i.wind.staerke) != null ? i.wind.staerke : 1) * 100) + ' %');
       if (dt.indexOf('namensstil') >= 0) di.push('✨ Namensstil');
       v.appendChild(el('p', 'bk-info', di.join(' · ')));
     }
@@ -327,6 +329,13 @@
       if (dt.indexOf('tropfen') >= 0) gruppe(t3, '💧 Wassertropfen', !tr ? ['Standard'] : tr.an === false ? ['ausgeschaltet'] : [
         'Anzahl ' + (tr.anzahl || 6), 'Geschwindigkeit ' + Math.round((tr.tempo || 1) * 100) + ' %', 'Größe ' + Math.round((tr.groesse || 1) * 100) + ' %',
         'Häufigkeit ' + Math.round((tr.haeufigkeit || 1) * 100) + ' %', 'Sichtbar beim Fallen ' + (tr.fallSichtbar || 0.9) + ' s', 'Verschwimmen ' + (tr.verschwimmen || 1.1) + ' s']);
+      var bi = i.bienen;
+      if (dt.indexOf('bienen') >= 0) gruppe(t3, '🐝 Bienen', !bi ? ['Standard'] : bi.an === false ? ['ausgeschaltet'] : [
+        'Anzahl ' + (bi.anzahl || 3), 'Fluggeschwindigkeit ' + Math.round((bi.tempo || 1) * 100) + ' %', 'Größe ' + Math.round((bi.groesse || 1) * 100) + ' %',
+        'Verweilen ' + Math.round((bi.verweilen || 1) * 100) + ' %']);
+      var wi = i.wind;
+      if (dt.indexOf('wind') >= 0) gruppe(t3, '🍃 Wind', !wi ? ['Standard'] : [
+        'Windstärke ' + Math.round((wi.staerke != null ? wi.staerke : 1) * 100) + ' %', wi.boeen === false ? 'ohne Böen' : 'mit Böen']);
       box.appendChild(t3);
     }
   }
@@ -595,12 +604,12 @@
   async function lookUebernehmen(b) {
     var i = b.inhalt || {}, dt = teileVon(i, ['kacheln', 'tropfen']);
     var teile = dt.filter(function (x) { return i[x]; });
-    var namenT = { kacheln: 'Dashboard-Kacheln', tropfen: 'Regentropfen', namensstil: 'Namensstil' };
+    var namenT = { kacheln: 'Dashboard-Kacheln', tropfen: 'Regentropfen', bienen: 'Bienen', wind: 'Wind', namensstil: 'Namensstil' };
     if (!teile.length) { status('In diesem Beitrag ist nichts zum Übernehmen.', true); return; }
     if (!(await frage(teile.map(function (x) { return namenT[x]; }).join(', ') + ' von „' + b.titel + '“ für dich übernehmen? Deine bisherigen Einstellungen dafür werden ersetzt.', 'Übernehmen'))) return;
     var o = {};
     if (teile.indexOf('kacheln') >= 0) o.kacheln = i.kacheln;
-    if (teile.indexOf('tropfen') >= 0) o.tropfen = i.tropfen;
+    ['tropfen', 'bienen', 'wind'].forEach(function (x) { if (teile.indexOf(x) >= 0) o[x] = i[x]; });
     try {
       if (Object.keys(o).length) profil.einstellungen = await S.speichern(o);
       if (teile.indexOf('namensstil') >= 0) {

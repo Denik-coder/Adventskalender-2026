@@ -17,12 +17,35 @@
    ===================================================================== */
 window.SynthoraVersion = (function () {
   'use strict';
-  var VERSION = '0.11.0';
+  var VERSION = '0.12.0';
   var KANAL = 'Beta';
 
   /* Neueste Version zuerst. art: 'funktion' (neue Funktionen) | 'fix' (Fehlerbehebungen) | 'gross' (großes Update)
      farbe: zwei Farben für den Verlauf der Überschrift */
   var LOG = [
+    {
+      v: '0.12.0', datum: '2026-12-25', art: 'funktion', titel: 'Lebendige Orchideen, Bienen & Wind', farbe: ['#ff5ad8', '#5ee7f2'],
+      einleitung: 'Die Startseite blüht auf: echte Phalaenopsis-Orchideen, die sich im Wind wiegen – mit Tautropfen und Honigbienen.',
+      punkte: [
+        { icon: '🌸', titel: 'Realistische Orchideen',
+          text: 'Die Pflanzen auf der Startseite sind jetzt ausschließlich Orchideen (Phalaenopsis), gemalt nach echten Vorbildern: runde Blütenblätter mit feinen Adern und Sprenkeln, gestreifte Lippe mit gelbem Kallus, Knospen an der Rispenspitze, breite glänzende Blätter und Luftwurzeln. Alles bewegt sich – wie der Würfel.',
+          wo: 'Startseite', link: 'hauptseite.html', linkText: 'Zur Startseite' },
+        { icon: '💧', titel: 'Detailliertere Wassertropfen',
+          text: 'Tropfen wirken jetzt wie kleine Linsen und zeigen den Hintergrund kopfüber. Sie bleiben kurz haften, gleiten weiter, hinterlassen eine nasse Spur, sammeln sich an der Spitze zu einem Tropfen und fallen. Dazu glitzern Tauperlen auf Blättern und Blüten.',
+          wo: 'Startseite · Name → ⚙️ Settings → 💧 Regentropfen' },
+        { icon: '🐝', titel: 'Bienen',
+          text: 'Honigbienen fliegen zwischen den Orchideen, schweben vor einer Blüte, landen auf der Lippe und krabbeln ein wenig. Anzahl, Fluggeschwindigkeit, Größe und wie lange sie auf einer Blüte bleiben, stellst du selbst ein – oder schaltest sie aus.',
+          wo: 'Name → ⚙️ Settings → 🐝 Bienen' },
+        { icon: '🍃', titel: 'Wind',
+          text: 'Wie stark sich Blätter, Blütenstiele und Blüten bewegen, bestimmst du mit der Windstärke – von Windstille bis stürmisch, wahlweise mit Böen. Bienen und fallende Tropfen werden vom Wind mitgetragen.',
+          wo: 'Name → ⚙️ Settings → 🍃 Wind' },
+        { icon: '🌍', titel: 'Bienen & Wind teilen',
+          text: 'Beim Teilen deines Looks kannst du jetzt auch Bienen und Wind mitschicken – andere übernehmen sie mit einem Klick.',
+          wo: 'Settings → 🌍 Teilen · Community → Beitrag → Übernehmen', link: 'community.html', linkText: 'Zur Community' },
+        { icon: '⚡', titel: 'Schneller & schlanker',
+          text: 'Das große Logo auf der Startseite ist weg, das Logo oben links ist jetzt eine kleine, scharfe Datei (42 KB statt 1,5 MB). Ungenutzte Bilder und doppelter Code wurden entfernt – die Seite lädt schneller. Außerdem sind die Server-Funktionen für Kurse und Produkt-Infos jetzt nur noch von Synthora aus nutzbar.' }
+      ]
+    },
     {
       v: '0.11.0', datum: '2026-12-25', art: 'funktion', titel: 'Neues Logo, Kaufkurs-Spalte & Währungs-Charts', farbe: ['#7f9df0', '#b05cf0'],
       einleitung: 'Synthora bekommt ein neues Gesicht – und dein Depot noch mehr Übersicht.',

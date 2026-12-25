@@ -26,8 +26,37 @@ const MAX_SYMBOLE = 30;
 const CACHE_MS = 30 * 1000;              // Kurse 30 Sekunden zwischenspeichern (schont das Finnhub-Limit)
 const SYMBOL_MUSTER = /^[A-Za-z0-9.^=-]{1,15}$/;
 
+// ---------------------------------------------------------------------
+// Schutz vor fremder Nutzung
+//  * Nur deine Website darf die Funktion aus dem Browser nutzen (Origin-Prüfung)
+//  * Höchstens GRENZE Anfragen pro Minute und IP-Adresse
+//  Andere Seiten bekommen 403, Vielfrager 429. Eigene Domain? Hier ergänzen.
+// ---------------------------------------------------------------------
+const ERLAUBTE_SEITEN = ["https://denik-coder.github.io"];
+const zaehler = new Map<string, { start: number; n: number }>();
+function erlaubteSeite(req: Request): string | null {
+  const o = req.headers.get("origin") ?? "";
+  if (ERLAUBTE_SEITEN.includes(o)) return o;
+  const r = req.headers.get("referer") ?? "";
+  return ERLAUBTE_SEITEN.find((s) => r.startsWith(s + "/")) ?? null;
+}
+function zuViele(req: Request): boolean {
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unbekannt";
+  const jetzt = Date.now(), z = zaehler.get(ip);
+  if (!z || jetzt - z.start > 60_000) { zaehler.set(ip, { start: jetzt, n: 1 }); }
+  else if (++z.n > GRENZE) return true;
+  if (zaehler.size > 5000) zaehler.clear();          // Speicher klein halten
+  return false;
+}
+function mitCors(antwort: Response, seite: string): Response {
+  antwort.headers.set("Access-Control-Allow-Origin", seite);
+  antwort.headers.set("Vary", "Origin");
+  return antwort;
+}
+const ERLAUBTE_SEITEN_START = ERLAUBTE_SEITEN[0];
+const GRENZE = 120;                        // Anfragen pro Minute und IP
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": ERLAUBTE_SEITEN_START,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -128,8 +157,15 @@ async function suche(q: string) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "POST") return antwort({ fehler: "Nur POST" }, 405);
+  const seite = erlaubteSeite(req);
+  if (!seite) return new Response(JSON.stringify({ fehler: "Nicht erlaubt" }), { status: 403, headers: { "Content-Type": "application/json" } });
+  if (req.method === "OPTIONS") return mitCors(new Response("ok", { headers: CORS }), seite);
+  if (req.method !== "POST") return mitCors(antwort({ fehler: "Nur POST" }, 405), seite);
+  if (zuViele(req)) return mitCors(antwort({ fehler: "Zu viele Anfragen – bitte kurz warten" }, 429), seite);
+  return mitCors(await bearbeiten(req), seite);
+});
+
+async function bearbeiten(req: Request): Promise<Response> {
 
   let body: any;
   try { body = await req.json(); } catch { return antwort({ fehler: "Ungültiges JSON" }, 400); }
@@ -156,4 +192,4 @@ Deno.serve(async (req) => {
   const kurse: Record<string, Kurs | null> = {};
   for (const [s, k] of ergebnisse) kurse[s] = k;
   return antwort({ kurse, stand: new Date().toISOString() });
-});
+}

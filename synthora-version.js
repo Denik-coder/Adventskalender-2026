@@ -17,12 +17,32 @@
    ===================================================================== */
 window.SynthoraVersion = (function () {
   'use strict';
-  var VERSION = '0.10.0';
+  var VERSION = '0.11.0';
   var KANAL = 'Beta';
 
   /* Neueste Version zuerst. art: 'funktion' (neue Funktionen) | 'fix' (Fehlerbehebungen) | 'gross' (großes Update)
      farbe: zwei Farben für den Verlauf der Überschrift */
   var LOG = [
+    {
+      v: '0.11.0', datum: '2026-12-25', art: 'funktion', titel: 'Neues Logo, Kaufkurs-Spalte & Währungs-Charts', farbe: ['#7f9df0', '#b05cf0'],
+      einleitung: 'Synthora bekommt ein neues Gesicht – und dein Depot noch mehr Übersicht.',
+      punkte: [
+        { icon: '💎', titel: 'Neues Logo',
+          text: 'Das neue Glas-Sechseck mit Schriftzug ist da – groß auf der Startseite, oben links in der Kopfzeile und als Icon im Browser-Tab und auf dem iPhone-Homescreen.',
+          wo: 'Startseite · Kopfzeile · Browser-Tab' },
+        { icon: '🏷️', titel: 'Kaufkurs in eigener Spalte',
+          text: '„Einstand“ heißt jetzt „Kaufkurs“ und steht in einer eigenen Spalte neben dem aktuellen Kurs. Auf dem Handy steht der Name oben, darunter vier klare Spalten: Kurs, Kaufkurs, % heute und % gesamt.',
+          wo: 'Finanz-Hub → Aktien & Krypto', link: 'finanzen.html', linkText: 'Zum Finanz-Hub' },
+        { icon: '💱', titel: 'Charts für Währungen',
+          text: 'Tippe auf eine Währung, um den Verlauf des Wechselkurses zu sehen – von 5 Tagen bis zurück ins Jahr 1999. Die Prozentzahl bei Währungen ist jetzt klar als tägliche Veränderung zum Vortag beschriftet.',
+          wo: 'Finanz-Hub → Währungen → auf eine Währung tippen', link: 'finanzen.html', linkText: 'Währungen ansehen' },
+        { icon: '🔁', titel: 'Fehlende Kaufkurse werden ergänzt',
+          text: 'Watchlists, die vor Version 0.9.0 geteilt wurden, hatten keine Kaufkurse. Sobald die teilende Person den Finanz-Hub öffnet, werden sie automatisch nachgetragen – auch in Watchlists, die du schon übernommen hast.',
+          wo: 'Community und Finanz-Hub → 📥 Übernommen' },
+        { icon: '🔧', titel: 'Behoben',
+          text: 'Das „f“ in „Tief“ im Chart wird sauber dargestellt, Suche und Menü überlappen sich in der Kopfzeile nicht mehr, und die Versionsnummer steht wieder ohne Lücken zwischen den Ziffern. Der Knopf „Dashboard öffnen“ auf der Startseite ist weg.' }
+      ]
+    },
     {
       v: '0.10.0', datum: '2026-12-25', art: 'funktion', titel: 'Krypto-Depot & neue Übersicht', farbe: ['#ffb02e', '#ff5ad8'],
       einleitung: 'Alles, was Aktien seit 0.9.0 können, gibt es jetzt auch für Kryptowährungen – dazu eine übersichtlichere Darstellung wie bei deinem Broker.',
@@ -233,7 +253,9 @@ window.SynthoraVersion = (function () {
     var b = document.getElementById('versionAbzeichen');
     if (!b) return;
     b.textContent = '';
-    Array.from('v' + VERSION).forEach(function (z) { b.appendChild(el('span', 'vz', z)); });
+    var nr = el('span', 'vn');
+    Array.from('v' + VERSION).forEach(function (z) { nr.appendChild(el('span', 'vz', z)); });
+    b.appendChild(nr);
     b.appendChild(el('b', null, KANAL));
     b.title = 'Synthora ' + VERSION + ' ' + KANAL;
     b.setAttribute('aria-label', 'Synthora Version ' + VERSION + ' ' + KANAL);

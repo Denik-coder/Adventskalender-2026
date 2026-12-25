@@ -122,6 +122,32 @@ window.SynthoraKurse = (function () {
     return d;
   }
 
+  /* ---------- Währungen: Verlauf der EZB-Kurse (Frankfurter), werktäglich ---------- */
+  var FX_TAGE = { '5d': 9, '1mo': 31, '6mo': 183, '1y': 366, '5y': 1827, '10y': 3653, max: 10000 };
+  async function verlaufWaehrung(basisW, code, zeitraum) {
+    var z = FX_TAGE[zeitraum] ? zeitraum : '1y';
+    var key = 'w:' + basisW + code + '|' + z, c = verlaufCache[key];
+    if (c && Date.now() - c.t < 3600e3) return c.d;
+    var ab = z === 'max' ? '1999-01-04' : new Date(Date.now() - FX_TAGE[z] * 864e5).toISOString().slice(0, 10);
+    var quellen = [
+      'https://api.frankfurter.dev/v1/' + ab + '..?base=' + basisW + '&symbols=' + code,
+      'https://api.frankfurter.app/' + ab + '..?from=' + basisW + '&to=' + code
+    ];
+    var d = null;
+    for (var i = 0; i < quellen.length && !d; i++) {
+      var j = await D.direktJson(quellen[i], 15000);
+      if (!j || !j.rates) continue;
+      var p = Object.keys(j.rates).sort().map(function (t) { return [Date.parse(t + 'T12:00:00'), Number(j.rates[t][code])]; })
+        .filter(function (x) { return x[1] > 0; });
+      if (z === '5d') p = p.slice(-5);
+      // sehr lange Verläufe ausdünnen (zeichnet schneller, sieht gleich aus)
+      if (p.length > 900) { var n = Math.ceil(p.length / 900); p = p.filter(function (x, k) { return k % n === 0 || k === p.length - 1; }); }
+      if (p.length > 1) d = { waehrung: code, punkte: p, name: code };
+    }
+    if (d) verlaufCache[key] = { t: Date.now(), d: d };
+    return d;
+  }
+
   /* ---------- Haltedauer / Einstand ---------- */
   function tageSeit(iso) {
     var t = Date.parse(String(iso || '').slice(0, 10) + 'T12:00:00');
@@ -162,8 +188,8 @@ window.SynthoraKurse = (function () {
 
   function zeitKnoepfe() {
     d.zeiten.innerHTML = '';
-    var liste = ZEITRAEUME.slice();
-    if (aktie.seit) liste.push({ id: 'seit', text: 'Seit Einstand', lang: 'Seit deinem Einstand' });
+    var liste = aktie.art === 'waehrung' ? ZEITRAEUME.filter(function (z) { return z.id !== '1d'; }) : ZEITRAEUME.slice();
+    if (aktie.seit && aktie.art !== 'waehrung') liste.push({ id: 'seit', text: 'Seit Kauf', lang: 'Seit deinem Kauf' });
     liste.forEach(function (z) {
       var b = el('button', 'chart-zeit', z.text); b.type = 'button'; b.setAttribute('role', 'tab');
       b.title = z.lang; b.setAttribute('aria-selected', String(z.id === zeitraum));
@@ -181,11 +207,11 @@ window.SynthoraKurse = (function () {
     var nr = ++laufNr;
     d.flaeche.innerHTML = '<p class="modul-leer"><i class="lade"></i></p>';
     var z = zeitraum === 'seit' ? zeitraumFuerSeit() : zeitraum;
-    var v = aktie.art === 'krypto' ? await verlaufKrypto(aktie, z) : await verlauf(aktie.s, z);
+    var v = aktie.art === 'krypto' ? await verlaufKrypto(aktie, z) : aktie.art === 'waehrung' ? await verlaufWaehrung(aktie.basis || 'EUR', aktie.s, z) : await verlauf(aktie.s, z);
     if (nr !== laufNr) return;
     if (!v) { daten = null; d.flaeche.innerHTML = ''; d.flaeche.appendChild(el('p', 'modul-leer', 'Der Kursverlauf ist gerade nicht abrufbar. Bitte später noch einmal versuchen.')); kopfZeigen(null); return; }
     var punkte = v.punkte;
-    if (zeitraum === 'seit') {
+    if (zeitraum === 'seit' && aktie.seit) {
       var ab = Date.parse(aktie.seit + 'T00:00:00');
       var gefiltert = punkte.filter(function (p) { return p[0] >= ab; });
       if (gefiltert.length >= 2) punkte = gefiltert;
@@ -198,16 +224,18 @@ window.SynthoraKurse = (function () {
   function kopfZeigen(info) {
     d.kopf.innerHTML = '';
     var t = el('div', 'chart-titel');
-    t.appendChild(el('span', 'marke', aktie.art === 'krypto' ? String(aktie.sym || aktie.n).toUpperCase().slice(0, 4) : aktie.s.split('.')[0].slice(0, 4)));
+    t.appendChild(el('span', 'marke', aktie.art === 'waehrung' ? aktie.s : aktie.art === 'krypto' ? String(aktie.sym || aktie.n).toUpperCase().slice(0, 4) : aktie.s.split('.')[0].slice(0, 4)));
     var n = el('div');
     n.appendChild(el('h2', null, aktie.n || aktie.s));
-    n.appendChild(el('small', null, (aktie.art === 'krypto' ? (aktie.sym || '') + ' · Krypto' : aktie.s) + (daten && daten.waehrung ? ' · Kurse in ' + daten.waehrung : '')));
+    n.appendChild(el('small', null, aktie.art === 'waehrung'
+      ? '1 ' + (aktie.basis || 'EUR') + ' in ' + aktie.s + ' · EZB-Referenzkurse, werktäglich'
+      : (aktie.art === 'krypto' ? (aktie.sym || '') + ' · Krypto' : aktie.s) + (daten && daten.waehrung ? ' · Kurse in ' + daten.waehrung : '')));
     t.appendChild(n);
     d.kopf.appendChild(t);
     if (!info) return;
     var r = el('div', 'chart-preis');
     r.appendChild(el('b', null, D.preis(info.letzter) + ' ' + info.w));
-    var ch = el('span', 'ch ' + chKlasse(info.ch), prozent(info.ch) + ' · ' + (zeitraum === 'seit' ? 'seit Einstand' : ZEITRAEUME.filter(function (z) { return z.id === zeitraum; })[0].lang));
+    var ch = el('span', 'ch ' + chKlasse(info.ch), prozent(info.ch) + ' · ' + (zeitraum === 'seit' ? 'seit Kauf' : ZEITRAEUME.filter(function (z) { return z.id === zeitraum; })[0].lang));
     r.appendChild(ch);
     d.kopf.appendChild(r);
   }
@@ -283,8 +311,8 @@ window.SynthoraKurse = (function () {
         svg.appendChild(s('circle', { cx: xi, cy: yy, r: 4.5, class: 'chart-seit-punkt ' + klasse }));
       }
     }
-    if (vonEk) einstandLinie(vonEk, aktie.vonSeit, 'von', 'Einstand ' + (aktie.vonName || 'Original'));
-    if (ek) einstandLinie(ek, aktie.seit, 'eigen', aktie.einstandText || 'Dein Einstand');
+    if (vonEk) einstandLinie(vonEk, aktie.vonSeit, 'von', 'Kaufkurs ' + (aktie.vonName || 'Original'));
+    if (ek) einstandLinie(ek, aktie.seit, 'eigen', aktie.einstandText || 'Dein Kaufkurs');
 
     // Fadenkreuz
     var kreuz = s('line', { y1: O, y2: H - U, class: 'chart-kreuz', visibility: 'hidden' });
@@ -327,19 +355,19 @@ window.SynthoraKurse = (function () {
     kz('Hoch', D.preis(Math.max.apply(null, werte)) + ' ' + w);
     if (ek) {
       var c1 = seitEinstand(letzter, ek);
-      kz((aktie.einstandText || 'Dein Einstand') + (aktie.seit ? ' · ' + haltedauer(aktie.seit) : ''), D.preis(ek) + ' ' + w + ' (' + prozent(c1) + ')', 'ch ' + chKlasse(c1));
+      kz((aktie.einstandText || 'Dein Kaufkurs') + (aktie.seit ? ' · ' + haltedauer(aktie.seit) : ''), D.preis(ek) + ' ' + w + ' (' + prozent(c1) + ')', 'ch ' + chKlasse(c1));
     }
     if (vonEk) {
       var c2 = seitEinstand(letzter, vonEk);
-      kz('Einstand ' + (aktie.vonName || 'Original') + (aktie.vonSeit ? ' · ' + haltedauer(aktie.vonSeit) : ''), D.preis(vonEk) + ' ' + w + ' (' + prozent(c2) + ')', 'ch ' + chKlasse(c2));
+      kz('Kaufkurs ' + (aktie.vonName || 'Original') + (aktie.vonSeit ? ' · ' + haltedauer(aktie.vonSeit) : ''), D.preis(vonEk) + ' ' + w + ' (' + prozent(c2) + ')', 'ch ' + chKlasse(c2));
     }
   }
 
   async function chart(a) {
     if (!d) bauen();
     aktie = a;
-    if (a.seit && zeitraum === 'seit') zeitraum = 'seit';
-    else if (zeitraum === 'seit') zeitraum = '1y';
+    if (zeitraum === 'seit' && (!a.seit || a.art === 'waehrung')) zeitraum = '1y';
+    if (a.art === 'waehrung' && zeitraum === '1d') zeitraum = '1y';
     daten = null;
     kopfZeigen(null);
     zeitKnoepfe();

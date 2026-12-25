@@ -1456,3 +1456,93 @@ body.am-ziehen, body.am-ziehen * { cursor: grabbing !important; user-select: non
   .zeile.depot, .depot-kopf { grid-template-columns: minmax(0, 1fr) 5.1rem 4.1rem 4.6rem; }
   .d-von { grid-template-columns: minmax(0, 1fr) 4.1rem 4.6rem; }
 }
+
+/* =====================================================================
+   Neues Logo (Glas-Sechseck + Schriftzug) – ohne Kasten, Rahmen, Schatten
+   ===================================================================== */
+.logo .logo-bild, .logo .logo-bild img { display: block; }
+.logo .logo-bild img { height: 48px; width: auto; max-width: none; }
+.hero-logo { display: flex; justify-content: center; padding: 1.6rem 0 0.4rem; }
+.hero-logo picture, .hero-logo img { display: block; }
+.hero-logo img { width: 90vw; max-width: 1200px; height: auto; }
+main:has(> .hero-logo) .hero { padding-top: 1rem; min-height: min(560px, calc(100vh - 320px)); }
+
+/* Kopfleiste: Menü kann nie mehr in die Suche laufen – es scrollt notfalls seitlich */
+.kopf .nav { overflow-x: auto; scrollbar-width: none; }
+.kopf .nav::-webkit-scrollbar { display: none; }
+@media (min-width: 861px) and (max-width: 1500px) {
+  .kopf .nav { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+}
+/* Versionsnummer: Ziffern ohne Abstände */
+.version-abzeichen .vn { display: inline-flex; }
+
+/* Chart-Kennzahlen: Beschriftung nicht abschneiden (z. B. das „f“ in „Tief“) */
+.chart-kz span { font-size: 0.78rem; line-height: 1.4; padding-right: 0.1em; overflow: visible; }
+
+/* ---------- Depot-Spalten v2: Kurs und Kaufkurs in getrennten Spalten ---------- */
+.zeile.depot, .depot-kopf {
+  grid-template-columns: 46px minmax(0, 1fr) 6.4rem 6.4rem 5.2rem 5.2rem;
+  grid-template-areas: "marke name kurs kauf heute gesamt";
+  column-gap: 0.7rem;
+}
+.zeile.depot > .marke { grid-area: marke; }
+.zeile.depot > .mitte { grid-area: name; }
+.zeile.depot > .d-kurs { grid-area: kurs; }
+.zeile.depot > .d-kauf { grid-area: kauf; }
+.zeile.depot > .d-heute { grid-area: heute; }
+.zeile.depot > .d-gesamt { grid-area: gesamt; }
+.depot-kopf .dk-name { grid-area: name; grid-column: 1 / 3; }
+.depot-kopf .dk-kurs { grid-area: kurs; } .depot-kopf .dk-kauf { grid-area: kauf; }
+.depot-kopf .dk-heute { grid-area: heute; } .depot-kopf .dk-gesamt { grid-area: gesamt; }
+.d-kauf .d-ek { font-size: 0.92rem; font-weight: 500; color: #c9d2e0; }
+.d-kauf .d-ek.fehlt { color: #4f5868; }
+/* Zeile mit dem Kaufkurs der Person, von der übernommen wurde: an den Spalten ausgerichtet */
+.zeile.depot > .d-von { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-areas: none; column-gap: 0.7rem; }
+.zeile.depot > .d-von[hidden] { display: none; }
+.d-von > .d-von-name { grid-column: 1 / 4; }
+.d-von > .d-von-ek { grid-column: 4; justify-self: end; }
+.d-von > .d-von-gesamt { grid-column: 6; }
+.d-von-gesamt .ch { white-space: nowrap; }
+.waehrung-kopf { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 0.75rem; padding: 0 0 0.45rem; border-bottom: 1px solid rgba(160, 175, 200, 0.14); }
+.waehrung-kopf .dk-name { font-size: 0.7rem; font-weight: 600; color: #7f8899; letter-spacing: 0.04em; text-transform: uppercase; align-self: end; }
+.waehrung-kopf .dk-spalte:last-child { min-width: 62px; }
+
+/* schmale Karten (Handy): Name oben über die ganze Breite, darunter vier gleich breite Spalten */
+@container (max-width: 560px) {
+  .zeile.depot, .depot-kopf {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas: "name name name name" "kurs kauf heute gesamt";
+    column-gap: 0.4rem; row-gap: 0.35rem;
+  }
+  .zeile.depot > .marke { display: none; }
+  .depot-kopf { grid-template-areas: "kurs kauf heute gesamt"; }
+  .depot-kopf .dk-name { display: none; }
+  .zeile.depot .mitte small.d-seit { white-space: nowrap; }
+  .d-spalte .wert { font-size: 0.88rem; }
+  .d-kauf .d-ek { font-size: 0.84rem; }
+  .d-spalte .ch, .d-von .ch { font-size: 0.74rem; padding: 0.14rem 0.25rem; }
+  .d-abs { font-size: 0.68rem; }
+  .zeile.depot > .d-von { column-gap: 0.4rem; row-gap: 0.2rem; }
+  .d-von > .d-von-name { grid-column: 1 / -1; }
+  .d-von > .d-von-ek { grid-column: 2; }
+  .d-von > .d-von-gesamt { grid-column: 4; }
+}
+/* Platzierung der Kaufkurs-Zeile der teilenden Person (stärker als ältere Regeln) */
+.zeile.depot > .d-von > .d-von-name { grid-column: 1 / 4; justify-self: start; }
+.zeile.depot > .d-von > .d-von-ek { grid-column: 4; justify-self: end; }
+.zeile.depot > .d-von > .d-von-gesamt { grid-column: 6; justify-self: end; }
+@container (max-width: 560px) {
+  .zeile.depot > .d-von > .d-von-name { grid-column: 1 / -1; }
+  .zeile.depot > .d-von > .d-von-ek { grid-column: 2; }
+  .zeile.depot > .d-von > .d-von-gesamt { grid-column: 4; }
+}
+@media (min-width: 1px) {
+  .kopf:has(.version-abzeichen) { gap: 1rem; }
+  .kopf:has(.version-abzeichen) .suche input { width: 136px; }
+  .kopf:has(.version-abzeichen) .suche input:focus { width: 180px; }
+  .kopf:has(.version-abzeichen) .nav a, .kopf:has(.version-abzeichen) .nav button { padding: 0.45rem 0.55rem; }
+}
+@media (max-width: 1380px) {
+  .kopf:has(.version-abzeichen) .suche input { width: 112px; }
+  .kopf:has(.version-abzeichen) .nav a, .kopf:has(.version-abzeichen) .nav button { padding: 0.45rem 0.45rem; }
+}

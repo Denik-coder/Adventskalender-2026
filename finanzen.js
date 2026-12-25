@@ -308,6 +308,53 @@
     if (!seite.bearbeiten) stillSpeichern();
   }
 
+  /* Kaufkurse nachtragen (z. B. Watchlists, die vor 0.9.0 geteilt wurden):
+     1) übernommene Karten holen fehlende Kaufkurse der teilenden Person aus deren Beitrag
+     2) eigene geteilte Watchlists bekommen fehlende Kaufkurse aus der eigenen Auswahl */
+  var nachgetragen = false;
+  async function kaufkurseNachtragen() {
+    if (nachgetragen || !seite.angemeldet || !S.client) return;
+    var s0 = await S.bereit; if (!s0) return;
+    nachgetragen = true;
+    var schluessel = function (typ, x) { return typ === 'aktien' ? x.s : x.id; };
+    try {
+      // 1) übernommene Karten
+      var bl = (auswahl.uebernommen || []).filter(function (b) {
+        return ['aktien', 'krypto'].some(function (t) { return b.inhalt[t].some(function (x) { return !x.vonEk; }); });
+      });
+      if (bl.length) {
+        var r = await S.client.from('beitraege').select('id, inhalt').in('id', bl.map(function (b) { return b.id; }));
+        var neu = 0;
+        (r.data || []).forEach(function (post) {
+          var b = bl.filter(function (x) { return x.id === post.id; })[0], i = post.inhalt || {};
+          ['aktien', 'krypto'].forEach(function (t) {
+            (i[t] || []).forEach(function (q) {
+              if (!q.ek) return;
+              b.inhalt[t].forEach(function (x) {
+                if (x.vonEk || schluessel(t, x) !== schluessel(t, q)) return;
+                x.vonEk = q.ek; x.vonEkW = t === 'krypto' ? 'EUR' : q.ekW || ''; x.vonSeit = q.seit || null; x.vonName = b.von_name || ''; neu++;
+              });
+            });
+          });
+        });
+        if (neu && !seite.bearbeiten) { malen(); stillSpeichern(); }
+      }
+      // 2) eigene geteilte Watchlists
+      var eig = await S.client.from('beitraege').select('id, inhalt').eq('besitzer', s0.nutzer.id).eq('art', 'finanzen');
+      for (var k = 0; k < (eig.data || []).length; k++) {
+        var post = eig.data[k], inh = JSON.parse(JSON.stringify(post.inhalt || {})), geaendert = false;
+        ['aktien', 'krypto'].forEach(function (t) {
+          (inh[t] || []).forEach(function (q) {
+            if (q.ek) return;
+            var mein = auswahl[t].filter(function (x) { return x.ek && schluessel(t, x) === schluessel(t, q); })[0];
+            if (mein) { q.ek = mein.ek; q.ekW = t === 'krypto' ? 'EUR' : mein.ekW || ''; q.seit = mein.seit; geaendert = true; }
+          });
+        });
+        if (geaendert) await S.client.from('beitraege').update({ inhalt: inh }).eq('id', post.id);
+      }
+    } catch (e) { console.warn('Kaufkurse nachtragen', e); }
+  }
+
   function standZeigen() {
     standLetzt = Date.now();
     $('stand').textContent = 'Stand ' + new Date(standLetzt).toLocaleTimeString('de-DE') + ' Uhr' + (live.verbunden ? ' · Krypto live' : '');
@@ -373,7 +420,7 @@
       key: 'w:' + code, marke: code, name: WAEHRUNGEN[code] || code, subBreit: true,
       sub: x ? '1 ' + code + ' = ' + D.preis(1 / x) + ' ' + zeichen(basis()) : '',
       wert: x ? D.preis(x) + ' ' + code : '–', zahl: x, laedt: !kurse, fehler: kurse && !x,
-      ch: x && xv ? (x - xv) / xv * 100 : null,
+      ch: x && xv ? (x - xv) / xv * 100 : null, waehrung: code,
       index: i, laenge: auswahl.waehrungen.length, aktion: aktion('waehrungen')
     };
   }
@@ -461,22 +508,33 @@
     if (opts.depot) {
       // Spalten wie im Depot: Kurs/Einstand · % heute/+/- heute · % gesamt/+/- gesamt
       mitte.appendChild(el('small', 'd-seit', ''));
-      var k1 = el('span', 'd-spalte d-kurs'); k1.appendChild(w); k1.appendChild(el('small', 'd-ek', '')); r.appendChild(k1);
+      var k1 = el('span', 'd-spalte d-kurs'); k1.appendChild(w); r.appendChild(k1);
+      var kk = el('span', 'd-spalte d-kauf'); kk.appendChild(el('span', 'd-ek', '')); r.appendChild(kk);
       var k2 = el('span', 'd-spalte d-heute'); k2.appendChild(aenderung(opts.ch)); k2.appendChild(el('small', 'd-abs', '')); r.appendChild(k2);
       var k3 = el('span', 'd-spalte d-gesamt'); k3.appendChild(el('span', 'ch leer')); k3.appendChild(el('small', 'd-abs', '')); r.appendChild(k3);
       var von = el('span', 'd-von'); von.hidden = true;
       von.appendChild(el('span', 'd-von-name', '')); von.appendChild(el('span', 'd-von-ek', ''));
-      von.appendChild(el('span', 'ch leer')); von.appendChild(el('small', 'd-abs', ''));
+      var vg = el('span', 'd-spalte d-von-gesamt'); vg.appendChild(el('span', 'ch leer')); vg.appendChild(el('small', 'd-abs', '')); von.appendChild(vg);
       r.appendChild(von);
       depotFuellen(r, opts);
     } else {
-      r.appendChild(w); r.appendChild(aenderung(opts.ch));
+      r.appendChild(w);
+      var chEl = aenderung(opts.ch);
+      if (opts.waehrung) chEl.title = 'Tägliche Veränderung in % (zum Vortag)';
+      r.appendChild(chEl);
     }
     if (opts.subBreit) { s.className = 'zeile-sub'; r.appendChild(s); }   // eigene Zeile, nie abgeschnitten
     if (seite.bearbeiten) {
       var wz = M.zeilenWerkzeuge(opts.index, opts.laenge, opts.aktion);
       if (opts.aktie && opts.aktion) wz.insertBefore(einstandKnopf(opts.aktie, opts.typ, r), wz.firstChild);
       r.appendChild(wz);
+    } else if (opts.waehrung) {
+      // Währung antippen: Verlauf des Wechselkurses (ohne Kaufkurs)
+      r.classList.add('klickbar'); r.tabIndex = 0; r.setAttribute('role', 'button');
+      r.setAttribute('aria-label', opts.name + ': Kursverlauf anzeigen'); r.title = 'Kursverlauf anzeigen';
+      var wOeffnen = function () { K.chart({ art: 'waehrung', s: opts.waehrung, basis: basis(), n: opts.name }); };
+      r.addEventListener('click', function (e) { if (!e.target.closest('a, button, form')) wOeffnen(); });
+      r.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); wOeffnen(); } });
     } else if (opts.aktie) {
       // Antippen öffnet den Kursverlauf
       r.classList.add('klickbar'); r.tabIndex = 0; r.setAttribute('role', 'button');
@@ -485,7 +543,7 @@
       var oeffnen = function () {
         var a = opts.aktie;
         K.chart({ art: opts.typ === 'krypto' ? 'krypto' : 'aktie', s: a.s, id: a.id, sym: a.sym, n: a.n,
-                  ek: a.ek, ekW: a.ekW, seit: a.seit, einstandText: a.vonEk ? 'Dein Einstand' : 'Einstand',
+                  ek: a.ek, ekW: a.ekW, seit: a.seit, einstandText: a.vonEk ? 'Dein Kaufkurs' : 'Kaufkurs',
                   vonEk: a.vonEk, vonEkW: a.vonEkW, vonSeit: a.vonSeit, vonName: a.vonName });
       };
       r.addEventListener('click', function (e) { if (!e.target.closest('a, button, form')) oeffnen(); });
@@ -506,20 +564,21 @@
     var dp = o.depot, ek = dp.ek;
     var seit = r.querySelector('.d-seit');
     seit.textContent = ek && ek.seit ? '📅 ' + K.datum(ek.seit) + ' · ' + K.haltedauer(ek.seit) : '';
-    seit.title = ek && ek.seit ? (dp.von ? 'Dein Einstand am ' : 'Eingestiegen am ') + K.datum(ek.seit) : '';
+    seit.title = ek && ek.seit ? (dp.von ? 'Von dir gekauft am ' : 'Gekauft am ') + K.datum(ek.seit) : '';
     var dek = r.querySelector('.d-ek');
-    dek.textContent = ek ? 'Einst. ' + (ek.basis !== null ? D.preis(ek.basis) + ' ' + zeichen(basis()) : D.preis(ek.wert) + ' ' + zeichen(ek.waehr)) : 'kein Einstand';
-    dek.title = ek ? (dp.von ? 'Dein Einstand: ' : 'Einstandskurs: ') + D.preis(ek.wert) + ' ' + ek.waehr + (ek.seit ? ' am ' + K.datum(ek.seit) : '') : '';
+    dek.textContent = ek ? (ek.basis !== null ? D.preis(ek.basis) + ' ' + zeichen(basis()) : D.preis(ek.wert) + ' ' + zeichen(ek.waehr)) : '–';
+    dek.classList.toggle('fehlt', !ek);
+    dek.title = ek ? (dp.von ? 'Dein Kaufkurs: ' : 'Kaufkurs: ') + D.preis(ek.wert) + ' ' + ek.waehr + (ek.seit ? ' am ' + K.datum(ek.seit) : '') : 'Noch kein Kaufkurs gespeichert';
     absSetzen(r.querySelector('.d-heute .d-abs'), dp.heuteAbs, dp.absW);
-    chSetzen(r.querySelector('.d-gesamt .ch'), ek ? ek.ch : null, 'Veränderung seit dem Einstand');
+    chSetzen(r.querySelector('.d-gesamt .ch'), ek ? ek.ch : null, 'Veränderung seit dem Kauf');
     absSetzen(r.querySelector('.d-gesamt .d-abs'), ek ? ek.abs : null, dp.absW);
     var v = r.querySelector('.d-von');
     v.hidden = !dp.von;
     if (dp.von) {
-      v.querySelector('.d-von-name').textContent = 'Einstand ' + dp.von.name + (dp.von.seit ? ' · ' + K.datum(dp.von.seit) + ' · ' + K.haltedauer(dp.von.seit) : '');
+      v.querySelector('.d-von-name').textContent = 'Kaufkurs ' + dp.von.name + (dp.von.seit ? ' · 📅 ' + K.datum(dp.von.seit) + ' · ' + K.haltedauer(dp.von.seit) : '');
       v.querySelector('.d-von-ek').textContent = dp.von.basis !== null ? D.preis(dp.von.basis) + ' ' + zeichen(basis()) : D.preis(dp.von.wert) + ' ' + zeichen(dp.von.waehr);
-      v.querySelector('.d-von-ek').title = 'Einstand ' + dp.von.name + ': ' + D.preis(dp.von.wert) + ' ' + dp.von.waehr;
-      chSetzen(v.querySelector('.ch'), dp.von.ch, 'Veränderung seit dem Einstand von ' + dp.von.name);
+      v.querySelector('.d-von-ek').title = 'Kaufkurs ' + dp.von.name + ': ' + D.preis(dp.von.wert) + ' ' + dp.von.waehr;
+      chSetzen(v.querySelector('.ch'), dp.von.ch, 'Veränderung seit dem Kauf von ' + dp.von.name);
       absSetzen(v.querySelector('.d-abs'), dp.von.abs, dp.absW);
     }
   }
@@ -528,16 +587,25 @@
     var k = el('div', 'depot-kopf');
     k.setAttribute('aria-hidden', 'true');
     k.appendChild(el('span', 'dk-name', 'Name'));
-    [['Kurs', 'Einstand'], ['% heute', '+/− heute'], ['% gesamt', '+/− gesamt']].forEach(function (t) {
-      var s = el('span', 'dk-spalte'); s.appendChild(el('b', null, t[0])); s.appendChild(el('small', null, t[1])); k.appendChild(s);
+    [['Kurs', 'aktuell', 'dk-kurs'], ['Kaufkurs', 'beim Kauf', 'dk-kauf'], ['% heute', '+/− heute', 'dk-heute'], ['% gesamt', '+/− gesamt', 'dk-gesamt']].forEach(function (t) {
+      var s = el('span', 'dk-spalte ' + t[2]); s.appendChild(el('b', null, t[0])); s.appendChild(el('small', null, t[1])); k.appendChild(s);
     });
+    return k;
+  }
+  /* Spaltenköpfe für Währungen: deutlich machen, dass es die Veränderung zum Vortag ist */
+  function waehrungKopf() {
+    var k = el('div', 'waehrung-kopf');
+    k.setAttribute('aria-hidden', 'true');
+    k.appendChild(el('span', 'dk-name', 'Währung'));
+    var a = el('span', 'dk-spalte'); a.appendChild(el('b', null, 'Kurs')); a.appendChild(el('small', null, '1 ' + zeichen(basis()) + ' in …')); k.appendChild(a);
+    var b = el('span', 'dk-spalte'); b.appendChild(el('b', null, '% heute')); b.appendChild(el('small', null, 'zum Vortag')); k.appendChild(b);
     return k;
   }
   /* Einstand von Hand ändern (nur im Bearbeiten-Modus, eigene Aktien/Kryptos) */
   function einstandKnopf(a, typ, zeileEl) {
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'rein ek-knopf'; b.textContent = '✎ Einstand';
-    b.title = 'Einstandskurs und Datum ändern'; b.setAttribute('aria-label', 'Einstand von ' + a.n + ' ändern');
+    b.type = 'button'; b.className = 'rein ek-knopf'; b.textContent = '✎ Kaufkurs';
+    b.title = 'Kaufkurs und Kaufdatum ändern'; b.setAttribute('aria-label', 'Kaufkurs von ' + a.n + ' ändern');
     b.addEventListener('click', function () {
       var alt = zeileEl.querySelector('.ek-form'); if (alt) { alt.remove(); return; }
       var f = document.createElement('form'); f.className = 'ek-form';
@@ -545,7 +613,7 @@
       var d = krypto ? kryptoDaten[a.id] : aktienDaten[a.s];
       var jetzt = d && !d.fehler ? (krypto ? d.eur : d.original) : null;
       var waehr = krypto ? 'EUR' : a.ekW || (d && d.waehrung) || '';
-      var l1 = document.createElement('label'); l1.textContent = 'Einstandskurs' + (waehr ? ' (' + waehr + ')' : '');
+      var l1 = document.createElement('label'); l1.textContent = 'Kaufkurs' + (waehr ? ' (' + waehr + ')' : '');
       var p = document.createElement('input'); p.type = 'text'; p.inputMode = 'decimal'; p.required = true;
       p.value = a.ek ? String(a.ek).replace('.', ',') : jetzt !== null ? String(jetzt).replace('.', ',') : '';
       l1.appendChild(p);
@@ -621,6 +689,7 @@
   function malen() {
     kopfzeilen();
     var w = $('listeWaehrungen'); w.innerHTML = '';
+    if (auswahl.waehrungen.length) w.appendChild(waehrungKopf());
     auswahl.waehrungen.forEach(function (code, i) { w.appendChild(zeile(datenWaehrung(code, i))); });
     if (!auswahl.waehrungen.length) leer(w, 'Keine Währungen ausgewählt.');
     $('hinweisWaehrungen').textContent = kurse && kurse.datum ? 'EZB-Kurs vom ' + new Date(kurse.datum + 'T12:00').toLocaleDateString('de-DE') + ' · wird stündlich geprüft' : '';
@@ -671,7 +740,7 @@
       function teil(titel, eintraege, datenFn, typ) {
         if (!eintraege.length) return;
         art.appendChild(Object.assign(document.createElement('p'), { className: 'ue-teil', textContent: titel }));
-        if (typ !== 'waehrungen') art.appendChild(depotKopf());
+        art.appendChild(typ !== 'waehrungen' ? depotKopf() : waehrungKopf());
         eintraege.forEach(function (x, i) {
           var z = zeile(Object.assign(datenFn(x, i), { aktion: null }));
           z.dataset.block = bi; z.dataset.typ = typ; z.dataset.idx = i;
@@ -857,7 +926,7 @@
     auswahl = neu;
     if (anders) malen();
     herkunftLaden().then(malen);
-    allesLaden(false);
+    allesLaden(false).then(function () { setTimeout(kaufkurseNachtragen, 2500); });
   });
 
   takteStarten();

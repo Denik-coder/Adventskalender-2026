@@ -506,8 +506,8 @@
     if (liste.length) {
       var kopf = el('div', 'depot-kopf'); kopf.setAttribute('aria-hidden', 'true');
       kopf.appendChild(el('span', 'dk-name', 'Name'));
-      [['Kurs', 'Einstand ' + wer], ['% heute', '+/− heute'], ['% gesamt', '+/− gesamt']].forEach(function (t) {
-        var sp = el('span', 'dk-spalte'); sp.appendChild(el('b', null, t[0])); sp.appendChild(el('small', null, t[1])); kopf.appendChild(sp);
+      [['Kurs', 'aktuell', 'dk-kurs'], ['Kaufkurs', 'von ' + wer, 'dk-kauf'], ['% heute', '+/− heute', 'dk-heute'], ['% gesamt', '+/− gesamt', 'dk-gesamt']].forEach(function (t) {
+        var sp = el('span', 'dk-spalte ' + t[2]); sp.appendChild(el('b', null, t[0])); sp.appendChild(el('small', null, t[1])); kopf.appendChild(sp);
       });
       box.appendChild(kopf);
     }
@@ -527,11 +527,14 @@
       if (a.seit) { var sd = el('small', 'd-seit', '📅 ' + K.datum(a.seit) + ' · ' + K.haltedauer(a.seit)); sd.title = wer + ' hält ' + a.n + ' seit ' + K.datum(a.seit); m.appendChild(sd); }
       z.appendChild(m);
       var k1 = el('span', 'd-spalte d-kurs'); var w = el('span', 'wert'); w.innerHTML = '<i class="lade"></i>'; k1.appendChild(w);
-      k1.appendChild(el('small', 'd-ek', a.ek ? 'Einst. ' + D.preis(a.ek) + ' ' + (krypto ? '€' : a.ekW || '') : 'kein Einstand'));
       z.appendChild(k1);
+      var kk = el('span', 'd-spalte d-kauf');
+      var ekEl = el('span', 'd-ek' + (a.ek ? '' : ' fehlt'), a.ek ? D.preis(a.ek) + ' ' + (krypto ? '€' : a.ekW === 'USD' ? '$' : a.ekW || '') : '–');
+      ekEl.title = a.ek ? 'Kaufkurs von ' + wer : 'Kein Kaufkurs gespeichert';
+      kk.appendChild(ekEl); z.appendChild(kk);
       var k2 = el('span', 'd-spalte d-heute'); var ch = el('span', 'ch leer'); var ah = el('small', 'd-abs'); k2.appendChild(ch); k2.appendChild(ah); z.appendChild(k2);
       var k3 = el('span', 'd-spalte d-gesamt'); var cg = el('span', 'ch leer'); var ag = el('small', 'd-abs'); k3.appendChild(cg); k3.appendChild(ag); z.appendChild(k3);
-      function oeffnen() { K.chart({ art: krypto ? 'krypto' : 'aktie', s: a.s, id: a.id, sym: a.sym, n: a.n, ek: a.ek, ekW: krypto ? 'EUR' : a.ekW, seit: a.seit, einstandText: 'Einstand ' + wer }); }
+      function oeffnen() { K.chart({ art: krypto ? 'krypto' : 'aktie', s: a.s, id: a.id, sym: a.sym, n: a.n, ek: a.ek, ekW: krypto ? 'EUR' : a.ekW, seit: a.seit, einstandText: 'Kaufkurs ' + wer }); }
       z.addEventListener('click', oeffnen);
       z.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === z) { e.preventDefault(); oeffnen(); } });
       zeilen[key] = { a: a, w: w, ch: ch, ah: ah, cg: cg, ag: ag };
@@ -539,6 +542,11 @@
     });
     if (!liste.length) box.appendChild(el('span', 'leer', '–'));
     g.appendChild(box);
+    if (liste.some(function (a) { return !a.ek; })) {
+      g.appendChild(el('p', 'bk-info', b.besitzer === ich.id
+        ? 'Tipp: Kaufkurse werden in geteilten Watchlists automatisch ergänzt, sobald du den Finanz-Hub öffnest.'
+        : 'Fehlende Kaufkurse ergänzt Synthora automatisch, sobald ' + wer + ' den Finanz-Hub öffnet – übernommene Watchlists bekommen sie dann auch.'));
+    }
     (krypto ? K.preiseKrypto(Object.keys(zeilen)) : K.preise(Object.keys(zeilen))).then(function (p) {
       Object.keys(zeilen).forEach(function (key) {
         var r = zeilen[key], k = p[key];
@@ -551,7 +559,7 @@
         }
         if (r.a.ek && (krypto || !r.a.ekW || !k.waehrung || r.a.ekW === k.waehrung)) {
           var x = K.seitEinstand(k.original, r.a.ek);
-          r.cg.className = 'ch ' + K.chKlasse(x); r.cg.textContent = K.prozent(x); r.cg.title = 'Veränderung seit dem Einstand';
+          r.cg.className = 'ch ' + K.chKlasse(x); r.cg.textContent = K.prozent(x); r.cg.title = 'Veränderung seit dem Kauf';
           var gv = k.original - r.a.ek; r.ag.textContent = betrag(gv, wa); r.ag.className = absKl(gv);
         }
       });

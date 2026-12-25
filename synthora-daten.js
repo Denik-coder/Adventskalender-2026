@@ -269,21 +269,24 @@ window.SynthoraDaten = (function () {
   /* Orchideen der Startseite: echte Sorten, Plätze, Standard (Namen auch für Settings & Community) */
   var ORCHIDEEN = {
     sorten: { magenta: 'Magenta', gefleckt: 'Violett gesprenkelt', weissrosa: 'Weiß-Rosa', schwarz: 'Schwarze Orchidee', weissgelb: 'Weiß mit gelber Lippe', violettweiss: 'Dunkelviolett, weißer Rand' },
+    blaetter: { gruen: 'Natürliches Grün', schwarz: 'Schwarz', magenta: 'Magenta', violett: 'Violett gesprenkelt', weiss: 'Weiß', dunkelviolett: 'Dunkelviolett, weißer Rand' },
     plaetze: { or: 'oben rechts', ur: 'unten rechts', ul: 'unten links' },
     standard: { or: 'magenta', ur: 'gefleckt', ul: 'weissrosa' }
   };
   function orchideen(o) {             // gespeicherte Orchideen-Farben bereinigen
     o = o && typeof o === 'object' ? o : {};
-    var r = {};
+    var r = { blaetter: {} }, bl = o.blaetter && typeof o.blaetter === 'object' ? o.blaetter : {};
     Object.keys(ORCHIDEEN.plaetze).forEach(function (k) {
-      var v = o[k];
+      var v = o[k], w = bl[k];
       r[k] = typeof v === 'string' && ORCHIDEEN.sorten.hasOwnProperty(v) ? v : istFarbe(v) ? v.toLowerCase() : ORCHIDEEN.standard[k];
+      r.blaetter[k] = typeof w === 'string' && ORCHIDEEN.blaetter.hasOwnProperty(w) ? w : istFarbe(w) ? w.toLowerCase() : 'gruen';
     });
     return r;
   }
   function orchideenName(v) { return ORCHIDEEN.sorten.hasOwnProperty(v) ? ORCHIDEEN.sorten[v] : 'eigene Farbe ' + String(v).toUpperCase(); }
+  function blattName(v) { return ORCHIDEEN.blaetter.hasOwnProperty(v) ? ORCHIDEEN.blaetter[v] : 'eigene Farbe ' + String(v).toUpperCase(); }
 
-  return { direktJson: direktJson, ORCHIDEEN: ORCHIDEEN, orchideen: orchideen, orchideenName: orchideenName, holJson: holJson, cache: cache, uhrzeit: uhrzeit, zahl: zahl, preis: preis, entprellen: entprellen,
+  return { direktJson: direktJson, ORCHIDEEN: ORCHIDEEN, orchideen: orchideen, orchideenName: orchideenName, blattName: blattName, holJson: holJson, cache: cache, uhrzeit: uhrzeit, zahl: zahl, preis: preis, entprellen: entprellen,
            namensschild: namensschild, namensstil: namensstil, STANDARD_STIL: STANDARD_STIL, SCHRIFTEN: SCHRIFTEN, EFFEKTE: EFFEKTE,
            schriftLaden: schriftLaden, avatar: avatar, avatarUrl: avatarUrl, onlinePunkt: onlinePunkt, mische: mische, istFarbe: istFarbe };
 })();

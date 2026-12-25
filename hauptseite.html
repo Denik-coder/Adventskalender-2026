@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="synthora.css?v=20261225d">
+  <link rel="stylesheet" href="synthora.css?v=20261225e">
 
   <script type="importmap">
   {
@@ -47,30 +47,8 @@
   </svg>
 
   <!-- Hintergrund: Schaltkreis-Linien -->
-  <svg class="schaltkreis" viewBox="0 0 600 520" aria-hidden="true" fill="none" stroke-linecap="round">
-    <g stroke="rgba(94,231,242,0.16)" stroke-width="1.2">
-      <path d="M0 80 H120 L160 120 H260"/>
-      <path d="M0 130 H90 L130 170 V250 L170 290 H230"/>
-      <path d="M0 200 H60 L100 240 V360 L140 400 H200"/>
-      <path d="M40 0 V40 L80 80"/>
-      <path d="M180 0 V60 L220 100 H330 L360 130"/>
-      <path d="M0 300 H40 L70 330 V470"/>
-      <path d="M0 420 H30"/>
-      <path d="M260 0 V30 L300 70 H420"/>
-    </g>
-    <g stroke="rgba(169,139,255,0.16)" stroke-width="1.2">
-      <path d="M0 160 H70 L110 200 V310 L150 350 H260 L300 390"/>
-      <path d="M120 0 V20 L150 50 H230"/>
-    </g>
-    <g fill="#0a0d13" stroke="rgba(94,231,242,0.35)" stroke-width="1.4">
-      <circle cx="260" cy="120" r="4"/><circle cx="230" cy="290" r="4"/><circle cx="200" cy="400" r="4"/>
-      <circle cx="360" cy="130" r="4"/><circle cx="70" cy="470" r="4"/><circle cx="30" cy="420" r="3"/>
-      <circle cx="420" cy="70" r="4"/><circle cx="80" cy="80" r="3"/>
-    </g>
-    <g fill="#0a0d13" stroke="rgba(169,139,255,0.4)" stroke-width="1.4">
-      <circle cx="300" cy="390" r="4"/><circle cx="230" cy="50" r="4"/>
-    </g>
-  </svg>
+  <!-- leuchtende Leiterbahnen oben links (synthora-leiter.js) -->
+  <canvas id="leiterbahnen" class="schaltkreis" aria-hidden="true"></canvas>
 
   <!-- Orchideen, Wassertropfen und Bienen (gemalt von synthora-natur.js: eine kleine Leinwand je Pflanze und je Biene) -->
   <div id="natur" aria-hidden="true"></div>
@@ -110,7 +88,7 @@
       </div>
     </div>
 
-    <button type="button" class="version-abzeichen" id="versionAbzeichen">v0.13.0 <b>Beta</b></button>
+    <button type="button" class="version-abzeichen" id="versionAbzeichen">v0.14.0 <b>Beta</b></button>
   </header>
 
   <main class="start">
@@ -308,17 +286,18 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="synthora-sitzung.js?v=20261225d"></script>
-  <script src="synthora-daten.js?v=20261225d"></script>
-  <script src="synthora-natur.js?v=20261225d"></script>
-  <script src="synthora.js?v=20261225d"></script>
-  <script src="synthora-konto.js?v=20261225d"></script>
-  <script src="synthora-menue.js?v=20261225d"></script>
-  <script src="synthora-farbrad.js?v=20261225d"></script>
-  <script src="synthora-profil.js?v=20261225d"></script>
-  <script src="synthora-teilen.js?v=20261225d"></script>
-  <script src="synthora-settings.js?v=20261225d"></script>
-  <script src="synthora-version.js?v=20261225d"></script>
-  <script type="module" src="synthora-wuerfel.js?v=20261225d"></script>
+  <script src="synthora-sitzung.js?v=20261225e"></script>
+  <script src="synthora-daten.js?v=20261225e"></script>
+  <script src="synthora-natur.js?v=20261225e"></script>
+  <script src="synthora-leiter.js?v=20261225e"></script>
+  <script src="synthora.js?v=20261225e"></script>
+  <script src="synthora-konto.js?v=20261225e"></script>
+  <script src="synthora-menue.js?v=20261225e"></script>
+  <script src="synthora-farbrad.js?v=20261225e"></script>
+  <script src="synthora-profil.js?v=20261225e"></script>
+  <script src="synthora-teilen.js?v=20261225e"></script>
+  <script src="synthora-settings.js?v=20261225e"></script>
+  <script src="synthora-version.js?v=20261225e"></script>
+  <script type="module" src="synthora-wuerfel.js?v=20261225e"></script>
 </body>
 </html>

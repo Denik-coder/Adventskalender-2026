@@ -1,11 +1,11 @@
 /* =====================================================================
    Synthora – Settings (auf jeder Seite über das Konto-Menü erreichbar)
-   Reiter: 🧩 Dashboard · 🌸 Orchideen · 💧 Regentropfen · 🐝 Bienen · 🍃 Wind · ✨ Namensstil · 🖼️ Profilbild · 📝 Über mich
+   Reiter: 🧩 Dashboard · 🌸 Orchideen · 💡 Leiterbahnen · 📐 Größe · 💧 Regentropfen · 🐝 Bienen · 🍃 Wind · ✨ Namensstil · 🖼️ Profilbild · 📝 Über mich
    * Alles ist ein Entwurf: erst „Speichern“ übernimmt es ins Konto,
      Schließen ohne Speichern verwirft (mit Nachfrage).
    * Auf der Startseite gibt es eine Live-Vorschau für Kacheln und Tropfen.
    * 🌍 Teilen: Dashboard / Orchideen / Regentropfen / Bienen / Wind / Namensstil einzeln auswählbar.
-   Speicherorte: profile.einstellungen (kacheln, orchideen, tropfen, bienen, wind, farben),
+   Speicherorte: profile.einstellungen (kacheln, orchideen, leiter, groesse, tropfen, bienen, wind, farben),
                  profile.namensstil, profile.avatar_url/avatar_privat, profile.bio
    ===================================================================== */
 window.SynthoraSettings = (function () {
@@ -15,6 +15,8 @@ window.SynthoraSettings = (function () {
   var REITER = [
     { id: 'dashboard', icon: '🧩', text: 'Dashboard' },
     { id: 'orchideen', icon: '🌸', text: 'Orchideen' },
+    { id: 'leiter', icon: '💡', text: 'Leiterbahnen' },
+    { id: 'groesse', icon: '📐', text: 'Größe' },
     { id: 'tropfen', icon: '💧', text: 'Regentropfen' },
     { id: 'bienen', icon: '🐝', text: 'Bienen' },
     { id: 'wind', icon: '🍃', text: 'Wind' },
@@ -48,6 +50,8 @@ window.SynthoraSettings = (function () {
     schrift: ['#ffffff', '#5ee7f2', '#a98bff', '#ff5ad8', '#ff3b6b', '#ff9f1c', '#ffe14d', '#3dff7a', '#00ffc3', '#2ee6ff', '#4d6bff', '#c04dff', '#ffd36b', '#b8c2d6'],
     fuellung: ['#0a0d14', '#000000', '#111827', '#1e1b4b', '#2e1065', '#3b0764', '#0c4a6e', '#064e3b', '#422006', '#4c0519', '#1f2937', '#ffffff'],
     rand: ['#5ee7f2', '#a98bff', '#ff5ad8', '#ff3b6b', '#ff9f1c', '#ffe14d', '#3dff7a', '#2ee6ff', '#4d6bff', '#c04dff', '#ffffff', '#ffd36b'],
+    blatt: ['#3f7f2a', '#5a9e3a', '#2a5c1f', '#7fae4a', '#1e3d1a', '#2d2c30', '#c5167f', '#a056c6', '#3e1647', '#f7eff0', '#c9a25e', '#4d6bff', '#2ee6ff', '#ff9f43'],
+    leiter: ['#5ee7f2', '#6aa8ff', '#b98bff', '#ff5ad8', '#ff3b6b', '#ff9f1c', '#ffe14d', '#3dff7a', '#00ffc3', '#ffffff'],
     orchidee: ['#d1229f', '#e0569e', '#f06aa8', '#c157c9', '#8e44c8', '#5a1466', '#2a1240', '#ffffff', '#fff1c9', '#ffd23a', '#ff9f43', '#ff5a5a', '#e8384f', '#9be15d', '#5ee7f2', '#4d6bff']
   };
   var MAX_EIGENE = 10;
@@ -92,7 +96,7 @@ window.SynthoraSettings = (function () {
   function farbenSauber(f) {
     f = f && typeof f === 'object' ? f : {};
     var o = {};
-    ['schrift', 'fuellung', 'rand', 'orchidee'].forEach(function (k) { o[k] = (Array.isArray(f[k]) ? f[k] : []).filter(D.istFarbe).slice(0, MAX_EIGENE); });
+    ['schrift', 'fuellung', 'rand', 'orchidee', 'blatt', 'leiter'].forEach(function (k) { o[k] = (Array.isArray(f[k]) ? f[k] : []).filter(D.istFarbe).slice(0, MAX_EIGENE); });
     return o;
   }
 
@@ -101,10 +105,12 @@ window.SynthoraSettings = (function () {
   var entwurf = null, original = null, reiter = 'dashboard';
   var hochgeladen = [];             // in dieser Sitzung hochgeladene, noch nicht gespeicherte Profilbilder
 
-  function vorschauDashboard(k, t, b, w, o) {
+  function vorschauDashboard(k, t, b, w, o, l, g) {
     var SD = window.SynthoraDashboard;
     if (!SD) return;
     if (o && SD.orchideen) SD.orchideen(o);
+    if (l && SD.leiter) SD.leiter(l);
+    if (g && SD.groesse) SD.groesse(g);
     if (k && SD.anwenden) SD.anwenden(k);
     if (t && SD.tropfen) SD.tropfen(t);
     if (b && SD.bienen) SD.bienen(b);
@@ -166,7 +172,7 @@ window.SynthoraSettings = (function () {
     };
     d.nachZu = function () {
       // Vorschau zurücksetzen, nicht gespeicherte Uploads wegräumen
-      vorschauDashboard(original.kacheln, original.tropfen, original.bienen, original.wind, original.orchideen);
+      vorschauDashboard(original.kacheln, original.tropfen, original.bienen, original.wind, original.orchideen, original.leiter, original.groesse);
       hochgeladen.forEach(function (u) { if (u !== original.avatar_url) bildLoeschen(u); });
       hochgeladen = [];
     };
@@ -182,6 +188,8 @@ window.SynthoraSettings = (function () {
       kacheln: kachelnSauber(e.kacheln),
       tropfen: tropfenSauber(e.tropfen),
       orchideen: D.orchideen(e.orchideen),
+      leiter: leiterSauber(e.leiter),
+      groesse: groesseSauber(e.groesse),
       bienen: bienenSauber(e.bienen),
       wind: windSauber(e.wind),
       farben: farbenSauber(e.farben),
@@ -209,7 +217,7 @@ window.SynthoraSettings = (function () {
     });
     d.inhalt.innerHTML = '';
     d.inhalt.scrollTop = 0;
-    ({ dashboard: zeichneDashboard, orchideen: zeichneOrchideen, tropfen: zeichneTropfen, bienen: zeichneBienen, wind: zeichneWind, namensstil: zeichneNamensstil, profilbild: zeichneProfilbild, ueber: zeichneUeber })[id]();
+    ({ dashboard: zeichneDashboard, orchideen: zeichneOrchideen, leiter: zeichneLeiter, groesse: zeichneGroesse, tropfen: zeichneTropfen, bienen: zeichneBienen, wind: zeichneWind, namensstil: zeichneNamensstil, profilbild: zeichneProfilbild, ueber: zeichneUeber })[id]();
     d.reset.hidden = id === 'profilbild' || id === 'ueber';
   }
   function abschnitt(titel, text) {
@@ -260,82 +268,263 @@ window.SynthoraSettings = (function () {
   /* ---------- 🌸 Orchideen ---------- */
   /* Die Malfunktionen stecken in synthora-natur.js; auf Unterseiten wird die Datei nur für die Vorschau nachgeladen */
   var MEIN_V = ((document.currentScript && document.currentScript.src) || '').split('?')[1] || '';
-  var naturLaden = null;
+  var naturLaden = null, leiterLaden = null;
+  function skriptLaden(datei) {
+    return new Promise(function (ok, fehler) {
+      var sc = document.createElement('script'); sc.src = datei + (MEIN_V ? '?' + MEIN_V : '');
+      sc.onload = ok; sc.onerror = fehler; document.head.appendChild(sc);
+    });
+  }
   function naturBereit() {
     if (window.SynthoraOrchideen) return Promise.resolve(window.SynthoraOrchideen);
-    if (!naturLaden) naturLaden = new Promise(function (ok, fehler) {
-      var sc = document.createElement('script'); sc.src = 'synthora-natur.js' + (MEIN_V ? '?' + MEIN_V : '');
-      sc.onload = function () { ok(window.SynthoraOrchideen); }; sc.onerror = fehler; document.head.appendChild(sc);
-    });
+    if (!naturLaden) naturLaden = skriptLaden('synthora-natur.js').then(function () { return window.SynthoraOrchideen; });
     return naturLaden;
   }
-  var orchideeGewaehlt = 'or';
+  function leiterBereit() {
+    if (window.SynthoraLeiter) return Promise.resolve(window.SynthoraLeiter);
+    if (!leiterLaden) leiterLaden = skriptLaden('synthora-leiter.js').then(function () { return window.SynthoraLeiter; });
+    return leiterLaden;
+  }
+
+  /* Mini-Startseite als Standbild (Leiste oben, Leiterbahnen, Überschrift, Würfel, Kacheln, Orchideen) –
+     wie die Startseite in einem 1440 × 900 großen Fenster, ohne Wind, Bienen und Tropfen */
+  function miniSeite(o) {
+    var rahmen = el('div', 'vs-rahmen');
+    var leiter = document.createElement('canvas'); leiter.className = 'vs-leiter';
+    var natur = document.createElement('canvas'); natur.className = 'vs-natur';
+    var seite = el('div', 'vs-seite'); seite.setAttribute('aria-hidden', 'true');
+    var kopf = el('div', 'vs-kopf');
+    var logo = document.createElement('img'); logo.src = 'bilder/synthora-logo.webp'; logo.alt = ''; kopf.appendChild(logo);
+    ['Dashboard', 'Studium', 'Finanzen', 'Games', 'Wunschliste', 'Community'].forEach(function (t, i) { kopf.appendChild(el('span', i ? '' : 'an', t)); });
+    var rechts = el('span', 'vs-rechts'); rechts.appendChild(el('span', 'vs-suche', 'Suche')); rechts.appendChild(el('span', 'vs-chip', '● ' + ((sitzung && sitzung.profil && sitzung.profil.name) || 'Niklas'))); kopf.appendChild(rechts);
+    var inhalt = el('div', 'vs-inhalt');
+    var hero = el('div', 'vs-hero'), text = el('div', 'vs-text');
+    text.appendChild(el('span', 'vs-gruss', '● Guten Tag'));
+    var h1 = el('h1'); h1.appendChild(document.createTextNode('Your Digital ')); h1.appendChild(el('span', null, 'Universe Begins')); h1.appendChild(document.createTextNode(' Here'));
+    text.appendChild(h1); text.appendChild(el('p', null, 'Semesterplaner, Finanzen, Games & mehr – alles an einem Ort.'));
+    var wuerfel = document.createElement('img'); wuerfel.src = 'bilder/wuerfel-vorschau.webp'; wuerfel.alt = ''; wuerfel.className = 'vs-wuerfel';
+    var buehne = el('div', 'vs-buehne'); buehne.appendChild(wuerfel);
+    hero.appendChild(text); hero.appendChild(buehne);
+    var titel = el('div', 'vs-titel', 'Dashboard');
+    var kacheln = el('div', 'vs-kacheln');
+    ['Semesterplaner', 'Finanz-Hub', 'Zeitvertreib', 'Wunschliste', 'Wetter & Info', 'Zukunft & Ideen'].forEach(function (t) { var k = el('div', 'vs-kachel'); k.appendChild(el('i')); k.appendChild(el('b', null, t)); kacheln.appendChild(k); });
+    inhalt.appendChild(hero); inhalt.appendChild(titel); inhalt.appendChild(kacheln);
+    seite.appendChild(kopf); seite.appendChild(inhalt);
+    var marke = el('div', 'vs-marke'); marke.hidden = true;
+    rahmen.appendChild(leiter); rahmen.appendChild(natur); rahmen.appendChild(seite); rahmen.appendChild(marke);
+    var zustand = { bereiche: [] };
+    function malen() {
+      var w = rahmen.clientWidth; if (!w) return;
+      var k = w / 1440, g = o.groesse ? o.groesse().inhalt : (entwurf.groesse ? entwurf.groesse.inhalt : 0.88);
+      seite.style.transform = 'scale(' + k + ')';
+      seite.style.setProperty('--vg', g);
+      var lz = o.leiter ? o.leiter() : entwurf.leiter;
+      leiter.hidden = lz && lz.an === false;
+      var lpx = Math.min(1440 * 0.38, 580) * k;
+      leiter.style.width = leiter.style.height = lpx + 'px'; leiter.style.top = 60 * k + 'px';
+      leiterBereit().then(function (L) { if (L && leiter.isConnected && !leiter.hidden) L.statisch(leiter, lz, lpx); }).catch(function () {});
+      naturBereit().then(function (N) {
+        if (!N || !natur.isConnected) return;
+        var m = o.markiert ? o.markiert() : null;
+        zustand.bereiche = N.vorschauSzene(natur, entwurf.orchideen, m, entwurf.groesse ? entwurf.groesse.orchideen : 1);
+        var b = m && zustand.bereiche.filter(function (x) { return x.id === m.id && x.teil === m.teil; })[0];
+        marke.hidden = !b;
+        if (b) {
+          marke.textContent = (m.teil === 'blaetter' ? '🍃 Blätter ' : '🌸 Blüten ') + D.ORCHIDEEN.plaetze[m.id];
+          marke.style.left = Math.max(4, Math.min(w - 150, b.x - 60)) + 'px';
+          marke.style.top = Math.max(4, b.y - b.r - 26) + 'px';
+        }
+      }).catch(function () {});
+    }
+    if (o.klick) {
+      rahmen.classList.add('klickbar');
+      rahmen.addEventListener('click', function (e) {
+        var r = rahmen.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = null, bd = 1e9;
+        zustand.bereiche.forEach(function (b) { var dd = Math.hypot(b.x - x, b.y - y) / b.r; if (dd < bd) { bd = dd; best = b; } });
+        if (best && bd < 1.6) o.klick(best);
+      });
+    }
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { malen(); }); ro.observe(rahmen); }
+    setTimeout(malen, 0);
+    return { el: rahmen, malen: malen };
+  }
+
+  var orchideeGewaehlt = 'or', orchideeTeil = 'blueten';
   function zeichneOrchideen() {
-    var o = entwurf.orchideen, O = D.ORCHIDEEN;
-    var s = abschnitt('🌸 Orchideen', 'Tippe oben auf eine der drei Orchideen und wähle darunter ihre Farbe – sie wechselt sofort.');
+    var O = D.ORCHIDEEN;
+    var s = abschnitt('🌸 Orchideen', 'Tippe in der Vorschau auf Blüten oder Blätter einer Orchidee und wähle darunter die Farbe – sie wechselt sofort.');
     hinweisVorschau(s);
-    var buehne = el('div', 'orchideen-buehne');
-    var szene = document.createElement('canvas'); szene.className = 'orchideen-szene';
-    szene.setAttribute('role', 'img'); szene.setAttribute('aria-label', 'Vorschau der drei Orchideen wie auf der Startseite');
-    buehne.appendChild(szene);
+    var mini = miniSeite({ markiert: function () { return { id: orchideeGewaehlt, teil: orchideeTeil }; },
+      klick: function (b) { orchideeGewaehlt = b.id; orchideeTeil = b.teil; aktualisieren(true); } });
+    s.appendChild(mini.el);
+
+    // Auswahl: welche Orchidee, Blüten oder Blätter – dazu die Nahansicht
+    var wahl = el('div', 'orchideen-wahl');
+    var nah = document.createElement('canvas'); nah.className = 'orchideen-nah'; nah.setAttribute('role', 'img');
+    var steuer = el('div', 'orchideen-steuer');
     var plaetze = el('div', 'orchideen-plaetze'); plaetze.setAttribute('role', 'radiogroup'); plaetze.setAttribute('aria-label', 'Welche Orchidee?');
     Object.keys(O.plaetze).forEach(function (k) {
       var b = el('button', 'orchideen-platz'); b.type = 'button'; b.dataset.platz = k; b.setAttribute('role', 'radio');
-      b.appendChild(el('b', null, 'Orchidee ' + O.plaetze[k])); b.appendChild(el('span', null, ''));
+      b.appendChild(el('b', null, 'Orchidee ' + O.plaetze[k])); b.appendChild(el('span', null, '')); b.appendChild(el('span', 'blatt-info', ''));
       b.addEventListener('click', function () { orchideeGewaehlt = k; aktualisieren(true); });
       plaetze.appendChild(b);
     });
-    s.appendChild(buehne); s.appendChild(plaetze);
-    var bereiche = [];
-    szene.addEventListener('click', function (e) {
-      var r = szene.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = null, bd = 1e9;
-      bereiche.forEach(function (b) { var dd = Math.hypot(b.x - x, b.y - y) / b.r; if (dd < bd) { bd = dd; best = b; } });
-      if (best) { orchideeGewaehlt = best.id; aktualisieren(true); }
+    var teile = el('div', 'orchideen-teile'); teile.setAttribute('role', 'radiogroup'); teile.setAttribute('aria-label', 'Blüten oder Blätter');
+    [['blueten', '🌸 Blüten'], ['blaetter', '🍃 Blätter']].forEach(function (t) {
+      var b = el('button', 'orchideen-teil', t[1]); b.type = 'button'; b.dataset.teil = t[0]; b.setAttribute('role', 'radio');
+      b.addEventListener('click', function () { orchideeTeil = t[0]; aktualisieren(true); });
+      teile.appendChild(b);
     });
+    steuer.appendChild(plaetze); steuer.appendChild(teile);
+    wahl.appendChild(nah); wahl.appendChild(steuer);
+    s.appendChild(wahl);
 
-    var s2 = abschnitt('✨ Echte Orchideen', 'Farben nach echten Videos und Fotos – mit allen Details der jeweiligen Sorte.');
+    var s2 = abschnitt('', '');
+    var s2t = el('h3'), s2p = el('p', 'settings-text');
+    s2.appendChild(s2t); s2.appendChild(s2p);
     var karten = el('div', 'orchideen-sorten');
-    Object.keys(O.sorten).forEach(function (id) {
-      var k = el('button', 'orchideen-sorte'); k.type = 'button'; k.dataset.sorte = id;
-      var cv = document.createElement('canvas'); cv.className = 'orchideen-sorte-bild'; cv.setAttribute('aria-hidden', 'true');
-      k.appendChild(cv); k.appendChild(el('b', null, O.sorten[id]));
-      k.addEventListener('click', function () { setze(id); });
-      karten.appendChild(k);
-    });
     s2.appendChild(karten);
-
-    var s3 = abschnitt('🎨 Farben', 'Eine Grundfarbe wählen oder selbst mischen – Adern, Lippe und Schattierung passen sich automatisch an.');
+    var s3 = abschnitt('🎨 Farben', 'Eine Grundfarbe wählen oder selbst mischen – Schattierung, Adern und Glanz passen sich automatisch an.');
     var farbHalter = el('div');
     s3.appendChild(farbHalter);
+
+    function wert() { return orchideeTeil === 'blaetter' ? entwurf.orchideen.blaetter[orchideeGewaehlt] : entwurf.orchideen[orchideeGewaehlt]; }
+    function setze(f) {
+      if (orchideeTeil === 'blaetter') entwurf.orchideen.blaetter[orchideeGewaehlt] = f; else entwurf.orchideen[orchideeGewaehlt] = f;
+      nachOrchideen(); aktualisieren(false);
+    }
+    function kartenNeu() {
+      karten.innerHTML = '';
+      var bl = orchideeTeil === 'blaetter', liste = bl ? O.blaetter : O.sorten;
+      s2t.textContent = bl ? '✨ Echte Blattfarben' : '✨ Echte Orchideen';
+      s2p.textContent = bl ? 'Nach dem Foto der Orchideenblätter: Mittelfalte, wachsiger Glanz, Flecken und Rand.' : 'Farben nach echten Videos und Fotos – mit allen Details der jeweiligen Sorte.';
+      Object.keys(liste).forEach(function (id) {
+        var k = el('button', 'orchideen-sorte'); k.type = 'button'; k.dataset.sorte = id;
+        var cv = document.createElement('canvas'); cv.className = 'orchideen-sorte-bild'; cv.setAttribute('aria-hidden', 'true');
+        k.appendChild(cv); k.appendChild(el('b', null, liste[id]));
+        k.addEventListener('click', function () { setze(id); });
+        karten.appendChild(k);
+      });
+      naturBereit().then(function (N) {
+        if (!N) return;
+        karten.querySelectorAll('.orchideen-sorte-bild').forEach(function (cv) { if (cv.isConnected) N[bl ? 'vorschauBlatt' : 'vorschauBluete'](cv, cv.parentNode.dataset.sorte); });
+      }).catch(function () { karten.appendChild(el('p', 'settings-text klein', 'Die Vorschau konnte nicht geladen werden.')); });
+    }
     function farbenNeu() {
       farbHalter.innerHTML = '';
-      farbHalter.appendChild(farbBereich({ eigene: 'orchidee', max: 1,
-        lesen: function () { var v = entwurf.orchideen[orchideeGewaehlt]; return D.istFarbe(v) ? [v] : []; },
+      farbHalter.appendChild(farbBereich({ eigene: orchideeTeil === 'blaetter' ? 'blatt' : 'orchidee', max: 1,
+        lesen: function () { var v = wert(); return D.istFarbe(v) ? [v] : []; },
         setzen: function (l) { if (l[0]) setze(l[0].toLowerCase()); } }));
     }
-    function setze(f) { entwurf.orchideen[orchideeGewaehlt] = f; nachOrchideen(); aktualisieren(false); }
-    function aktualisieren(farbenAuch) {
+    function aktualisieren(neuAufbauen) {
       plaetze.querySelectorAll('.orchideen-platz').forEach(function (b) {
         var an = b.dataset.platz === orchideeGewaehlt;
         b.classList.toggle('aktiv', an); b.setAttribute('aria-checked', String(an));
-        b.querySelector('span').textContent = D.orchideenName(entwurf.orchideen[b.dataset.platz]);
+        b.querySelector('span').textContent = '🌸 ' + D.orchideenName(entwurf.orchideen[b.dataset.platz]);
+        b.querySelector('.blatt-info').textContent = '🍃 ' + D.blattName(entwurf.orchideen.blaetter[b.dataset.platz]);
       });
-      karten.querySelectorAll('.orchideen-sorte').forEach(function (k) {
-        var an = entwurf.orchideen[orchideeGewaehlt] === k.dataset.sorte;
-        k.classList.toggle('aktiv', an); k.setAttribute('aria-pressed', String(an));
-      });
-      if (farbenAuch) farbenNeu();
-      naturBereit().then(function (N) { if (N && szene.isConnected) bereiche = N.vorschauSzene(szene, entwurf.orchideen, orchideeGewaehlt); }).catch(function () {});
+      teile.querySelectorAll('.orchideen-teil').forEach(function (b) { var an = b.dataset.teil === orchideeTeil; b.classList.toggle('aktiv', an); b.setAttribute('aria-checked', String(an)); });
+      if (neuAufbauen) { kartenNeu(); farbenNeu(); }
+      karten.querySelectorAll('.orchideen-sorte').forEach(function (k) { var an = wert() === k.dataset.sorte; k.classList.toggle('aktiv', an); k.setAttribute('aria-pressed', String(an)); });
+      nah.setAttribute('aria-label', 'Nahansicht: ' + (orchideeTeil === 'blaetter' ? 'Blätter' : 'Blüten') + ' der Orchidee ' + O.plaetze[orchideeGewaehlt]);
+      mini.malen();
+      naturBereit().then(function (N) { if (N && nah.isConnected) N.vorschauNah(nah, entwurf.orchideen, orchideeGewaehlt, orchideeTeil); }).catch(function () {});
     }
     aktualisieren(true);
-    naturBereit().then(function (N) {
-      if (!N) return;
-      karten.querySelectorAll('.orchideen-sorte-bild').forEach(function (cv) { if (cv.isConnected) N.vorschauBluete(cv, cv.parentNode.dataset.sorte); });
-    }).catch(function () { karten.appendChild(el('p', 'settings-text klein', 'Die Vorschau konnte nicht geladen werden.')); });
   }
   function nachOrchideen() {
     var SD = window.SynthoraDashboard;
     if (SD && SD.orchideen) SD.orchideen(entwurf.orchideen);
+    aendern();
+  }
+
+  /* ---------- 💡 Leiterbahnen ---------- */
+  var LEITER_STD = { an: true, effekt: 'lauflicht', tempo: 1, helligkeit: 1, farben: 'synthora' };
+  var LEITER_SCHEMEN = [['synthora', 'Synthora'], ['regenbogen', 'Regenbogen'], ['polar', 'Polarlicht'], ['glut', 'Glut'], ['neon', 'Neon']];
+  function leiterSauber(l) {
+    l = Object.assign({}, LEITER_STD, l && typeof l === 'object' ? l : {});
+    if (Array.isArray(l.farben)) { l.farben = l.farben.filter(D.istFarbe).slice(0, 3); if (!l.farben.length) l.farben = 'synthora'; }
+    else if (!LEITER_SCHEMEN.some(function (x) { return x[0] === l.farben; })) l.farben = 'synthora';
+    return l;
+  }
+  function zeichneLeiter() {
+    var l = entwurf.leiter;
+    var s = abschnitt(null);
+    var h = el('h3', 'mit-schalter', '💡 Leiterbahnen');
+    h.appendChild(schalter(l.an !== false, 'Leiterbahnen anzeigen', function (an) { l.an = an; gruppe.classList.toggle('aus', !an); nachLeiter(); }));
+    s.appendChild(h);
+    s.appendChild(el('p', 'settings-text', 'Die leuchtenden Glasröhren oben links auf der Startseite – das Licht wandert wie bei einem LED-Streifen.'));
+    hinweisVorschau(s);
+    var mini = miniSeite({ leiter: function () { return entwurf.leiter; } });
+    s.appendChild(mini.el);
+    var gruppe = el('div', 'regler-gruppe' + (l.an === false ? ' aus' : ''));
+    var eff = el('div', 'leiter-effekte'); eff.setAttribute('role', 'radiogroup'); eff.setAttribute('aria-label', 'Effekt');
+    [['lauflicht', '⚡ Lauflicht'], ['welle', '🌊 Farbwelle'], ['atmen', '🫧 Atmen'], ['ruhig', '◐ Ruhig']].forEach(function (x) {
+      var b = el('button', 'orchideen-teil' + (l.effekt === x[0] ? ' aktiv' : ''), x[1]); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(l.effekt === x[0]));
+      b.addEventListener('click', function () { l.effekt = x[0]; eff.querySelectorAll('button').forEach(function (y) { y.classList.toggle('aktiv', y === b); y.setAttribute('aria-checked', String(y === b)); }); nachLeiter(); });
+      eff.appendChild(b);
+    });
+    gruppe.appendChild(eff);
+    gruppe.appendChild(regler('Geschwindigkeit', l.tempo, 0.2, 3, 0.1, prozent, function (v) { l.tempo = v; nachLeiter(); }));
+    gruppe.appendChild(regler('Helligkeit', l.helligkeit, 0.3, 1.6, 0.05, prozent, function (v) { l.helligkeit = v; nachLeiter(); }));
+    var schemen = el('div', 'leiter-schemen');
+    function schemenMalen() {
+      schemen.innerHTML = '';
+      LEITER_SCHEMEN.concat([['eigene', 'Eigene Farben']]).forEach(function (x) {
+        var an = x[0] === 'eigene' ? Array.isArray(l.farben) : l.farben === x[0];
+        var b = el('button', 'orchideen-sorte' + (an ? ' aktiv' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(an));
+        var cv = document.createElement('canvas'); cv.className = 'leiter-schema-bild'; b.appendChild(cv); b.appendChild(el('b', null, x[1]));
+        b.addEventListener('click', function () {
+          if (x[0] === 'eigene') { if (!Array.isArray(l.farben)) l.farben = ['#5ee7f2', '#ff5ad8', '#ffe14d']; }
+          else l.farben = x[0];
+          nachLeiter(); schemenMalen(); eigeneZeigen();
+        });
+        schemen.appendChild(b);
+        leiterBereit().then(function (L) { if (L && cv.isConnected) L.statisch(cv, Object.assign({}, l, { farben: x[0] === 'eigene' ? (Array.isArray(l.farben) ? l.farben : ['#5ee7f2', '#ff5ad8', '#ffe14d']) : x[0], an: true }), cv.clientWidth || 96); }).catch(function () {});
+      });
+    }
+    var eigeneBox = el('div');
+    function eigeneZeigen() {
+      eigeneBox.innerHTML = '';
+      if (!Array.isArray(l.farben)) return;
+      eigeneBox.appendChild(el('span', 'farb-titel', 'Deine Leiterbahn-Farben (bis zu 3)'));
+      eigeneBox.appendChild(farbBereich({ eigene: 'leiter', max: 3, lesen: function () { return l.farben; }, setzen: function (x) { l.farben = x.slice(0, 3); nachLeiter(); schemenMalen(); } }));
+    }
+    gruppe.appendChild(el('span', 'farb-titel', 'Farben'));
+    gruppe.appendChild(schemen); gruppe.appendChild(eigeneBox);
+    s.appendChild(gruppe);
+    schemenMalen(); eigeneZeigen();
+    zeichneLeiter.mini = mini;
+  }
+  function nachLeiter() {
+    var SD = window.SynthoraDashboard;
+    if (SD && SD.leiter) SD.leiter(entwurf.leiter);
+    if (zeichneLeiter.mini && zeichneLeiter.mini.el.isConnected) zeichneLeiter.mini.malen();
+    aendern();
+  }
+
+  /* ---------- 📐 Größe ---------- */
+  var GROESSE_STD = { inhalt: 0.88, orchideen: 1 };
+  function groesseSauber(g) {
+    g = Object.assign({}, GROESSE_STD, g && typeof g === 'object' ? g : {});
+    return { inhalt: Math.min(1.25, Math.max(0.6, Number(g.inhalt) || 0.88)), orchideen: Math.min(1.5, Math.max(0.6, Number(g.orchideen) || 1)) };
+  }
+  function zeichneGroesse() {
+    var g = entwurf.groesse;
+    var s = abschnitt('📐 Größe der Startseite', 'Wie groß Überschrift, Würfel und Kacheln zwischen den Orchideen sind – und wie groß die Orchideen selbst. Gilt für große Bildschirme; auf dem Handy passt sich alles von selbst an.');
+    hinweisVorschau(s);
+    var mini = miniSeite({ groesse: function () { return entwurf.groesse; } });
+    s.appendChild(mini.el);
+    var gruppe = el('div', 'regler-gruppe');
+    function mitEnden(r, a, b) { var en = el('span', 'regler-enden'); en.appendChild(el('span', null, '◂ ' + a)); en.appendChild(el('span', null, b + ' ▸')); r.appendChild(en); return r; }
+    gruppe.appendChild(mitEnden(regler('Inhalt (Überschrift, Würfel, Kacheln)', g.inhalt, 0.6, 1.25, 0.01, prozent, function (v) { g.inhalt = v; nachGroesse(mini); }), 'kleiner', 'größer'));
+    gruppe.appendChild(mitEnden(regler('Orchideen', g.orchideen, 0.6, 1.5, 0.01, prozent, function (v) { g.orchideen = v; nachGroesse(mini); }), 'kleiner', 'größer'));
+    s.appendChild(gruppe);
+  }
+  function nachGroesse(mini) {
+    var SD = window.SynthoraDashboard;
+    if (SD && SD.groesse) SD.groesse(entwurf.groesse);
+    clearTimeout(nachGroesse.t); nachGroesse.t = setTimeout(function () { if (mini) mini.malen(); }, 60);
     aendern();
   }
 
@@ -743,6 +932,8 @@ window.SynthoraSettings = (function () {
     else if (reiter === 'tropfen') { entwurf.tropfen = tropfenSauber(null); nachTropfen(); }
     else if (reiter === 'bienen') { entwurf.bienen = bienenSauber(null); nachBienen(); }
     else if (reiter === 'orchideen') { entwurf.orchideen = D.orchideen(null); nachOrchideen(); }
+    else if (reiter === 'leiter') { entwurf.leiter = leiterSauber(null); nachLeiter(); }
+    else if (reiter === 'groesse') { entwurf.groesse = groesseSauber(null); nachGroesse(); }
     else if (reiter === 'wind') { entwurf.wind = windSauber(null); nachWind(); }
     else if (reiter === 'namensstil') { entwurf.namensstil = D.namensstil(null); }
     zeigeReiter(reiter); aendern();
@@ -757,7 +948,7 @@ window.SynthoraSettings = (function () {
     try {
       var einst = {}, spalten = {};
       if (g.indexOf('kacheln') >= 0) einst.kacheln = kopie(entwurf.kacheln);
-      ['tropfen', 'bienen', 'wind', 'orchideen'].forEach(function (k) { if (g.indexOf(k) >= 0) einst[k] = kopie(entwurf[k]); });
+      ['tropfen', 'bienen', 'wind', 'orchideen', 'leiter', 'groesse'].forEach(function (k) { if (g.indexOf(k) >= 0) einst[k] = kopie(entwurf[k]); });
       if (g.indexOf('farben') >= 0) einst.farben = kopie(entwurf.farben);
       if (g.indexOf('namensstil') >= 0) spalten.namensstil = kopie(entwurf.namensstil);
       if (g.indexOf('avatar_url') >= 0) spalten.avatar_url = entwurf.avatar_url;

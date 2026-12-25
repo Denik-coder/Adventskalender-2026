@@ -97,6 +97,48 @@
     paletteSpeicher[hex] = p;
     return p;
   }
+  /* Blattfarben – nach dem Foto der fünf Orchideenblätter (Mittelfalte, eine Hälfte im Schatten, wachsiger Glanz) */
+  var BLATT_SORTEN = {
+    gruen: { name: 'Natürliches Grün', text: 'Glänzendes Grün wie bei echten Phalaenopsis',
+      verlauf: ['#6f9c3c', '#3f7f2a', '#2f6a22', '#2a5c1f'], licht: '160,200,110', falte: '10,40,10', schatten: '0,20,5', ader: '200,235,160',
+      glanz: '210,245,190', glanzStark: 1, rand: '190,230,150', randAlpha: 0.35, randBreite: 0.8, runzeln: 0.3, runzelHell: '225,255,210', runzelDunkel: '10,40,10', halb: 0, cyan: 0.07 },
+    schwarz: { name: 'Schwarz', text: 'Wachsiges Schwarz mit silbrigem Glanz und Falten',
+      verlauf: ['#2d2c30', '#1a191c', '#131215', '#0d0c0f'], licht: '62,62,70', falte: '0,0,0', schatten: '0,0,0', ader: '120,120,130',
+      glanz: '200,200,214', glanzStark: 1.05, rand: '80,30,70', randAlpha: 0.7, randBreite: 1.3, runzeln: 1.1, runzelHell: '190,190,205', runzelDunkel: '0,0,0', halb: 0.5, cyan: 0.04 },
+    magenta: { name: 'Magenta', text: 'Leuchtendes Magenta, im Licht rosa schimmernd',
+      verlauf: ['#d8409a', '#c5167f', '#b11071', '#9d0c64'], licht: '255,150,205', falte: '90,0,50', schatten: '70,0,40', ader: '255,190,225',
+      glanz: '255,180,222', glanzStark: 1.15, rand: '255,175,215', randAlpha: 0.3, randBreite: 0.9, runzeln: 0.8, runzelHell: '255,205,232', runzelDunkel: '90,0,50', halb: 0.38, cyan: 0.03 },
+    violett: { name: 'Violett gesprenkelt', text: 'Lila mit unregelmäßigen dunklen Flecken',
+      verlauf: ['#b977d8', '#a056c6', '#8f48b6', '#7e3da7'], licht: '235,200,255', falte: '50,0,70', schatten: '40,0,60', ader: '230,205,255',
+      glanz: '235,210,255', glanzStark: 1, rand: '225,195,250', randAlpha: 0.3, randBreite: 0.9, runzeln: 0.7, runzelHell: '240,220,255', runzelDunkel: '50,0,70', halb: 0.34,
+      sprenkel: 1, punkt: '#541769', cyan: 0.03 },
+    weiss: { name: 'Weiß', text: 'Cremeweiß mit zartem rosa Schatten',
+      verlauf: ['#fbf5ef', '#f7eff0', '#f3e9ec', '#eee2e7'], licht: '255,255,255', falte: '160,115,135', schatten: '150,105,125', ader: '220,190,200',
+      glanz: '255,255,255', glanzStark: 0.8, rand: '255,255,255', randAlpha: 0.6, randBreite: 0.9, runzeln: 0.5, runzelHell: '255,255,255', runzelDunkel: '175,135,155', halb: 0.22, cyan: 0.04 },
+    dunkelviolett: { name: 'Dunkelviolett, weißer Rand', text: 'Tiefes Aubergine mit scharfem cremeweißem Rand',
+      verlauf: ['#501e5a', '#3e1647', '#35113e', '#2e0e36'], licht: '160,120,180', falte: '10,0,15', schatten: '5,0,10', ader: '170,130,190',
+      glanz: '210,180,230', glanzStark: 1, rand: '120,80,140', randAlpha: 0.3, randBreite: 0.8, runzeln: 0.75, runzelHell: '215,190,235', runzelDunkel: '5,0,10', halb: 0.42,
+      randWeiss: '#efe7d5', cyan: 0.02 }
+  };
+  var BLATT_REIHE = ['gruen', 'schwarz', 'magenta', 'violett', 'weiss', 'dunkelviolett'];
+  function rgbStr(hex) { var c = hexRgb(hex); return c[0] + ',' + c[1] + ',' + c[2]; }
+  var blattSpeicher = {};
+  function blattAusFarbe(hex) {
+    if (blattSpeicher[hex]) return blattSpeicher[hex];
+    var c = hexHsl(hex), H = c[0], S = c[1], L = c[2], dunkel = L < 20, hell = L > 84;
+    var b = { verlauf: [hslHex(H, S * 0.9, Math.min(96, L + 9)), hex, hslHex(H, S, L * 0.9), hslHex(H, S, L * 0.82)],
+      licht: rgbStr(hslHex(H, S * 0.7, Math.min(95, L + 30))), falte: rgbStr(hslHex(H, S, L * 0.3)), schatten: rgbStr(hslHex(H, S, L * 0.25)),
+      ader: rgbStr(hslHex(H, S * 0.6, Math.min(92, L + 28))), glanz: rgbStr(hslHex(H, S * 0.5, Math.min(97, L + 40))), glanzStark: 1.05,
+      rand: rgbStr(hslHex(H, S * 0.6, Math.min(92, L + 28))), randAlpha: 0.32, randBreite: 0.9, runzeln: 0.7,
+      runzelHell: rgbStr(hslHex(H, S * 0.5, Math.min(97, L + 38))), runzelDunkel: rgbStr(hslHex(H, S, L * 0.3)), halb: 0.36, cyan: 0.03 };
+    if (dunkel) { b.licht = '62,62,70'; b.glanz = '200,200,214'; b.glanzStark = 1.05; b.runzeln = 1.05; b.runzelHell = '190,190,205'; b.halb = 0.5; }
+    if (hell) { b.falte = '160,120,140'; b.schatten = '150,110,130'; b.runzelDunkel = '170,130,150'; b.halb = 0.22; b.glanzStark = 0.8; }
+    blattSpeicher[hex] = b;
+    return b;
+  }
+  function blattGueltig(v) { return typeof v === 'string' && (BLATT_SORTEN.hasOwnProperty(v) || /^#[0-9a-f]{6}$/i.test(v)); }
+  function blattPalette(f) { return BLATT_SORTEN.hasOwnProperty(f) ? BLATT_SORTEN[f] : blattAusFarbe(String(f).toLowerCase()); }
+
   function farbeGueltig(v) { return typeof v === 'string' && (SORTEN.hasOwnProperty(v) || /^#[0-9a-f]{6}$/i.test(v)); }
   function palette(f) { return SORTEN.hasOwnProperty(f) ? SORTEN[f] : ausFarbe(String(f).toLowerCase()); }
   function F(S, k, std) { return S[k] !== undefined ? S[k] : std; }
@@ -106,7 +148,8 @@
     tropfen: { an: true, anzahl: 6, tempo: 1, groesse: 1, haeufigkeit: 1, fallSichtbar: 0.9, verschwimmen: 1.1 },
     bienen: { an: true, anzahl: 3, tempo: 1, groesse: 1, verweilen: 1 },
     wind: { staerke: 1, boeen: true },
-    orchideen: { or: 'magenta', ur: 'gefleckt', ul: 'weissrosa' }
+    orchideen: { or: 'magenta', ur: 'gefleckt', ul: 'weissrosa', blaetter: { or: 'gruen', ur: 'gruen', ul: 'gruen' } },
+    groesse: { inhalt: 0.88, orchideen: 1 }
   };
   function zahl(v, min, max, std) { v = Number(v); return isFinite(v) ? Math.min(max, Math.max(min, v)) : std; }
   var PRUEF = {
@@ -121,22 +164,28 @@
     wind: function (o) { return { staerke: zahl(o.staerke, 0, 2.5, 1), boeen: o.boeen !== false }; },
     orchideen: function (o) {
       var r = {};
-      ['or', 'ur', 'ul'].forEach(function (k) { r[k] = farbeGueltig(o[k]) ? (SORTEN.hasOwnProperty(o[k]) ? o[k] : o[k].toLowerCase()) : STD.orchideen[k]; });
+      var bl = o.blaetter && typeof o.blaetter === 'object' ? o.blaetter : {};
+      r.blaetter = {};
+      ['or', 'ur', 'ul'].forEach(function (k) {
+        r[k] = farbeGueltig(o[k]) ? (SORTEN.hasOwnProperty(o[k]) ? o[k] : o[k].toLowerCase()) : STD.orchideen[k];
+        r.blaetter[k] = blattGueltig(bl[k]) ? (BLATT_SORTEN.hasOwnProperty(bl[k]) ? bl[k] : bl[k].toLowerCase()) : 'gruen';
+      });
       return r;
-    }
+    },
+    groesse: function (o) { return { inhalt: zahl(o.inhalt, 0.6, 1.25, 0.88), orchideen: zahl(o.orchideen, 0.6, 1.5, 1) }; }
   };
   var E = {};
-  Object.keys(STD).forEach(function (k) { E[k] = Object.assign({}, STD[k]); });
+  Object.keys(STD).forEach(function (k) { E[k] = JSON.parse(JSON.stringify(STD[k])); });
   function api(teil, nachher) {
     return {
       setze: function (o) {
         var alt = E[teil];
         E[teil] = PRUEF[teil](Object.assign({}, STD[teil], o || {}));
         if (nachher) nachher(alt, E[teil]);
-        return Object.assign({}, E[teil]);
+        return JSON.parse(JSON.stringify(E[teil]));
       },
-      werte: function () { return Object.assign({}, E[teil]); },
-      standard: function () { return Object.assign({}, STD[teil]); }
+      werte: function () { return JSON.parse(JSON.stringify(E[teil])); },
+      standard: function () { return JSON.parse(JSON.stringify(STD[teil])); }
     };
   }
 
@@ -481,59 +530,93 @@
     p.closePath();
     return p;
   }
-  function maleLaub(len, breite, biegung, seed, tau) {
+  function maleLaub(len, breite, biegung, seed, tau, B) {
+    B = B || BLATT_SORTEN.gruen;
     var r = rng(seed), rand = breite * 0.8 + Math.abs(biegung);
     var c = leinwand((len * 1.06 + 8) * U, (rand * 2 + 8) * U), ctx = c.getContext('2d');
     ctx.translate(4 * U, (rand + 4) * U);
-    var p = laubPfad(len, breite, biegung);
+    var p = laubPfad(len, breite, biegung), V = B.verlauf;
+    function mitte(t) { return biegung * t * t; }
     ctx.save();
     ctx.shadowColor = 'rgba(0,10,5,0.55)'; ctx.shadowBlur = 6 * U; ctx.shadowOffsetY = 2 * U;
-    ctx.fillStyle = '#2e6a22'; ctx.fill(p);
+    ctx.fillStyle = V[1]; ctx.fill(p);
     ctx.restore();
     ctx.save(); ctx.clip(p);
+    // Länge: Basis heller, Mitte satt, Spitze etwas dunkler
     var g = ctx.createLinearGradient(0, 0, len * U, 0);
-    g.addColorStop(0, '#6f9c3c'); g.addColorStop(0.25, '#3f7f2a'); g.addColorStop(0.7, '#2f6a22'); g.addColorStop(1, '#2a5c1f');
+    g.addColorStop(0, V[0]); g.addColorStop(0.25, V[1]); g.addColorStop(0.7, V[2]); g.addColorStop(1, V[3]);
     ctx.fillStyle = g; ctx.fillRect(0, -rand * U, len * 1.1 * U, rand * 2 * U);
-    var n = 26;
+    // Breite: eine Hälfte im Licht, scharfe Mittelfalte, die andere Hälfte im Schatten (wie auf dem Foto)
+    var n = 30, h = B.halb || 0;
     for (var i = 0; i <= n; i++) {
-      var x = len * i / n, yb = biegung * Math.pow(x / len, 2);
+      var x = len * i / n, yb = mitte(x / len);
       var q = ctx.createLinearGradient(0, (yb - breite * 0.55) * U, 0, (yb + breite * 0.55) * U);
-      q.addColorStop(0, 'rgba(160,200,110,0.22)'); q.addColorStop(0.42, 'rgba(0,0,0,0)'); q.addColorStop(0.5, 'rgba(10,40,10,0.45)');
-      q.addColorStop(0.58, 'rgba(0,0,0,0.05)'); q.addColorStop(1, 'rgba(0,20,5,0.35)');
+      q.addColorStop(0, 'rgba(' + B.licht + ',' + (0.22 + h * 0.15) + ')'); q.addColorStop(0.4, 'rgba(' + B.licht + ',' + (h * 0.12) + ')');
+      q.addColorStop(0.49, 'rgba(' + B.licht + ',' + (h * 0.18) + ')'); q.addColorStop(0.5, 'rgba(' + B.falte + ',0.5)');
+      q.addColorStop(0.52, 'rgba(' + B.schatten + ',' + (0.08 + h * 0.4) + ')'); q.addColorStop(1, 'rgba(' + B.schatten + ',' + (0.35 + h * 0.35) + ')');
       ctx.fillStyle = q; ctx.fillRect(x * U, (yb - breite) * U, (len / n + 0.6) * U, breite * 2 * U);
     }
+    // feine Längsadern
     ctx.lineWidth = 0.35 * U;
     for (var v = -6; v <= 6; v++) {
       if (!v) continue;
-      ctx.strokeStyle = 'rgba(200,235,160,' + (0.05 + r() * 0.05) + ')';
+      ctx.strokeStyle = 'rgba(' + B.ader + ',' + (0.05 + r() * 0.05) + ')';
       ctx.beginPath();
       for (var t = 0; t <= 1.001; t += 0.05) {
-        var X = len * t, Y = biegung * t * t + v / 7 * breite * 0.48 * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.95 + 0.15);
+        var X = len * t, Y = mitte(t) + v / 7 * breite * 0.48 * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.95 + 0.15);
         if (t === 0) ctx.moveTo(X * U, Y * U); else ctx.lineTo(X * U, Y * U);
       }
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(190,225,140,0.25)'; ctx.lineWidth = 0.7 * U;
-    ctx.beginPath(); for (var m = 0; m <= 1.001; m += 0.05) { var mx = len * m * 0.97; ctx[m ? 'lineTo' : 'moveTo'](mx * U, (biegung * m * m + 0.6) * U); } ctx.stroke();
+    // wachsige Runzeln: feine, leicht gebogene Streifen von der Mittelrippe zum Rand
+    var nr = Math.round(len * breite * 0.03 * (B.runzeln || 0));
+    ctx.lineCap = 'round';
+    for (var k = 0; k < nr; k++) {
+      var tt = 0.06 + r() * 0.86, seite = r() < 0.5 ? -1 : 1, x0 = len * tt, y0 = mitte(tt);
+      var lang = breite * (0.25 + r() * 0.25), x1 = x0 + lang * (0.5 + r() * 0.5), y1 = y0 + seite * lang * (0.7 + r() * 0.3);
+      var hellSeite = seite < 0;
+      ctx.strokeStyle = hellSeite ? 'rgba(' + B.runzelHell + ',' + (0.04 + r() * 0.09) + ')' : 'rgba(' + B.runzelDunkel + ',' + (0.06 + r() * 0.1) + ')';
+      ctx.lineWidth = (0.25 + r() * 0.5) * U;
+      ctx.beginPath(); ctx.moveTo((x0 + 1) * U, (y0 + seite * 1.2) * U);
+      ctx.quadraticCurveTo((x0 + x1) / 2 * U, (y0 + seite * lang * 0.25) * U, x1 * U, y1 * U); ctx.stroke();
+    }
+    // Flecken (gesprenkelte Sorte): unregelmäßig, mal einzeln, mal in Gruppen
+    var ns = Math.round(len * breite * 0.016 * (B.sprenkel || 0));
+    for (var f = 0; f < ns; f++) {
+      var tf = 0.08 + r() * 0.88, qf = (r() - 0.5) * 0.85, fx = len * tf, fy = mitte(tf) + qf * breite;
+      ctx.fillStyle = rgba(B.punkt || '#000000', 0.35 + r() * 0.5);
+      ctx.beginPath(); ctx.ellipse(fx * U, fy * U, (0.5 + r() * 1.6) * U, (0.35 + r() * 1.1) * U, r() * 3, 0, Math.PI * 2); ctx.fill();
+      if (r() < 0.35) { ctx.beginPath(); ctx.ellipse((fx + 1.4) * U, (fy + (r() - 0.5) * 2) * U, (0.3 + r() * 0.7) * U, (0.25 + r() * 0.5) * U, r() * 3, 0, Math.PI * 2); ctx.fill(); }
+    }
+    // Mittelrippe als feine helle Linie (Falte)
+    ctx.strokeStyle = 'rgba(' + B.ader + ',0.25)'; ctx.lineWidth = 0.7 * U;
+    ctx.beginPath(); for (var m = 0; m <= 1.001; m += 0.05) { var mx = len * m * 0.97; ctx[m ? 'lineTo' : 'moveTo'](mx * U, (mitte(m) + 0.6) * U); } ctx.stroke();
+    // Glanzband (wachsige Oberfläche) – breit und weich
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    for (var h = 0; h < 18; h++) {
-      var t1 = 0.12 + h * 0.045, X1 = len * t1, Y1 = biegung * t1 * t1 - breite * (0.2 + 0.05 * Math.sin(h));
+    var gs = B.glanzStark || 1;
+    for (var hh = 0; hh < 18; hh++) {
+      var t1 = 0.12 + hh * 0.045, X1 = len * t1, Y1 = mitte(t1) - breite * (0.2 + 0.05 * Math.sin(hh));
       var hg = ctx.createRadialGradient(X1 * U, Y1 * U, 0, X1 * U, Y1 * U, breite * 0.33 * U);
-      hg.addColorStop(0, 'rgba(210,245,190,0.08)'); hg.addColorStop(1, 'rgba(210,245,190,0)');
+      hg.addColorStop(0, 'rgba(' + B.glanz + ',' + (0.08 * gs) + ')'); hg.addColorStop(1, 'rgba(' + B.glanz + ',0)');
       ctx.fillStyle = hg; ctx.fillRect((X1 - breite) * U, (Y1 - breite) * U, breite * 2 * U, breite * 2 * U);
     }
-    ctx.strokeStyle = 'rgba(235,255,225,0.16)'; ctx.lineWidth = breite * 0.12 * U; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(' + B.glanz + ',' + (0.16 * gs) + ')'; ctx.lineWidth = breite * 0.12 * U; ctx.lineCap = 'round';
     ctx.filter = 'blur(' + (breite * 0.06 * U) + 'px)';
     ctx.beginPath();
-    for (var e = 0.18; e <= 0.86; e += 0.04) ctx[e === 0.18 ? 'moveTo' : 'lineTo'](len * e * U, (biegung * e * e - breite * (0.2 + 0.06 * Math.sin(e * 9))) * U);
+    for (var e = 0.18; e <= 0.86; e += 0.04) ctx[e === 0.18 ? 'moveTo' : 'lineTo'](len * e * U, (mitte(e) - breite * (0.2 + 0.06 * Math.sin(e * 9))) * U);
     ctx.stroke();
     ctx.filter = 'none';
     ctx.restore();
-    ctx.strokeStyle = 'rgba(120,220,240,0.07)'; ctx.lineWidth = 2 * U; ctx.stroke(p);
+    if (B.cyan) { ctx.strokeStyle = 'rgba(120,220,240,' + B.cyan + ')'; ctx.lineWidth = 2 * U; ctx.stroke(p); }
+    // scharfer cremeweißer Rand (Dunkelviolett) mit feiner dunkler Linie davor
+    if (B.randWeiss) {
+      ctx.strokeStyle = 'rgba(20,0,25,0.55)'; ctx.lineWidth = 4.8 * U; ctx.stroke(p);
+      ctx.strokeStyle = B.randWeiss; ctx.lineWidth = 3.4 * U; ctx.stroke(p);
+    }
     ctx.restore();
     ctx.save(); ctx.clip(p);
-    ctx.strokeStyle = 'rgba(190,230,150,0.35)'; ctx.lineWidth = 0.8 * U; ctx.stroke(p);
+    ctx.strokeStyle = 'rgba(' + B.rand + ',' + B.randAlpha + ')'; ctx.lineWidth = B.randBreite * U; ctx.stroke(p);
     ctx.restore();
     if (tau) tauPerlen(ctx, p, [0, -rand, len, rand], Math.round(len * breite * 0.0035 * tau), 0.6, 2.6, r);
     return { c: c, ox: 4, oy: rand + 4, u: U };
@@ -546,14 +629,14 @@
       basis: [405, -14],
       blaetter: [{ w: 118, L: 190, B: 60, h: 26 }, { w: 142, L: 210, B: 64, h: 34, vorne: true }, { w: 166, L: 170, B: 56, h: 24 }, { w: 98, L: 140, B: 48, h: 16, vorne: true }],
       wurzeln: [[[400, 0], [415, 90], [400, 170], [420, 260]], [[392, 4], [372, 70], [384, 140]]],
-      rispen: [{ pts: [[392, 6], [330, 34], [276, 96], [256, 190], [262, 290], [250, 390], [256, 490], [246, 586]],
+      rispen: [{ pts: [[392, 6], [330, 34], [276, 96], [256, 184], [262, 270], [252, 350], [256, 430], [250, 500]],
                  blueten: [[0.3, 46, -0.15], [0.42, 50, 0.12], [0.53, 46, -0.1], [0.63, 43, 0.14], [0.73, 40, -0.12], [0.82, 36, 0.1]],
                  knospen: [[0.9, 9, 1], [0.95, 7, 0], [0.99, 5, 0]], biegung: 0.32 }] },
     { id: 'ur', name: 'unten rechts', w: 400, h: 460, seed: 23,
       basis: [338, 482],
       blaetter: [{ w: -168, L: 210, B: 66, h: 30, vorne: true }, { w: -146, L: 190, B: 60, h: 26 }, { w: -32, L: 170, B: 58, h: 30 }, { w: -12, L: 150, B: 52, h: 22, vorne: true }],
       wurzeln: [[[330, 470], [286, 440], [250, 462]]],
-      rispen: [{ pts: [[330, 468], [322, 400], [306, 336], [276, 280], [228, 244], [172, 230], [116, 238], [72, 256]],
+      rispen: [{ pts: [[330, 468], [320, 422], [300, 384], [268, 354], [222, 338], [170, 334], [118, 342], [74, 358]],
                  blueten: [[0.46, 42, 0.1], [0.6, 44, -0.08], [0.74, 40, 0.12], [0.87, 36, -0.1]],
                  knospen: [[0.91, 9, 1], [0.96, 7, 0], [1, 5, 0]], biegung: 0.22 }] },
     { id: 'ul', name: 'unten links', w: 380, h: 560, seed: 37,
@@ -568,13 +651,13 @@
   ];
 
   /* Bildschirmposition der Boxen – auf breiten Bildschirmen größer */
-  function boxen(W, H) {
-    var klein = W <= 600, mittel = W <= 960;
+  function boxen(W, H, faktor) {
+    var klein = W <= 600, mittel = W <= 960, g = faktor || E.groesse.orchideen;
     var f = mittel ? 1 : klemm(1.12 * Math.sqrt(W / 1440), 1.12, 1.5);
     function hoehe(id) {
       if (klein) return { or: 0.42 * H, ur: 0.22 * H, ul: 0.27 * H }[id];
-      if (mittel) return { or: Math.min(0.62 * H, 520), ur: Math.min(0.38 * H, 340), ul: Math.min(0.46 * H, 400) }[id];
-      return { or: Math.min(0.92 * H, 760 * f), ur: Math.min(0.6 * H, 470 * f), ul: Math.min(0.72 * H, 560 * f) }[id];
+      if (mittel) return { or: Math.min(0.62 * H * g, 520 * g, 0.95 * H), ur: Math.min(0.38 * H * g, 340 * g), ul: Math.min(0.46 * H * g, 400 * g) }[id];
+      return { or: Math.min(0.92 * H * g, 760 * f * g, 0.98 * H), ur: Math.min(0.6 * H * g, 470 * f * g, 0.8 * H), ul: Math.min(0.72 * H * g, 560 * f * g, 0.9 * H) }[id];
     }
     var deckkraft = klein ? 0.55 : mittel ? 0.85 : 1;
     return GRUPPEN.map(function (g) {
@@ -585,8 +668,39 @@
     });
   }
 
+  /* Handy: Orchideen bekommen feste Plätze in der Seite (scrollen mit, springen nicht) –
+     die hängende neben dem Würfel, die beiden anderen im freien Streifen unter dem Text */
+  var MOBIL_BREITE = 760, mobil = false;
+  function mobilLayout(W) {
+    var kopf = document.querySelector('.kopf'), buehne = document.querySelector('main.start .buehne'),
+        unter = document.querySelector('main.start .hero p.unter'), titel = document.querySelector('main.start .kacheln-titel');
+    if (!buehne || !unter || !titel) return null;
+    var sy = window.scrollY;
+    function oben(el) { return el.getBoundingClientRect().top + sy; }
+    var yTop = kopf ? kopf.offsetHeight : 0, bB = oben(buehne) + buehne.offsetHeight;
+    var yS = oben(unter) + unter.offsetHeight + 6, yB = oben(titel) - 4, streifen = Math.max(110, yB - yS);
+    var f = Math.min(1.2, E.groesse.orchideen);
+    var hOr = Math.min(bB - yTop, W * 1.25) * f, sOr = hOr / 640;
+    var hUl = streifen / 0.8 * f, sUl = hUl / 560;
+    var sUr = Math.min(streifen / 0.42 / 460, 0.55 * W / 400) * f, hUr = 460 * sUr;
+    return { H: Math.floor(yB), boxen: [
+      { s: sOr, w: 420 * sOr, h: hOr, x: W - 420 * sOr + 36 * sOr, y: yTop - 8, alpha: 0.95 },
+      { s: sUr, w: 400 * sUr, h: hUr, x: W - 400 * sUr + 6, y: yB - hUr + 4, alpha: 0.95 },
+      { s: sUl, w: 380 * sUl, h: hUl, x: -6, y: yB - hUl + 4, alpha: 0.95 }] };
+  }
+  var aktuelleBoxen = null;
+  function layoutBerechnen() {
+    W = window.innerWidth;
+    mobil = W <= MOBIL_BREITE && !!document.querySelector('main.start .hero');
+    document.body.classList.toggle('natur-mobil', mobil);       // macht unter dem Text Platz für die Orchideen
+    var m = mobil ? mobilLayout(W) : null;
+    if (m) { H = m.H; huelle.style.height = H + 'px'; aktuelleBoxen = m.boxen; }
+    else { mobil = false; document.body.classList.remove('natur-mobil'); huelle.style.height = ''; H = window.innerHeight; aktuelleBoxen = boxen(W, H); }
+    return aktuelleBoxen;
+  }
+
   /* Pflanze aufbauen: Geometrie + Federn + gemalte Teile */
-  function bauePflanze(g, box, farbe, tau) {
+  function bauePflanze(g, box, farbe, tau, blattFarbe) {
     var r = rng(g.seed);
     var p = { g: g, box: box, farbe: farbe, blaetter: [], rispen: [], wurzeln: g.wurzeln };
     g.blaetter.forEach(function (bl) {
@@ -611,13 +725,16 @@
       });
       p.rispen.push(rispe);
     });
-    malePflanze(p, farbe, tau);
+    malePflanze(p, farbe, tau, blattFarbe);
     return p;
   }
-  function malePflanze(p, farbe, tau) {
-    var S = palette(farbe), g = p.g;
-    p.farbe = farbe;
-    p.blaetter.forEach(function (bl, i) { if (!bl.sp || bl.spU !== U || bl.spTau !== tau) { bl.sp = maleLaub(bl.L, bl.B, bl.bieg, g.seed * 31 + i, tau); bl.spU = U; bl.spTau = tau; } });
+  function malePflanze(p, farbe, tau, blattFarbe) {
+    var S = palette(farbe), g = p.g, bf = blattFarbe || p.blattFarbe || 'gruen', BP = blattPalette(bf);
+    p.farbe = farbe; p.blattFarbe = bf;
+    p.blaetter.forEach(function (bl, i) {
+      var key = U + '|' + tau + '|' + bf;
+      if (!bl.sp || bl.spKey !== key) { bl.sp = maleLaub(bl.L, bl.B, bl.bieg, g.seed * 31 + i, tau, BP); bl.spKey = key; }
+    });
     p.rispen.forEach(function (rs) {
       rs.blueten.forEach(function (b) { b.sp = maleBluete(b.s, S, b.nr, tau ? 0.7 : 0); });
       rs.knospen.forEach(function (k) { k.sp = maleKnospe(k.s, S, k.offen); });
@@ -776,15 +893,20 @@
       ctx.fillStyle = 'rgba(120,165,70,0.9)'; ctx.beginPath(); ctx.arc(e[0], e[1], 2.4, 0, Math.PI * 2); ctx.fill();
     });
   }
-  function pflanzeZeichnen(p) {
+  function pflanzeZeichnen(p, aBlatt, aBluete) {
+    var A = aBlatt === undefined ? 1 : aBlatt, B = aBluete === undefined ? 1 : aBluete;
+    ctx.globalAlpha = A;
     p.blaetter.forEach(function (bl) { if (!bl.vorne) sprite(bl.sp, p, p.g.basis[0], p.g.basis[1], bl.akt, 1, 1); });
     wurzelnZeichnen(p);
+    ctx.globalAlpha = B;
     p.rispen.forEach(function (rs) {
       rispeZeichnen(p, rs);
       rs.knospen.forEach(function (kn) { sprite(kn.sp, p, kn.pos[0], kn.pos[1], kn.rot, 1, 1); });
       rs.blueten.forEach(function (b) { sprite(b.sp, p, b.pos[0], b.pos[1], b.rot, b.gier, 1); });
     });
+    ctx.globalAlpha = A;
     p.blaetter.forEach(function (bl) { if (bl.vorne) sprite(bl.sp, p, p.g.basis[0], p.g.basis[1], bl.akt, 1, 1); });
+    ctx.globalAlpha = 1;
   }
 
   /* ===================== ZUSTAND DER SEITE ===================== */
@@ -1035,7 +1157,7 @@
     c.className = 'natur-biene'; c.setAttribute('aria-hidden', 'true');
     huelle.appendChild(c);
     var bi = { el: c, cx: c.getContext('2d'), x: 0, y: 0, vx: 0, vy: 0, blick: 1, pitch: 0, seed: zw(0, 1000), pollen: zufall() < 0.65,
-               zustand: 'fliegen', zeit: 0, dauer: 0, ziel: null, lokal: [0, 0], heading: 0, gang: 0, drehT: 0, fluegel: 0,
+               zustand: 'fliegen', zeit: 0, dauer: 0, ziel: null, lokal: [0, 0], heading: 0, gang: 0, flip: 1, beine: 0, fluegel: 1, gehV: 0,
                akt: null, aktZeit: 0, aktDauer: 0, sitzDauer: 0, fluchtT: 0, kopf: 0, ruessel: 0, putz: 0, ducken: 0, groesse: 0 };
     var start = neueBlume(null);
     if (amRand || !start) { randStart(bi); }
@@ -1095,8 +1217,8 @@
       var s = z.b.s, w = zw(0, Math.PI * 2), d = zw(0.05, 0.4) * s;
       bi.lokalZiel = [klemm(Math.cos(w) * d, -0.5 * s, 0.5 * s), klemm(0.1 * s + Math.sin(w) * d * 0.8, -0.4 * s, 0.4 * s)];
       bi.aktDauer = 3;
-    } else bi.aktDauer = { trinken: zw(1.4, 3.4), putzen: zw(1.4, 3), putzenHinten: zw(1, 2.2), fluegel: 0.45, drehen: 0.55, pause: zw(0.6, 1.8) }[a];
-    if (a === 'drehen') bi.drehVon = bi.blick;
+    } else bi.aktDauer = { trinken: zw(1.4, 3.4), putzen: zw(1.4, 3), putzenHinten: zw(1, 2.2), fluegel: 0.5, drehen: 0.9, pause: zw(0.6, 1.8) }[a];
+    if (a === 'drehen') bi.blick = -bi.blick;          // die Drehung selbst läuft weich über bi.flip
   }
 
   function bienenSchritt(dt, t) {
@@ -1110,7 +1232,9 @@
         bi.zustand = 'flucht'; bi.zeit = 0; bi.dauer = zw(0.7, 1.3);
         bi.vx = dx / dd * 340 * s * tempo; bi.vy = dy / dd * 340 * s * tempo - 60 * s;
       }
-      var fliegt = bi.zustand !== 'sitzen' && bi.zustand !== 'landen' && bi.zustand !== 'weg';
+      // Blickrichtung: dreht sich weich um (wie ein Körper, der sich wendet) statt umzuklappen
+      bi.flip = mix(bi.flip, bi.blick, 1 - Math.exp(-dt * (bi.zustand === 'sitzen' ? 4.5 : 5.5)));
+      var fliegt = bi.zustand !== 'sitzen' && bi.zustand !== 'landen' && bi.zustand !== 'abheben' && bi.zustand !== 'weg';
       if (fliegt) {
         var ziel = null, vmax = 170 * s * tempo, nahHalt = 0;
         if (bi.zustand === 'fliegen') {
@@ -1123,11 +1247,11 @@
         } else if (bi.zustand === 'pruefen') {
           var zp2 = zielPunkt(bi.ziel, 0, 0);
           // Schweben mit kleinen Ausweichbewegungen: die Biene „schaut sich die Blüte an“
-          ziel = [zp2[0] + bi.blick * 24 * s + fbm(t * 1.7 + bi.seed) * 14 * s, zp2[1] - 26 * s + fbm(t * 1.3 + bi.seed + 50) * 10 * s];
-          vmax = 60 * s * tempo; nahHalt = 1;
+          ziel = [zp2[0] + bi.blick * 24 * s + fbm(t * 0.8 + bi.seed) * 10 * s, zp2[1] - 26 * s + fbm(t * 0.65 + bi.seed + 50) * 7 * s];
+          vmax = 50 * s * tempo; nahHalt = 1;
           bi.blick = zp2[0] > bi.x ? 1 : -1;
           if (bi.zeit > bi.dauer) {
-            if (zufall() < 0.75 || bi.ziel.art === 'blatt') { bi.zustand = 'landen'; bi.zeit = 0; bi.von = [bi.x, bi.y]; bi.lokal = landeStelle(bi.ziel); bi.ruessel = 0; }
+            if (zufall() < 0.75 || bi.ziel.art === 'blatt') { bi.zustand = 'landen'; bi.zeit = 0; bi.von = [bi.x, bi.y]; bi.vonV = [bi.vx, bi.vy]; bi.lokal = landeStelle(bi.ziel); bi.ruessel = 0; bi.landDauer = zw(1.0, 1.4) / Math.sqrt(tempo); }
             else { bi.ziel = neueBlume(bi.ziel); bi.zustand = 'fliegen'; bi.zeit = 0; }     // diese Blüte gefällt ihr nicht
           }
         } else if (bi.zustand === 'kreisen') {
@@ -1149,7 +1273,7 @@
         }
         if (ziel) {
           var dx2 = ziel[0] - bi.x, dy2 = ziel[1] - bi.y, d2 = Math.hypot(dx2, dy2) || 1;
-          var sp = Math.min(vmax, nahHalt ? d2 * 2.4 + 20 * s : vmax);
+          var sp = Math.min(vmax, nahHalt ? d2 * 1.8 + 14 * s : vmax);
           // Suchflug: weiche, nie gleiche Schlenker (Rauschen statt Sinus)
           var wa = (bi.zustand === 'pruefen' ? 0.25 : 1) * 75 * s;
           var zvx = dx2 / d2 * sp + fbm(t * 0.9 + bi.seed) * wa, zvy = dy2 / d2 * sp + fbm(t * 1.1 + bi.seed + 31) * wa * 0.8;
@@ -1159,14 +1283,17 @@
             var ex = bi.x - o.x, ey = bi.y - o.y, ed = Math.hypot(ex, ey);
             if (ed < 45 * s && ed > 0.01) { zvx += ex / ed * 120 * s; zvy += ey / ed * 120 * s; }
           });
-          var nach = 1 - Math.exp(-dt * (bi.zustand === 'pruefen' ? 5 : 3.2));
-          bi.vx = mix(bi.vx, zvx, nach); bi.vy = mix(bi.vy, zvy, nach);
+          // weich beschleunigen und bremsen (begrenzte Beschleunigung, wie eine echte Biene)
+          var nach = 1 - Math.exp(-dt * (bi.zustand === 'pruefen' ? 3.2 : 2.2));
+          var ax = (zvx - bi.vx) * nach, ay = (zvy - bi.vy) * nach, am = Math.hypot(ax, ay), amax = 520 * s * tempo * dt;
+          if (am > amax) { ax *= amax / am; ay *= amax / am; }
+          bi.vx += ax; bi.vy += ay;
         }
         bi.vx += w.w * 22 * s * dt * 2; bi.vy += (w.turb * 10 * s) * dt;           // Wind trägt mit
         bi.x += bi.vx * dt; bi.y += bi.vy * dt;
         if (bi.zustand !== 'pruefen' && Math.abs(bi.vx) > 25 * s) bi.blick = bi.vx > 0 ? 1 : -1;
         bi.pitch = mix(bi.pitch, klemm(Math.atan2(bi.vy, Math.abs(bi.vx) + 30 * s) * 0.8, -0.6, 0.6), 1 - Math.exp(-dt * 6));
-        bi.fluegel = 1; bi.ducken = mix(bi.ducken, 0, 0.1);
+        bi.fluegel = Math.min(1, bi.fluegel + dt * 4); bi.beine = Math.max(0, bi.beine - dt * 2.5); bi.ducken = mix(bi.ducken, 0, 0.1);
         return;
       }
       if (bi.zustand === 'weg') {
@@ -1175,31 +1302,56 @@
       }
       var lp;
       if (bi.zustand === 'landen') {
-        var f = Math.min(1, bi.zeit / 0.5), e = f * f * (3 - 2 * f);
+        // Landeanflug: weich abbremsen, kurz über der Stelle schweben, Beine ausstrecken, sanft aufsetzen
+        var f = Math.min(1, bi.zeit / bi.landDauer), e = glatt(f);
         lp = zielPunkt(bi.ziel, bi.lokal[0], bi.lokal[1]);
-        bi.x = mix(bi.von[0], lp[0], e); bi.y = mix(bi.von[1], lp[1] - 4 * s * (1 - e), e);
-        bi.pitch = mix(bi.pitch, 0, 0.15); bi.fluegel = 1 - e * 0.6;
+        var schweb = 7 * s * (1 - glatt((f - 0.55) / 0.45));                    // die letzten Millimeter langsam
+        var bx = bi.von[0] + bi.vonV[0] * bi.landDauer * 0.25 * f * (1 - f) * 2;   // Restschwung klingt aus
+        bi.x = mix(bx, lp[0], e) + fbm(t * 0.9 + bi.seed) * 2 * s * (1 - f);
+        bi.y = mix(bi.von[1], lp[1] - schweb, e);
+        bi.pitch = mix(bi.pitch, -0.12 * (1 - f), 0.08);                         // Hinterleib leicht nach unten
+        bi.beine = glatt((f - 0.3) / 0.55);
+        bi.fluegel = 1;
         if (f >= 1) { bi.zustand = 'sitzen'; bi.zeit = 0; bi.sitzDauer = zw(3, 8) * E.bienen.verweilen; neueTaetigkeit(bi); }
+        return;
+      }
+      if (bi.zustand === 'abheben') {
+        // Abflug: Flügel entfalten, kurz vibrieren, Beine einziehen, langsam steigen, dann beschleunigen
+        var fa = Math.min(1, bi.zeit / bi.abDauer), ea = glatt((fa - 0.25) / 0.75);
+        lp = bi.ziel.art === 'blatt' ? zielPunkt(bi.ziel, 0, 0) : zielPunkt(bi.ziel, bi.lokal[0], bi.lokal[1]);
+        bi.fluegel = Math.min(1, fa / 0.25);
+        bi.beine = 1 - glatt((fa - 0.3) / 0.5);
+        bi.x = lp[0] + bi.blick * 16 * s * ea * ea;
+        bi.y = lp[1] - 30 * s * ea + fbm(t * 4 + bi.seed) * 0.8 * s * (1 - ea);
+        bi.pitch = mix(bi.pitch, -0.18 * ea, 0.1);
+        if (fa >= 1) {
+          bi.vx = bi.blick * 8 * s; bi.vy = -6 * s;          // das Steigen endet weich – von hier beschleunigt die Biene sanft weiter
+          var vorher = bi.ziel; bi.zustand = 'fliegen'; weiter(bi, vorher);
+        }
         return;
       }
       // sitzen: Tätigkeiten
       var z = bi.ziel, aufBlatt = z.art === 'blatt';
-      bi.aktZeit += dt; bi.fluegel = 0;
+      bi.aktZeit += dt;
+      bi.fluegel = Math.max(0, bi.fluegel - dt / 0.45);                 // Flügel legen sich langsam an
+      bi.beine = Math.min(1, bi.beine + dt * 3);
       var festhalten = w.w > 1.35 * Math.max(0.5, E.wind.staerke);        // kräftige Böe: festhalten, ducken
       bi.ducken = mix(bi.ducken, festhalten ? 1 : 0, 0.08);
       if (!festhalten && bi.akt === 'krabbeln') {
         var lx = bi.lokalZiel[0] - bi.lokal[0], ly = bi.lokalZiel[1] - bi.lokal[1], ld = Math.hypot(lx, ly);
-        var schritt = 9 * dt * tempo;                     // Laufgeschwindigkeit in Blüten-Einheiten
-        if (ld > schritt) { bi.lokal[0] += lx / ld * schritt; bi.lokal[1] += ly / ld * schritt; bi.gang += schritt * 1.1; bi.heading = Math.atan2(ly, lx); if (Math.abs(lx) > 0.3) bi.blick = lx > 0 ? 1 : -1; }
-        else bi.aktZeit = bi.aktDauer;
+        bi.gehV = mix(bi.gehV, ld > 1.5 ? 9 * tempo : 3 * tempo, 1 - Math.exp(-dt * 3));      // anlaufen und abbremsen
+        var schritt = bi.gehV * dt;
+        if (ld > schritt) {
+          bi.lokal[0] += lx / ld * schritt; bi.lokal[1] += ly / ld * schritt; bi.gang += schritt * 1.1;
+          var hz = Math.atan2(ly, lx), dh = Math.atan2(Math.sin(hz - bi.heading), Math.cos(hz - bi.heading));
+          bi.heading += dh * (1 - Math.exp(-dt * 5));
+          if (Math.abs(lx) > 0.3) bi.blick = lx > 0 ? 1 : -1;
+        } else { bi.aktZeit = bi.aktDauer; bi.gehV = 0; }
       }
       if (bi.akt === 'trinken') bi.ruessel = mix(bi.ruessel, 1, 0.1); else bi.ruessel = mix(bi.ruessel, 0, 0.15);
-      if (bi.akt === 'drehen') bi.drehT = Math.min(1, bi.aktZeit / bi.aktDauer);
       if (bi.aktZeit >= bi.aktDauer) {
-        if (bi.akt === 'drehen') { bi.blick = -bi.drehVon; bi.drehT = 0; }
         if (bi.zeit > bi.sitzDauer && !festhalten) {
-          bi.zustand = 'fliegen'; bi.vx = bi.blick * 70 * s; bi.vy = -110 * s; bi.ruessel = 0;
-          weiter(bi, z);
+          bi.zustand = 'abheben'; bi.zeit = 0; bi.abDauer = zw(0.9, 1.25) / Math.sqrt(tempo); bi.ruessel = 0; bi.akt = null;
           return;
         }
         neueTaetigkeit(bi);
@@ -1227,15 +1379,15 @@
     var c = bi.cx, Wc = bi.el.width, s = bienenSkala(), k = s * dpr * BIENE_L;     // 1 Körperlänge -> Gerätepixel
     bi.el.style.transform = 'translate3d(' + (bi.x - bi.groesse / 2).toFixed(1) + 'px,' + (bi.y - bi.groesse / 2).toFixed(1) + 'px,0)';
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, Wc, Wc);
-    var sitzt = bi.zustand === 'sitzen' || bi.zustand === 'landen', T = bienenTeile;
-    var flip = bi.drehT ? Math.cos(bi.drehT * Math.PI) * bi.drehVon : bi.blick;
-    if (Math.abs(flip) < 0.08) flip = flip < 0 ? -0.08 : 0.08;
-    // Schatten auf der Blüte
-    if (sitzt) {
+    var sitzt = bi.zustand === 'sitzen', T = bienenTeile, beine = bi.beine;
+    var flip = bi.flip;                                   // weiche Drehung: geht beim Wenden kurz durch die Seitenansicht
+    if (Math.abs(flip) < 0.1) flip = flip < 0 ? -0.1 : 0.1;
+    // Schatten auf der Blüte – wird beim Landen dunkler und kleiner
+    if (beine > 0.05) {
       c.setTransform(k, 0, 0, k, Wc / 2, Wc / 2);
-      c.fillStyle = 'rgba(30,0,25,0.25)'; c.beginPath(); c.ellipse(0.05, 0.36, 0.42, 0.09, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(30,0,25,' + (0.25 * beine) + ')'; c.beginPath(); c.ellipse(0.05, 0.36, 0.42 + 0.1 * (1 - beine), 0.09, 0, 0, Math.PI * 2); c.fill();
     }
-    var bob = sitzt ? bi.ducken * 0.05 : fbm(t * 3.1 + bi.seed) * 0.04;
+    var bob = sitzt ? bi.ducken * 0.05 : fbm(t * 1.6 + bi.seed) * 0.035 * (1 - beine);
     var cp = Math.cos(bi.pitch), sp = Math.sin(bi.pitch);
     c.setTransform(k * cp * flip, k * sp, -k * sp * flip, k * cp, Wc / 2, Wc / 2 + bob * k);
     c.lineCap = 'round'; c.lineJoin = 'round';
@@ -1243,9 +1395,10 @@
     var wurzeln = [[0.15, 0.08], [0.08, 0.1], [0.01, 0.1]], stand = [[0.28, 0.3], [0.08, 0.32], [-0.13, 0.31]];
     function fuss(i, fern) {
       var R = wurzeln[i], p;
-      if (!sitzt) {                                     // im Flug: Beine hängen, Hinterbeine länger
-        var pend = fbm(t * 2.2 + bi.seed + i * 7) * 0.02;
-        p = [R[0] - 0.05 - i * 0.03 + pend, R[1] + 0.16 + i * 0.05];
+      var pend = fbm(t * 1.8 + bi.seed + i * 7) * 0.02;
+      var flug = [R[0] - 0.05 - i * 0.03 + pend, R[1] + 0.16 + i * 0.05];     // im Flug: Beine hängen, Hinterbeine länger
+      if (!sitzt) {
+        p = [mix(flug[0], stand[i][0], beine), mix(flug[1], stand[i][1], beine)];   // beim Landen/Abheben weich zwischen beiden Haltungen
       } else {
         p = [stand[i][0], stand[i][1] - bi.ducken * 0.05];
         if (bi.akt === 'krabbeln' && bi.aktZeit < bi.aktDauer) {     // Dreifuß-Gang: drei Beine heben, drei stehen
@@ -1267,10 +1420,10 @@
     var i;
     for (i = 0; i < 3; i++) bein(c, [wurzeln[i][0] + 0.02, wurzeln[i][1] - 0.02], fuss(i, true), 0.14, 0.17, 0.028, '#140d07');
     // hinterer Flügel
-    fluegelZeichnen(c, bi, t, false, sitzt);
+    fluegelZeichnen(c, bi, t, false);
     // Hinterleib: atmet (pumpt) und kippt leicht
-    var pump = 1 + 0.035 * Math.sin(t * (sitzt ? 4.2 : 6.5) + bi.seed);
-    var kipp = sitzt ? 0.05 * Math.sin(t * 0.9 + bi.seed) + bi.ducken * 0.1 : 0.14;
+    var pump = 1 + 0.035 * Math.sin(t * mix(6.5, 4.2, beine) + bi.seed);
+    var kipp = mix(0.14, 0.05 * Math.sin(t * 0.9 + bi.seed) + bi.ducken * 0.1, beine);
     c.save(); c.translate(-0.02, 0.06); c.rotate(kipp); c.scale(1, pump); c.translate(0.02, -0.06);
     c.drawImage(T.leib.c, -T.leib.ox / BIENE_L, -T.leib.oy / BIENE_L, T.leib.c.width / T.leib.u / BIENE_L, T.leib.c.height / T.leib.u / BIENE_L);
     c.restore();
@@ -1300,11 +1453,13 @@
         c.fillStyle = pg; c.beginPath(); c.ellipse(px, py, 0.055, 0.045, 0.3, 0, Math.PI * 2); c.fill();
       }
     }
-    fluegelZeichnen(c, bi, t, true, sitzt);
+    fluegelZeichnen(c, bi, t, true);
   }
-  function fluegelZeichnen(c, bi, t, vorn, sitzt) {
+  function fluegelZeichnen(c, bi, t, vorn) {
+    var fl = bi.fluegel;
     c.save(); c.translate(0.04, -0.09);
-    if (!sitzt || bi.fluegel > 0.5) {
+    if (fl > 0.02) {
+      c.save(); c.globalAlpha = Math.min(1, fl * 1.4);
       // schneller Flügelschlag (~230/s): verschwommener Fächer + eine zarte, scharfe Momentaufnahme
       for (var k = 0; k < 6; k++) {
         c.save(); c.rotate(-1.95 + k * 0.32);
@@ -1316,15 +1471,19 @@
       c.rotate(ph);
       c.strokeStyle = 'rgba(80,70,60,0.22)'; c.fillStyle = 'rgba(235,240,255,0.10)'; c.lineWidth = 0.008;
       c.beginPath(); c.ellipse(0, -0.24, 0.08, 0.25, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-    } else {
-      // angelegt über dem Hinterleib; ab und zu ein kurzes Zucken
+      c.restore();
+    }
+    if (fl < 0.98) {
+      // angelegt über dem Hinterleib (öffnet sich beim Entfalten); ab und zu ein kurzes Zucken
+      c.save(); c.globalAlpha = 1 - fl;
       var zuck = bi.akt === 'fluegel' ? Math.sin(Math.min(1, bi.aktZeit / bi.aktDauer) * Math.PI) * 0.7 : 0;
-      c.rotate(-zuck + (vorn ? 0.1 : 0.03));
+      c.rotate(-zuck - fl * 0.9 + (vorn ? 0.1 : 0.03));
       var g = c.createLinearGradient(-0.4, 0, 0.02, 0);
       g.addColorStop(0, 'rgba(190,200,220,0.28)'); g.addColorStop(1, 'rgba(232,238,252,0.55)');
       c.fillStyle = g; c.strokeStyle = 'rgba(70,60,50,0.45)'; c.lineWidth = 0.008;
       c.beginPath(); c.ellipse(-0.19, vorn ? 0.01 : -0.015, 0.24, 0.065, 0.06, 0, Math.PI * 2); c.fill(); c.stroke();
       c.beginPath(); c.moveTo(0.01, 0); c.lineTo(-0.3, 0.012); c.moveTo(-0.08, -0.03); c.lineTo(-0.22, 0.04); c.stroke();
+      c.restore();
     }
     c.restore();
   }
@@ -1367,10 +1526,10 @@
     return Math.min(4, Math.max(1.2, maxS * dpr * 1.15));
   }
   function aufbauen() {
-    var tau = E.tropfen.an ? 1 : 0, b = boxen(W, H);
+    var tau = E.tropfen.an ? 1 : 0, b = aktuelleBoxen || layoutBerechnen();
     mitU(spriteAufloesung(b), function () {
-      if (!pflanzen.length) pflanzen = GRUPPEN.map(function (g, i) { return bauePflanze(g, b[i], E.orchideen[g.id], tau); });
-      else pflanzen.forEach(function (p, i) { p.box = b[i]; malePflanze(p, E.orchideen[p.g.id], tau); });
+      if (!pflanzen.length) pflanzen = GRUPPEN.map(function (g, i) { return bauePflanze(g, b[i], E.orchideen[g.id], tau, E.orchideen.blaetter[g.id]); });
+      else pflanzen.forEach(function (p, i) { p.box = b[i]; malePflanze(p, E.orchideen[p.g.id], tau, E.orchideen.blaetter[p.g.id]); });
     });
     fertig = true;
   }
@@ -1380,9 +1539,8 @@
   var messung = { n: 0, ms: 0 }, stillGemalt = false;
   function groesseAnpassen() {
     stillGemalt = false;
-    W = window.innerWidth; H = window.innerHeight;
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    var b = boxen(W, H);
+    var b = layoutBerechnen();
     if (pflanzen.length) pflanzen.forEach(function (p, i) { p.box = b[i]; });
   }
   function ruheEnergie() {
@@ -1413,7 +1571,7 @@
       setzeZiel({ ctx: f.cx, ox: f.rect.x, oy: f.rect.y, dpr: f.dz });
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, f.el.width, f.el.height);
-      f.pflanzen.forEach(pflanzeZeichnen);
+      f.pflanzen.forEach(function (p) { pflanzeZeichnen(p); });
       if (jetzt - f.schnappZeit > 320 && tropfen.length) {       // Schnappschuss für die Linsen der Tropfen
         f.schnappCx.clearRect(0, 0, f.schnapp.width, f.schnapp.height);
         f.schnappCx.drawImage(f.el, 0, 0, f.schnapp.width, f.schnapp.height);
@@ -1447,20 +1605,35 @@
     neuBauen();
     huelle.classList.add('bereit');
     starten();
-    var zuletzt = W;
+    var zuletzt = W, zuletztMobil = mobil;
+    function neuAnordnen() {
+      var altU = spriteAufloesung(pflanzen.map(function (p) { return p.box; }));
+      groesseAnpassen();
+      var neuU = spriteAufloesung(aktuelleBoxen);
+      if (Math.abs(neuU - altU) / altU > 0.2 || (zuletzt <= 600) !== (W <= 600) || zuletztMobil !== mobil) neuBauen();
+      else { leinwaendeAnpassen(); pose(); wege = wegePunkte(); bienenAbgleichen(); }
+      zuletzt = W; zuletztMobil = mobil;
+    }
+    init.anordnen = neuAnordnen;
     window.addEventListener('resize', function () {
+      // Handy: Adressleiste ein-/ausblenden ändert nur die Höhe -> nichts tun (sonst springen die Orchideen beim Scrollen)
+      if (mobil && window.innerWidth === zuletzt) return;
       clearTimeout(init.t);
-      init.t = setTimeout(function () {
-        var altU = spriteAufloesung(pflanzen.map(function (p) { return p.box; }));
-        groesseAnpassen();
-        var neuU = spriteAufloesung(boxen(W, H));
-        if (Math.abs(neuU - altU) / altU > 0.2 || (zuletzt <= 600) !== (W <= 600)) neuBauen();
-        else { leinwaendeAnpassen(); pose(); bienenAbgleichen(); }
-        zuletzt = W;
-      }, 150);
+      init.t = setTimeout(neuAnordnen, 150);
     });
+    // Handy: Plätze neu messen, wenn sich die Seite selbst verschiebt (Schrift geladen, Würfel bereit …)
+    if (window.ResizeObserver) {
+      var main = document.querySelector('main.start');
+      var mGr = null;
+      if (main) new ResizeObserver(function (e) {
+        var r = e[0].contentRect, neu = [Math.round(r.width), Math.round(r.height)];
+        // nur bei echten Änderungen (Breite oder deutlich andere Höhe) – nicht bei jedem Pixel der Adressleiste
+        if (mobil && (!mGr || neu[0] !== mGr[0] || Math.abs(neu[1] - mGr[1]) > 24)) { mGr = neu; clearTimeout(init.r); init.r = setTimeout(neuAnordnen, 200); }
+        else if (!mGr) mGr = neu;
+      }).observe(main);
+    }
     document.addEventListener('visibilitychange', function () { if (document.hidden) stoppen(); else starten(); });
-    window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { maus.x = e.clientX; maus.y = e.clientY; maus.t = tPhys; } }, { passive: true });
+    window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { maus.x = e.clientX; maus.y = e.clientY + (mobil ? window.scrollY : 0); maus.t = tPhys; } }, { passive: true });
   }
 
   /* ===================== VORSCHAU (Settings) ===================== */
@@ -1475,46 +1648,97 @@
     c.setTransform(d, 0, 0, d, 0, 0);
     c.drawImage(sp.c, cw / 2 - sp.ox, ch / 2 - sp.oy + s * 0.1, sp.c.width / sp.u, sp.c.height / sp.u);
   }
-  /* die drei Orchideen wie auf der Startseite angeordnet (ohne Wind, Tropfen, Bienen) */
-  var vorschauSpeicher = {};
-  function vorschauSzene(canvas, farben, markiert) {
+  /* Bereiche einer Pflanze (für Klicks und Markierung): Blüten-Traube und Blätter-Büschel, in Leinwand-Pixeln */
+  function bereicheVon(p) {
+    var xs = [], ys = [], lx = [], ly = [], b = p.box;
+    p.rispen.forEach(function (rs) { rs.blueten.forEach(function (bl) { xs.push(b.x + bl.pos[0] * b.s); ys.push(b.y + bl.pos[1] * b.s); }); });
+    p.blaetter.forEach(function (bl) { [0.25, 0.55, 0.85].forEach(function (u) { var q = blattWelt(p, bl, u, 0); lx.push(q[0]); ly.push(q[1]); }); });
+    function kreis(X, Y, extra) {
+      var mx = X.reduce(function (a, v) { return a + v; }, 0) / X.length, my = Y.reduce(function (a, v) { return a + v; }, 0) / Y.length, r = 0;
+      X.forEach(function (x, i) { r = Math.max(r, Math.hypot(x - mx, Y[i] - my)); });
+      return { x: mx, y: my, r: r + extra };
+    }
+    return { blueten: kreis(xs, ys, 46 * b.s), blaetter: kreis(lx, ly, 30 * b.s) };
+  }
+  function markierung(c, d, k, text) {     // leuchtender, gestrichelter Ring + Schein
+    c.setTransform(d, 0, 0, d, 0, 0);
+    var g = c.createRadialGradient(k.x, k.y, k.r * 0.2, k.x, k.y, k.r * 1.25);
+    g.addColorStop(0, 'rgba(94,231,242,0.16)'); g.addColorStop(0.7, 'rgba(169,139,255,0.10)'); g.addColorStop(1, 'rgba(169,139,255,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(k.x, k.y, k.r * 1.25, 0, Math.PI * 2); c.fill();
+    c.save();
+    c.shadowColor = 'rgba(94,231,242,0.9)'; c.shadowBlur = 10;
+    c.strokeStyle = 'rgba(126,240,242,0.95)'; c.lineWidth = 2; c.setLineDash([7, 5]);
+    c.beginPath(); c.arc(k.x, k.y, k.r, 0, Math.PI * 2); c.stroke();
+    c.restore();
+  }
+  function vorschauGroesse(canvas) {
     var cw = canvas.clientWidth || canvas.width, ch = canvas.clientHeight || canvas.height, d = Math.min(2, window.devicePixelRatio || 1);
-    if (canvas.width !== Math.round(cw * d)) { canvas.width = Math.round(cw * d); canvas.height = Math.round(ch * d); }
-    // wie die Startseite, aber in einem kompakten Bildformat (sonst stehen die Orchideen winzig an den Rändern)
-    var Wv = Math.min(cw, ch * 1.75), x0 = (cw - Wv) / 2;
-    var hoehen = { or: ch * 1.0, ur: ch * 0.66, ul: ch * 0.8 };
-    var b = GRUPPEN.map(function (g) {
-      var h = hoehen[g.id], s = h / g.h, w = g.w * s;
-      return { x: x0 + (g.id === 'ul' ? 34 * s : Wv - w + (g.id === 'or' ? 6 : 4)), y: g.id === 'or' ? 0 : ch - h + 4, s: s, w: w, h: h, alpha: 1 };
+    if (canvas.width !== Math.round(cw * d) || canvas.height !== Math.round(ch * d)) { canvas.width = Math.round(cw * d); canvas.height = Math.round(ch * d); }
+    return { cw: cw, ch: ch, d: d };
+  }
+  var vorschauSpeicher = {};
+  function vorschauPflanze(g, box, farbe, blatt, u) {
+    var key = g.id + '|' + farbe + '|' + blatt + '|' + u.toFixed(2) + '|' + box.s.toFixed(3);
+    var p = vorschauSpeicher[key];
+    if (!p) { p = mitU(u, function () { return bauePflanze(g, box, farbe, 0, blatt); }); vorschauSpeicher[key] = p; }
+    p.box = box; posePflanze(p);
+    var keys = Object.keys(vorschauSpeicher);
+    if (keys.length > 40) keys.slice(0, keys.length - 20).forEach(function (k2) { delete vorschauSpeicher[k2]; });
+    return p;
+  }
+  function farbenVon(o) {
+    o = o || {}; var bl = o.blaetter || {}, r = { blaetter: {} };
+    GRUPPEN.forEach(function (g) { r[g.id] = farbeGueltig(o[g.id]) ? o[g.id] : STD.orchideen[g.id]; r.blaetter[g.id] = blattGueltig(bl[g.id]) ? bl[g.id] : 'gruen'; });
+    return r;
+  }
+  /* Die drei Orchideen genau wie auf der Startseite (Bildschirm 1440 × 900, verkleinert) – Standbild ohne Wind, Tropfen, Bienen.
+     markiert = { id: 'or'|'ur'|'ul', teil: 'blueten'|'blaetter' } -> leuchtet, alles andere tritt zurück */
+  function vorschauSzene(canvas, farben, markiert, groesse) {
+    var m = vorschauGroesse(canvas), k = m.cw / 1440, f = farbenVon(farben);
+    var b = boxen(1440, 900, groesse || E.groesse.orchideen).map(function (x) { return { x: x.x * k, y: x.y * k, s: x.s * k, w: x.w * k, h: x.h * k, alpha: 1 }; });
+    var u = Math.min(3, Math.max(0.8, Math.max.apply(null, b.map(function (x) { return x.s; })) * m.d * 1.1));
+    var c = canvas.getContext('2d'), altZ = Z, altC = ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
+    setzeZiel({ ctx: c, ox: 0, oy: 0, dpr: m.d });
+    var bereiche = [];
+    GRUPPEN.forEach(function (g, i) {
+      var p = vorschauPflanze(g, b[i], f[g.id], f.blaetter[g.id], u), br = bereicheVon(p);
+      var ist = markiert && markiert.id === g.id;
+      pflanzeZeichnen(p, !markiert || (ist && markiert.teil === 'blaetter') ? 1 : 0.45, !markiert || (ist && markiert.teil === 'blueten') ? 1 : 0.45);
+      bereiche.push({ id: g.id, teil: 'blaetter', name: 'Blätter ' + g.name, x: br.blaetter.x, y: br.blaetter.y, r: br.blaetter.r });
+      bereiche.push({ id: g.id, teil: 'blueten', name: 'Blüten ' + g.name, x: br.blueten.x, y: br.blueten.y, r: br.blueten.r });
     });
-    var u = Math.min(3, Math.max(0.8, Math.max.apply(null, b.map(function (x) { return x.s; })) * d * 1.1));
+    if (markiert) bereiche.forEach(function (x) { if (x.id === markiert.id && x.teil === markiert.teil) markierung(c, m.d, x); });
+    if (altZ) setzeZiel(altZ); else { Z = null; ctx = altC; }
+    return bereiche;
+  }
+  /* Nahansicht: eine Orchidee groß, der gewählte Teil leuchtet */
+  function vorschauNah(canvas, farben, id, teil) {
+    var m = vorschauGroesse(canvas), f = farbenVon(farben), g = GRUPPEN.filter(function (x) { return x.id === id; })[0] || GRUPPEN[0];
+    var probe = vorschauPflanze(g, { x: 0, y: 0, s: 1, w: g.w, h: g.h, alpha: 1 }, f[g.id], f.blaetter[g.id], 1);
+    var br = bereicheVon(probe), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    [br.blueten, br.blaetter].forEach(function (k) { x0 = Math.min(x0, k.x - k.r); y0 = Math.min(y0, k.y - k.r); x1 = Math.max(x1, k.x + k.r); y1 = Math.max(y1, k.y + k.r); });
+    var sk = Math.min(m.cw / (x1 - x0), m.ch / (y1 - y0)) * 0.98;
+    var box = { x: (m.cw - (x1 - x0) * sk) / 2 - x0 * sk, y: (m.ch - (y1 - y0) * sk) / 2 - y0 * sk, s: sk, w: g.w * sk, h: g.h * sk, alpha: 1 };
+    var u = Math.min(3.5, Math.max(1, sk * m.d * 1.1));
+    var p = vorschauPflanze(g, box, f[g.id], f.blaetter[g.id], u);
+    var c = canvas.getContext('2d'), altZ = Z, altC = ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
+    setzeZiel({ ctx: c, ox: 0, oy: 0, dpr: m.d });
+    pflanzeZeichnen(p, teil === 'blaetter' ? 1 : 0.5, teil === 'blueten' ? 1 : 0.5);
+    if (altZ) setzeZiel(altZ); else { Z = null; ctx = altC; }
+  }
+  /* einzelnes Blatt einer Blattfarbe */
+  function vorschauBlatt(canvas, farbe) {
+    var m = vorschauGroesse(canvas), L = 200, Bb = 66, w = m.ch > m.cw ? -1.05 : -0.45;
+    var bw = L * Math.abs(Math.cos(w)) + Bb * Math.abs(Math.sin(w)), bh = L * Math.abs(Math.sin(w)) + Bb * Math.abs(Math.cos(w));
+    var sk = Math.min(m.cw / bw, m.ch / bh) * 0.92, u = Math.min(3, sk * m.d * 1.1);
+    var sp = mitU(u, function () { return maleLaub(L, Bb, 12, 909, 0, blattPalette(blattGueltig(farbe) ? farbe : 'gruen')); });
     var c = canvas.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
-    var bereiche = [];
-    var altZiel = Z, altCtx = ctx;
-    setzeZiel({ ctx: c, ox: 0, oy: 0, dpr: d });
-    GRUPPEN.forEach(function (g, i) {
-      var f = farbeGueltig(farben && farben[g.id]) ? farben[g.id] : STD.orchideen[g.id];
-      var key = g.id + '|' + f + '|' + u.toFixed(2) + '|' + cw + 'x' + ch;
-      var p = vorschauSpeicher[key];
-      if (!p) { p = mitU(u, function () { return bauePflanze(g, b[i], f, 0); }); posePflanze(p); vorschauSpeicher[key] = p; }
-      var xs = [], ys = [];
-      p.rispen.forEach(function (rs) { rs.blueten.forEach(function (bl) { xs.push(b[i].x + bl.pos[0] * b[i].s); ys.push(b[i].y + bl.pos[1] * b[i].s); }); });
-      var mx = xs.reduce(function (a, v) { return a + v; }, 0) / xs.length, my = ys.reduce(function (a, v) { return a + v; }, 0) / ys.length;
-      var rad = Math.max(Math.max.apply(null, xs) - Math.min.apply(null, xs), Math.max.apply(null, ys) - Math.min.apply(null, ys)) * 0.55 + 30 * b[i].s;
-      if (markiert === g.id) {                       // ausgewählte Orchidee leuchtet
-        ctx.setTransform(d, 0, 0, d, 0, 0);
-        var gl = ctx.createRadialGradient(mx, my, 0, mx, my, rad);
-        gl.addColorStop(0, 'rgba(94,231,242,0.28)'); gl.addColorStop(0.6, 'rgba(169,139,255,0.14)'); gl.addColorStop(1, 'rgba(169,139,255,0)');
-        ctx.fillStyle = gl; ctx.fillRect(mx - rad, my - rad, rad * 2, rad * 2);
-      }
-      pflanzeZeichnen(p);
-      bereiche.push({ id: g.id, name: g.name, x: mx, y: my, r: rad });
-    });
-    if (altZiel) setzeZiel(altZiel); else { Z = null; ctx = altCtx; }
-    var keys = Object.keys(vorschauSpeicher);
-    if (keys.length > 24) keys.slice(0, keys.length - 12).forEach(function (k) { delete vorschauSpeicher[k]; });
-    return bereiche;
+    var k = sk * m.d, cx = m.cw / 2 - Math.cos(w) * L / 2 * sk, cy = m.ch / 2 - Math.sin(w) * L / 2 * sk;
+    c.setTransform(k * Math.cos(w), k * Math.sin(w), -k * Math.sin(w), k * Math.cos(w), cx * m.d, cy * m.d);
+    c.drawImage(sp.c, -sp.ox, -sp.oy, sp.c.width / sp.u, sp.c.height / sp.u);
   }
 
   /* ===================== ÖFFENTLICH ===================== */
@@ -1533,19 +1757,31 @@
     bienenAbgleichen();
   });
   window.SynthoraWind = api('wind', function () { stillGemalt = false; });
+  /* Größe der Startseite (Inhalt zwischen den Orchideen) und der Orchideen */
+  window.SynthoraGroesse = api('groesse', function (alt, neu) {
+    document.documentElement.style.setProperty('--start-g', neu.inhalt);
+    stillGemalt = false;
+    if (fertig && init.anordnen && (alt.orchideen !== neu.orchideen || alt.inhalt !== neu.inhalt)) { clearTimeout(init.g); init.g = setTimeout(init.anordnen, 80); }
+  });
   var orchideenApi = api('orchideen', function (alt, neu) {
     stillGemalt = false;
     if (!fertig) return;
     var tau = E.tropfen.an ? 1 : 0, u = spriteAufloesung(pflanzen.map(function (p) { return p.box; }));
-    pflanzen.forEach(function (p) { if (alt[p.g.id] !== neu[p.g.id]) mitU(u, function () { malePflanze(p, neu[p.g.id], tau); }); });
+    pflanzen.forEach(function (p) {
+      var k = p.g.id;
+      if (alt[k] !== neu[k] || alt.blaetter[k] !== neu.blaetter[k]) mitU(u, function () { malePflanze(p, neu[k], tau, neu.blaetter[k]); });
+    });
   });
   window.SynthoraOrchideen = Object.assign(orchideenApi, {
     SORTEN: SORTEN_REIHE.map(function (k) { return { id: k, name: SORTEN[k].name, text: SORTEN[k].text, farbe: SORTEN[k].grund }; }),
     PLAETZE: GRUPPEN.map(function (g) { return { id: g.id, name: g.name }; }),
     gueltig: farbeGueltig,
     name: function (f) { return SORTEN.hasOwnProperty(f) ? SORTEN[f].name : String(f).toUpperCase(); },
+    BLAETTER: BLATT_REIHE.map(function (k) { return { id: k, name: BLATT_SORTEN[k].name, text: BLATT_SORTEN[k].text, farbe: BLATT_SORTEN[k].verlauf[1] }; }),
     vorschauBluete: vorschauBluete,
-    vorschauSzene: vorschauSzene
+    vorschauSzene: vorschauSzene,
+    vorschauNah: vorschauNah,
+    vorschauBlatt: vorschauBlatt
   });
   // nur lesend: Zustand für Tests und Fehlersuche
   window.SynthoraNatur = {
@@ -1563,7 +1799,7 @@
       var b = p.rispen[0].blueten[3], q = blueteWelt(p, b, 0, 0);
       return [q[0], q[1], p.blaetter[0].akt, tPhys];
     },
-    bienen: function () { return bienen.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), zustand: b.zustand, akt: b.zustand === 'sitzen' ? b.akt : null }; }); }
+    bienen: function () { return bienen.map(function (b) { return { x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, zustand: b.zustand, akt: b.zustand === 'sitzen' ? b.akt : null }; }); }
   };
 
   // Erst nach dem ersten Bild der Seite malen (blockiert nicht den Seitenaufbau)

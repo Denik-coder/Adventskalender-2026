@@ -130,8 +130,9 @@ window.SynthoraMerkenImShop = function (ZIEL) {
 
     var daten = { n: name, p: preis, w: (waehrung || 'EUR').toUpperCase().slice(0, 3), b: bild, l: link.slice(0, 2000), s: location.hostname.replace(/^www\./, '') };
     var ziel = ZIEL + '#merken=' + encodeURIComponent(JSON.stringify(daten));
-    var fenster = window.open(ziel, '_blank');
-    if (!fenster) location.href = ziel;
+    /* Bewusst location statt window.open: eine Webseite kann window.open überschreiben und auf eine
+       gefälschte Seite umleiten – location.href kann sie nicht verändern. Ziel ist immer Synthora. */
+    location.href = ziel;
   } catch (fehler) {
     alert('Synthora: Auf dieser Seite konnte der Wunsch leider nicht gelesen werden.');
   }

@@ -17,12 +17,34 @@
    ===================================================================== */
 window.SynthoraVersion = (function () {
   'use strict';
-  var VERSION = '0.12.0';
+  var VERSION = '0.13.0';
   var KANAL = 'Beta';
 
   /* Neueste Version zuerst. art: 'funktion' (neue Funktionen) | 'fix' (Fehlerbehebungen) | 'gross' (großes Update)
      farbe: zwei Farben für den Verlauf der Überschrift */
   var LOG = [
+    {
+      v: '0.13.0', datum: '2026-12-25', art: 'funktion', titel: 'Orchideen in deiner Farbe, flüssiger Wind & Euro/Dollar', farbe: ['#8a4cc6', '#5ee7f2'],
+      einleitung: 'Die Startseite wird größer und ruhiger, die Orchideen tragen deine Farben – und im Finanz-Hub siehst du immer Euro und Dollar.',
+      punkte: [
+        { icon: '🌸', titel: 'Orchideen-Farben',
+          text: 'Jede der drei Orchideen bekommt ihre eigene Farbe: echte Sorten nach Videos und Fotos – darunter die samtschwarze Orchidee mit violettem Saum –, Standardfarben oder deine selbst gemischte Farbe. Die Vorschau zeigt alle drei wie auf der Startseite.',
+          wo: 'Name → ⚙️ Settings → 🌸 Orchideen' },
+        { icon: '🍃', titel: 'Flüssige, echte Bewegung',
+          text: 'Blätter, Stiele und Blüten schwingen jetzt wie echte Pflanzen nach, Böen schwellen weich an und wandern über den Bildschirm. Nichts ruckelt oder springt mehr, und die Bewegung wiederholt sich nie – auch nicht nach einer halben Stunde.',
+          wo: 'Startseite', link: 'hauptseite.html', linkText: 'Zur Startseite' },
+        { icon: '🐝', titel: 'Lebendigere Bienen',
+          text: 'Bienen laufen mit sechs Beinen, putzen Fühler und Hinterleib, trinken mit dem Rüssel, drehen sich, ruhen auf Blättern, kreisen um Blüten, jagen sich, fliegen aus dem Bild und kommen wieder – und weichen deiner Maus aus.',
+          wo: 'Startseite · Settings → 🐝 Bienen' },
+        { icon: '💶', titel: 'Euro und Dollar zugleich',
+          text: 'Bei Aktien und Krypto steht jeder Wert in beiden Währungen: die Hauptwährung groß, die andere in Klammern dahinter. Welche groß ist, schaltest du oben im Finanz-Hub um (€ Euro / $ Dollar).',
+          wo: 'Finanz-Hub → oben rechts', link: 'finanzen.html', linkText: 'Zum Finanz-Hub' },
+        { icon: '🖥️', titel: 'Größere Startseite',
+          text: 'Überschrift, Würfel und Dashboard-Kacheln wachsen auf großen Bildschirmen mit, die Orchideen sind größer, und auf dem Handy ist alles neu angeordnet.' },
+        { icon: '🔒', titel: 'Noch sicherer',
+          text: 'Eine Sicherheitsrichtlinie erlaubt nur noch Skripte von Synthora und zwei fest geprüften Bibliotheken, deren Inhalt der Browser per Prüfsumme kontrolliert. Das Lesezeichen für die Wunschliste kann von einer Webseite nicht mehr umgeleitet werden.' }
+      ]
+    },
     {
       v: '0.12.0', datum: '2026-12-25', art: 'funktion', titel: 'Lebendige Orchideen, Bienen & Wind', farbe: ['#ff5ad8', '#5ee7f2'],
       einleitung: 'Die Startseite blüht auf: echte Phalaenopsis-Orchideen, die sich im Wind wiegen – mit Tautropfen und Honigbienen.',

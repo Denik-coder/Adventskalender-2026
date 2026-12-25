@@ -42,8 +42,11 @@ a { color: inherit; }
   position: fixed; left: 0; top: 60px; width: min(46vw, 620px); height: auto;
   opacity: 0.55; z-index: 0; pointer-events: none;
 }
-#natur { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
+#natur { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity 1.2s ease; }
 #natur.bereit { opacity: 1; }
+#natur canvas { position: absolute; display: block; }
+#natur .natur-pflanze { z-index: 1; }
+#natur .natur-biene { z-index: 2; left: 0; top: 0; will-change: transform; }
 
 /* Inhalt liegt über den Pflanzen */
 .kopf, main, footer { position: relative; z-index: 3; }
@@ -1427,3 +1430,81 @@ body.am-ziehen, body.am-ziehen * { cursor: grabbing !important; user-select: non
 .regler.mit-schalter-zeile { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .regler.mit-schalter-zeile span { display: grid; gap: 0.1rem; margin: 0; }
 .regler.mit-schalter-zeile small { font-size: 0.78rem; margin: 0; }
+
+/* =====================================================================
+   Startseite: größer und übersichtlicher – wächst mit breiten Bildschirmen
+   ===================================================================== */
+body.startseite { --start-breite: clamp(1180px, 84vw, 1600px); }
+body.startseite .kopf { padding-left: max(1rem, calc((100vw - var(--start-breite)) / 2 + 1rem)); padding-right: max(1rem, calc((100vw - var(--start-breite)) / 2 + 1rem)); }
+main.start { max-width: var(--start-breite); padding: 0 clamp(1rem, 2vw, 2.2rem) 5rem; }
+main.start .hero {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(1rem, 3vw, 4rem);
+  min-height: min(860px, calc(100vh - 210px)); padding: clamp(2rem, 5vh, 4.5rem) 0 1rem;
+}
+main.start .gruss { font-size: clamp(0.85rem, 0.85vw, 1rem); padding: 0.45rem 1.05rem; margin-bottom: clamp(1.2rem, 2.6vh, 2.1rem); backdrop-filter: blur(6px); }
+main.start .hero h1 { font-size: clamp(2.6rem, 4.7vw, 5.8rem); line-height: 1.02; letter-spacing: -0.03em; }
+main.start .hero p.unter { font-size: clamp(1.08rem, 1.3vw, 1.5rem); max-width: 34ch; margin-top: clamp(1.1rem, 2.6vh, 2.1rem); }
+main.start .buehne { max-width: min(720px, 100%); }
+main.start .kacheln-titel { margin: clamp(2rem, 5vh, 4rem) 0 clamp(1rem, 1.6vw, 1.6rem); align-items: center; }
+main.start .kacheln-titel h2 { display: flex; align-items: center; gap: 0.75rem; font-size: clamp(1.15rem, 1.25vw, 1.5rem); }
+main.start .kacheln-titel h2::before { content: ""; width: 28px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--cyan), var(--violet)); box-shadow: 0 0 10px rgba(94, 231, 242, 0.5); }
+main.start .kacheln-titel span { font-size: clamp(0.85rem, 0.85vw, 1rem); }
+main.start .kacheln { gap: clamp(1rem, 1.5vw, 1.8rem); }
+main.start .kachel-flaeche { min-height: clamp(112px, 9.5vw, 156px); padding: clamp(1.2rem, 1.6vw, 1.9rem); gap: clamp(1rem, 1.3vw, 1.5rem); }
+main.start .kachel-icon { width: clamp(54px, 4vw, 70px); height: clamp(54px, 4vw, 70px); }
+main.start .kachel-text h3 { font-size: clamp(1.2rem, 1.3vw, 1.6rem); }
+main.start .kachel-text p { font-size: clamp(0.9rem, 0.92vw, 1.08rem); }
+.kachel-pfeil {
+  position: relative; margin-left: auto; align-self: center; flex-shrink: 0; font-size: 1.3rem; line-height: 1; color: var(--text-2);
+  opacity: 0.35; transform: translateX(-4px) translateZ(16px); transition: opacity 0.3s, transform 0.3s, color 0.3s;
+}
+.kachel:hover .kachel-pfeil, .kachel:focus-visible .kachel-pfeil { opacity: 1; color: var(--cyan); transform: translateX(3px) translateZ(16px); }
+@media (max-width: 860px) {
+  main.start .hero { grid-template-columns: 1fr; min-height: 0; padding-top: 1rem; gap: 0.5rem; }
+  main.start .buehne { max-width: min(440px, 86vw); }
+  main.start .hero h1 { font-size: clamp(2.4rem, 10.5vw, 3.8rem); }
+}
+@media (max-width: 600px) {
+  main.start .kachel-flaeche { min-height: 86px; padding: 1rem 1.1rem; }
+  main.start .kachel-icon { width: 46px; height: 46px; }
+  .kachel-pfeil { opacity: 0.6; }
+}
+/* Regler mit Beschriftung an beiden Enden (z. B. Verweilen: kurz ↔ lang) */
+.regler-enden { display: flex; justify-content: space-between; margin-top: 0.3rem; font-size: 0.74rem; color: var(--text-2); }
+/* Settings › Orchideen */
+.orchideen-buehne { position: relative; margin: 0.9rem 0 0.6rem; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+  background: radial-gradient(120% 90% at 50% 40%, #121826, #090c13); }
+.orchideen-szene { display: block; width: 100%; height: clamp(220px, 30vw, 300px); cursor: pointer; }
+.orchideen-plaetze { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.orchideen-platz { display: grid; gap: 0.15rem; text-align: left; font: inherit; color: var(--text); cursor: pointer; padding: 0.55rem 0.7rem;
+  border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); transition: border-color 0.2s, background 0.2s; }
+.orchideen-platz b { font-size: 0.82rem; font-weight: 600; }
+.orchideen-platz span { font-size: 0.74rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orchideen-platz.aktiv { border-color: var(--cyan); background: rgba(94, 231, 242, 0.08); box-shadow: 0 0 0 1px rgba(94, 231, 242, 0.35) inset; }
+.orchideen-sorten { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.6rem; margin-top: 0.8rem; }
+.orchideen-sorte { display: grid; justify-items: center; gap: 0.35rem; font: inherit; color: var(--text); cursor: pointer; padding: 0.5rem 0.4rem 0.6rem;
+  border-radius: 12px; border: 1px solid var(--line); background: radial-gradient(100% 80% at 50% 35%, #141a28, #0a0d14); transition: border-color 0.2s, transform 0.2s; }
+.orchideen-sorte:hover { transform: translateY(-2px); border-color: rgba(169, 139, 255, 0.5); }
+.orchideen-sorte.aktiv { border-color: var(--cyan); box-shadow: 0 0 18px rgba(94, 231, 242, 0.18); }
+.orchideen-sorte-bild { width: 100%; max-width: 108px; aspect-ratio: 1; display: block; }
+.orchideen-sorte b { font-size: 0.76rem; font-weight: 600; text-align: center; line-height: 1.25; }
+@media (max-width: 600px) {
+  .orchideen-plaetze { grid-template-columns: 1fr; }
+  .orchideen-sorten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Finanz-Hub: Hauptwährung (groß) + andere Währung in Klammern */
+.haupt-wahl { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); }
+.haupt-wahl button { font: inherit; font-size: 0.82rem; color: var(--text-2); background: none; border: 0; cursor: pointer; padding: 0.32rem 0.75rem; border-radius: 999px; transition: background 0.2s, color 0.2s; }
+.haupt-wahl button.aktiv { color: #0a0d13; font-weight: 600; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
+.haupt-wahl button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.zeile.depot .wert, .zeile.depot .d-ek, .zeile.depot .d-abs, .d-von .d-von-ek {
+  display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 0.32em; row-gap: 0; text-align: right; white-space: nowrap;
+}
+.dw-h { font-weight: inherit; }
+.dw-n { font-size: 0.78em; font-weight: 500; color: #8a93a5; }
+.d-abs .dw-n { font-size: 0.9em; opacity: 0.8; color: inherit; }
+.zeile.depot, .depot-kopf { grid-template-columns: 46px minmax(0, 1fr) 7.6rem 7.6rem 6.6rem 6.6rem; }
+@container (max-width: 560px) {
+  .zeile.depot, .depot-kopf { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dw-n { font-size: 0.74em; }
+}

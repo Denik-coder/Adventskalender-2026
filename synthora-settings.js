@@ -1,11 +1,11 @@
 /* =====================================================================
    Synthora – Settings (auf jeder Seite über das Konto-Menü erreichbar)
-   Reiter: 🧩 Dashboard · 💧 Regentropfen · ✨ Namensstil · 🖼️ Profilbild · 📝 Über mich
+   Reiter: 🧩 Dashboard · 💧 Regentropfen · 🐝 Bienen · 🍃 Wind · ✨ Namensstil · 🖼️ Profilbild · 📝 Über mich
    * Alles ist ein Entwurf: erst „Speichern“ übernimmt es ins Konto,
      Schließen ohne Speichern verwirft (mit Nachfrage).
    * Auf der Startseite gibt es eine Live-Vorschau für Kacheln und Tropfen.
-   * 🌍 Teilen: Dashboard / Regentropfen / Namensstil einzeln auswählbar.
-   Speicherorte: profile.einstellungen (kacheln, tropfen, farben),
+   * 🌍 Teilen: Dashboard / Regentropfen / Bienen / Wind / Namensstil einzeln auswählbar.
+   Speicherorte: profile.einstellungen (kacheln, tropfen, bienen, wind, farben),
                  profile.namensstil, profile.avatar_url/avatar_privat, profile.bio
    ===================================================================== */
 window.SynthoraSettings = (function () {
@@ -15,6 +15,8 @@ window.SynthoraSettings = (function () {
   var REITER = [
     { id: 'dashboard', icon: '🧩', text: 'Dashboard' },
     { id: 'tropfen', icon: '💧', text: 'Regentropfen' },
+    { id: 'bienen', icon: '🐝', text: 'Bienen' },
+    { id: 'wind', icon: '🍃', text: 'Wind' },
     { id: 'namensstil', icon: '✨', text: 'Namensstil' },
     { id: 'profilbild', icon: '🖼️', text: 'Profilbild' },
     { id: 'ueber', icon: '📝', text: 'Über mich' }
@@ -33,6 +35,14 @@ window.SynthoraSettings = (function () {
     { feld: 'fallSichtbar', text: 'Sichtbar beim Fallen', min: 0.2, max: 3, step: 0.1, zeige: sekunden },
     { feld: 'verschwimmen', text: 'Verschwimmen', min: 0.2, max: 3, step: 0.1, zeige: sekunden }
   ];
+  var BIENEN_STD = { an: true, anzahl: 3, tempo: 1, groesse: 1, verweilen: 1 };
+  var BIENEN_REGLER = [
+    { feld: 'anzahl', text: 'Anzahl', min: 1, max: 8, step: 1, zeige: function (v) { return String(v); } },
+    { feld: 'tempo', text: 'Fluggeschwindigkeit', min: 0.4, max: 2, step: 0.1, zeige: prozent },
+    { feld: 'groesse', text: 'Größe', min: 0.6, max: 1.6, step: 0.1, zeige: prozent },
+    { feld: 'verweilen', text: 'Verweilen auf der Blüte', min: 0.3, max: 3, step: 0.1, zeige: prozent }
+  ];
+  var WIND_STD = { staerke: 1, boeen: true };
   var STANDARD_FARBEN = {
     schrift: ['#ffffff', '#5ee7f2', '#a98bff', '#ff5ad8', '#ff3b6b', '#ff9f1c', '#ffe14d', '#3dff7a', '#00ffc3', '#2ee6ff', '#4d6bff', '#c04dff', '#ffd36b', '#b8c2d6'],
     fuellung: ['#0a0d14', '#000000', '#111827', '#1e1b4b', '#2e1065', '#3b0764', '#0c4a6e', '#064e3b', '#422006', '#4c0519', '#1f2937', '#ffffff'],
@@ -70,6 +80,8 @@ window.SynthoraSettings = (function () {
     return { reihenfolge: reihe, aus: (k.aus || []).filter(function (id) { return KACHEL_IDS.indexOf(id) >= 0; }) };
   }
   function tropfenSauber(t) { return Object.assign({}, TROPFEN_STD, window.SynthoraTropfen ? window.SynthoraTropfen.standard() : {}, t || {}); }
+  function bienenSauber(b) { return Object.assign({}, BIENEN_STD, b || {}); }
+  function windSauber(w) { return Object.assign({}, WIND_STD, w || {}); }
   function bioSauber(b) {
     b = b && typeof b === 'object' ? b : {};
     return { text: String(b.text || '').slice(0, 300), alter: String(b.alter || '').slice(0, 3), geburtsort: String(b.geburtsort || '').slice(0, 40), lieblingstier: String(b.lieblingstier || '').slice(0, 40) };
@@ -86,11 +98,13 @@ window.SynthoraSettings = (function () {
   var entwurf = null, original = null, reiter = 'dashboard';
   var hochgeladen = [];             // in dieser Sitzung hochgeladene, noch nicht gespeicherte Profilbilder
 
-  function vorschauDashboard(k, t) {
+  function vorschauDashboard(k, t, b, w) {
     var SD = window.SynthoraDashboard;
     if (!SD) return;
     if (k && SD.anwenden) SD.anwenden(k);
     if (t && SD.tropfen) SD.tropfen(t);
+    if (b && SD.bienen) SD.bienen(b);
+    if (w && SD.wind) SD.wind(w);
   }
   function geaendert() {
     return Object.keys(entwurf).filter(function (k) { return !gleich(entwurf[k], original[k]); });
@@ -134,7 +148,7 @@ window.SynthoraSettings = (function () {
     var fuss = el('div', 'settings-fuss');
     d.reset = el('button', 'mini-knopf', '↺ Zurücksetzen'); d.reset.type = 'button'; d.reset.title = 'Diesen Reiter auf Standard zurücksetzen';
     d.reset.addEventListener('click', zuruecksetzen);
-    d.teilen = el('button', 'mini-knopf', '🌍 Teilen'); d.teilen.type = 'button'; d.teilen.title = 'Dashboard, Regentropfen oder Namensstil mit der Community teilen';
+    d.teilen = el('button', 'mini-knopf', '🌍 Teilen'); d.teilen.type = 'button'; d.teilen.title = 'Dashboard, Regentropfen, Bienen, Wind oder Namensstil mit der Community teilen';
     d.teilen.addEventListener('click', teilen);
     d.status = el('span', 'anpassen-status'); d.status.setAttribute('role', 'status');
     d.speichern = el('button', 'knopf knopf--voll', 'Speichern'); d.speichern.type = 'button';
@@ -148,7 +162,7 @@ window.SynthoraSettings = (function () {
     };
     d.nachZu = function () {
       // Vorschau zurücksetzen, nicht gespeicherte Uploads wegräumen
-      vorschauDashboard(original.kacheln, original.tropfen);
+      vorschauDashboard(original.kacheln, original.tropfen, original.bienen, original.wind);
       hochgeladen.forEach(function (u) { if (u !== original.avatar_url) bildLoeschen(u); });
       hochgeladen = [];
     };
@@ -163,6 +177,8 @@ window.SynthoraSettings = (function () {
     original = {
       kacheln: kachelnSauber(e.kacheln),
       tropfen: tropfenSauber(e.tropfen),
+      bienen: bienenSauber(e.bienen),
+      wind: windSauber(e.wind),
       farben: farbenSauber(e.farben),
       namensstil: D.namensstil(p.namensstil),
       avatar_url: p.avatar_url || null,
@@ -188,7 +204,7 @@ window.SynthoraSettings = (function () {
     });
     d.inhalt.innerHTML = '';
     d.inhalt.scrollTop = 0;
-    ({ dashboard: zeichneDashboard, tropfen: zeichneTropfen, namensstil: zeichneNamensstil, profilbild: zeichneProfilbild, ueber: zeichneUeber })[id]();
+    ({ dashboard: zeichneDashboard, tropfen: zeichneTropfen, bienen: zeichneBienen, wind: zeichneWind, namensstil: zeichneNamensstil, profilbild: zeichneProfilbild, ueber: zeichneUeber })[id]();
     d.reset.hidden = id === 'profilbild' || id === 'ueber';
   }
   function abschnitt(titel, text) {
@@ -243,7 +259,7 @@ window.SynthoraSettings = (function () {
     var h = el('h3', 'mit-schalter', '💧 Wassertropfen');
     h.appendChild(schalter(t.an !== false, 'Wassertropfen anzeigen', function (an) { t.an = an; gruppe.classList.toggle('aus', !an); nachTropfen(); }));
     s.appendChild(h);
-    s.appendChild(el('p', 'settings-text', 'Die Tropfen, die an den Pflanzen auf der Startseite herunterlaufen.'));
+    s.appendChild(el('p', 'settings-text', 'Die Tropfen, die über Blätter und Blüten der Orchideen auf der Startseite gleiten, sich an der Spitze sammeln und herabfallen.'));
     hinweisVorschau(s);
     var gruppe = el('div', 'regler-gruppe' + (t.an === false ? ' aus' : ''));
     REGLER.forEach(function (r) {
@@ -253,6 +269,46 @@ window.SynthoraSettings = (function () {
   }
   function nachTropfen() {
     if (window.SynthoraTropfen) entwurf.tropfen = Object.assign(entwurf.tropfen, window.SynthoraTropfen.setze(entwurf.tropfen));
+    aendern();
+  }
+
+  /* ---------- 🐝 Bienen ---------- */
+  function zeichneBienen() {
+    var b = entwurf.bienen;
+    var s = abschnitt(null);
+    var h = el('h3', 'mit-schalter', '🐝 Bienen');
+    h.appendChild(schalter(b.an !== false, 'Bienen anzeigen', function (an) { b.an = an; gruppe.classList.toggle('aus', !an); nachBienen(); }));
+    s.appendChild(h);
+    s.appendChild(el('p', 'settings-text', 'Honigbienen, die zwischen den Orchideen fliegen, vor einer Blüte schweben, landen und ein wenig herumkrabbeln.'));
+    hinweisVorschau(s);
+    var gruppe = el('div', 'regler-gruppe' + (b.an === false ? ' aus' : ''));
+    BIENEN_REGLER.forEach(function (r) {
+      gruppe.appendChild(regler(r.text, b[r.feld], r.min, r.max, r.step, r.zeige, function (v) { b[r.feld] = v; nachBienen(); }));
+    });
+    s.appendChild(gruppe);
+  }
+  function nachBienen() {
+    if (window.SynthoraBienen) entwurf.bienen = Object.assign(entwurf.bienen, window.SynthoraBienen.setze(entwurf.bienen));
+    aendern();
+  }
+
+  /* ---------- 🍃 Wind ---------- */
+  function zeichneWind() {
+    var w = entwurf.wind;
+    var s = abschnitt('🍃 Wind', 'Wie stark sich Blätter, Blütenstiele und Blüten der Orchideen im Wind bewegen. 0 % = Windstille.');
+    hinweisVorschau(s);
+    var gruppe = el('div', 'regler-gruppe');
+    gruppe.appendChild(regler('Windstärke', w.staerke, 0, 2.5, 0.1, prozent, function (v) { w.staerke = v; nachWind(); }));
+    var z = el('div', 'regler mit-schalter-zeile');
+    var k = el('span'); k.appendChild(document.createTextNode('Windböen '));
+    k.appendChild(el('small', 'settings-text', 'ab und zu ein kräftigerer Stoß'));
+    z.appendChild(k);
+    z.appendChild(schalter(w.boeen !== false, 'Windböen', function (an) { w.boeen = an; nachWind(); }));
+    gruppe.appendChild(z);
+    s.appendChild(gruppe);
+  }
+  function nachWind() {
+    if (window.SynthoraWind) entwurf.wind = Object.assign(entwurf.wind, window.SynthoraWind.setze(entwurf.wind));
     aendern();
   }
 
@@ -596,6 +652,8 @@ window.SynthoraSettings = (function () {
   function zuruecksetzen() {
     if (reiter === 'dashboard') { entwurf.kacheln = kachelnSauber(null); vorschauDashboard(entwurf.kacheln); }
     else if (reiter === 'tropfen') { entwurf.tropfen = tropfenSauber(null); nachTropfen(); }
+    else if (reiter === 'bienen') { entwurf.bienen = bienenSauber(null); nachBienen(); }
+    else if (reiter === 'wind') { entwurf.wind = windSauber(null); nachWind(); }
     else if (reiter === 'namensstil') { entwurf.namensstil = D.namensstil(null); }
     zeigeReiter(reiter); aendern();
   }
@@ -609,7 +667,7 @@ window.SynthoraSettings = (function () {
     try {
       var einst = {}, spalten = {};
       if (g.indexOf('kacheln') >= 0) einst.kacheln = kopie(entwurf.kacheln);
-      if (g.indexOf('tropfen') >= 0) einst.tropfen = kopie(entwurf.tropfen);
+      ['tropfen', 'bienen', 'wind'].forEach(function (k) { if (g.indexOf(k) >= 0) einst[k] = kopie(entwurf[k]); });
       if (g.indexOf('farben') >= 0) einst.farben = kopie(entwurf.farben);
       if (g.indexOf('namensstil') >= 0) spalten.namensstil = kopie(entwurf.namensstil);
       if (g.indexOf('avatar_url') >= 0) spalten.avatar_url = entwurf.avatar_url;
@@ -653,7 +711,7 @@ window.SynthoraSettings = (function () {
       if (!(await M.frage('Geteilt wird dein gespeicherter Stand. Jetzt erst speichern und dann teilen?', 'Speichern & teilen'))) return;
       if (!(await speichern())) return;
     }
-    window.SynthoraTeilen.oeffne('dashboard', { quelle: { kacheln: original.kacheln, tropfen: original.tropfen, namensstil: original.namensstil } });
+    window.SynthoraTeilen.oeffne('dashboard', { quelle: { kacheln: original.kacheln, tropfen: original.tropfen, bienen: original.bienen, wind: original.wind, namensstil: original.namensstil } });
   }
 
   return { oeffne: oeffne, KACHELN: KACHELN };

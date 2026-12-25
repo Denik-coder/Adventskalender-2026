@@ -78,14 +78,17 @@
     $('kachelnLeer').hidden = sichtbar > 0;
   }
 
-  /* ---------- Wassertropfen ---------- */
-  var T = window.SynthoraTropfen;
-  function tropfenAnwenden(t) { if (T) T.setze(t || T.standard()); }
+  /* ---------- Natur: Wassertropfen, Bienen, Wind ---------- */
+  function natur(api, w) { api = window[api]; if (api) api.setze(w || api.standard()); }
+  function tropfenAnwenden(t) { natur('SynthoraTropfen', t); }
+  function bienenAnwenden(b) { natur('SynthoraBienen', b); }
+  function windAnwenden(w) { natur('SynthoraWind', w); }
+  function naturAnwenden(e) { e = e || {}; tropfenAnwenden(e.tropfen); bienenAnwenden(e.bienen); windAnwenden(e.wind); }
 
   /* gespeicherten Stand sofort anwenden -> kein Springen beim Laden */
   var cacheEinst = null;
   try { cacheEinst = JSON.parse(lies(CACHE_EINST) || 'null'); } catch (e) {}
-  if (cacheEinst && lies(CACHE_NAME)) { anwenden(cacheEinst.kacheln); tropfenAnwenden(cacheEinst.tropfen); }
+  if (cacheEinst && lies(CACHE_NAME)) { anwenden(cacheEinst.kacheln); naturAnwenden(cacheEinst); }
 
   /* ---------- Anzeige je nach Login-Zustand ---------- */
   function zeigeAngemeldet(name) {
@@ -104,7 +107,7 @@
     $('anpassenKnopf2').hidden = true;
     if (S.gruss) S.gruss(null);
     anwenden(null);
-    tropfenAnwenden(null);
+    naturAnwenden(null);
   }
   if (lies(CACHE_NAME)) zeigeAngemeldet(lies(CACHE_NAME)); else zeigeAbgemeldet();
 
@@ -130,12 +133,12 @@
   }
   $('anpassenKnopf2').addEventListener('click', function () { settingsAuf('dashboard'); });
   // Live-Vorschau für die Settings
-  window.SynthoraDashboard = { anwenden: anwenden, tropfen: tropfenAnwenden };
+  window.SynthoraDashboard = { anwenden: anwenden, tropfen: tropfenAnwenden, bienen: bienenAnwenden, wind: windAnwenden };
   document.addEventListener('synthora:profil', function (e) {
     var p = e.detail; if (!p || !p.einstellungen) return;
     if (profil) profil.einstellungen = p.einstellungen;
     schreib(CACHE_EINST, JSON.stringify(p.einstellungen));
-    anwenden(p.einstellungen.kacheln); tropfenAnwenden(p.einstellungen.tropfen);
+    anwenden(p.einstellungen.kacheln); naturAnwenden(p.einstellungen);
   });
 
   /* ---------- Anmelde-Dialog ---------- */
@@ -247,7 +250,7 @@
       schreib(CACHE_NAME, profil.name);
       schreib(CACHE_EINST, JSON.stringify(profil.einstellungen));
       anwenden(profil.einstellungen.kacheln);
-      tropfenAnwenden(profil.einstellungen.tropfen);
+      naturAnwenden(profil.einstellungen);
     } catch (e) {
       console.warn('Profil konnte nicht geladen werden:', e);
       profil = { name: name, einstellungen: cacheEinst || {} };

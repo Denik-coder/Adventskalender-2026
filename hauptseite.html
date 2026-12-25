@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="synthora.css?v=20261225b">
+  <link rel="stylesheet" href="synthora.css?v=20261225c">
 
   <script type="importmap">
   {
@@ -66,16 +66,12 @@
     </g>
   </svg>
 
-  <!-- Pflanzen (werden von synthora-pflanzen.js erzeugt) + Wassertropfen-Ebene -->
-  <div id="pflanzen" aria-hidden="true"></div>
-  <canvas id="tropfen" aria-hidden="true"></canvas>
+  <!-- Orchideen, Wassertropfen und Bienen (gemalt von synthora-natur.js) -->
+  <canvas id="natur" aria-hidden="true"></canvas>
 
   <header class="kopf">
     <a class="logo" href="hauptseite.html" aria-label="Synthora – zur Startseite">
-      <picture class="logo-bild">
-        <source media="(max-width: 768px)" srcset="bilder/synthora-logo-dunkel-handy.webp">
-        <img src="bilder/synthora-logo-dunkel.webp" alt="Synthora" height="48" width="186" decoding="async" fetchpriority="high">
-      </picture>
+      <img class="logo-bild" src="bilder/synthora-logo.webp" alt="Synthora" width="186" height="48" decoding="async" fetchpriority="high">
     </a>
 
     <nav class="nav" aria-label="Hauptnavigation">
@@ -108,17 +104,10 @@
       </div>
     </div>
 
-    <button type="button" class="version-abzeichen" id="versionAbzeichen">v0.11.0 <b>Beta</b></button>
+    <button type="button" class="version-abzeichen" id="versionAbzeichen">v0.12.0 <b>Beta</b></button>
   </header>
 
   <main>
-    <!-- großes Logo ganz oben (sofort laden, kein lazy loading) -->
-    <div class="hero-logo">
-      <picture>
-        <source media="(max-width: 768px)" srcset="bilder/synthora-logo-dunkel-handy.webp">
-        <img src="bilder/synthora-logo-dunkel.webp" alt="Synthora" width="1200" height="309" loading="eager" fetchpriority="high" decoding="async">
-      </picture>
-    </div>
     <section class="hero">
       <div class="hero-text">
         <span class="gruss"><i></i><span id="gruss">Willkommen</span></span>
@@ -307,18 +296,17 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="synthora-sitzung.js?v=20261225b"></script>
-  <script src="synthora-daten.js?v=20261225b"></script>
-  <script src="synthora-pflanzen.js?v=20261225b"></script>
-  <script src="synthora-tropfen.js?v=20261225b"></script>
-  <script src="synthora.js?v=20261225b"></script>
-  <script src="synthora-konto.js?v=20261225b"></script>
-  <script src="synthora-menue.js?v=20261225b"></script>
-  <script src="synthora-farbrad.js?v=20261225b"></script>
-  <script src="synthora-profil.js?v=20261225b"></script>
-  <script src="synthora-teilen.js?v=20261225b"></script>
-  <script src="synthora-settings.js?v=20261225b"></script>
-  <script src="synthora-version.js?v=20261225b"></script>
-  <script type="module" src="synthora-wuerfel.js?v=20261225b"></script>
+  <script src="synthora-sitzung.js?v=20261225c"></script>
+  <script src="synthora-daten.js?v=20261225c"></script>
+  <script src="synthora-natur.js?v=20261225c"></script>
+  <script src="synthora.js?v=20261225c"></script>
+  <script src="synthora-konto.js?v=20261225c"></script>
+  <script src="synthora-menue.js?v=20261225c"></script>
+  <script src="synthora-farbrad.js?v=20261225c"></script>
+  <script src="synthora-profil.js?v=20261225c"></script>
+  <script src="synthora-teilen.js?v=20261225c"></script>
+  <script src="synthora-settings.js?v=20261225c"></script>
+  <script src="synthora-version.js?v=20261225c"></script>
+  <script type="module" src="synthora-wuerfel.js?v=20261225c"></script>
 </body>
 </html>

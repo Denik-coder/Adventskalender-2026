@@ -6,7 +6,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  var D = window.SynthoraDaten, M = window.SynthoraModul, S = window.SynthoraSitzung;
+  var D = window.SynthoraDaten, M = window.SynthoraModul, S = window.SynthoraSitzung, K = window.SynthoraKurse;
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- Standard-Auswahl (Gäste & neue Konten) ---------- */
@@ -49,18 +49,27 @@
   var standLetzt = null;
 
   function kopie(o) { return JSON.parse(JSON.stringify(o)); }
+  /* Aktie mit Einstand: ek = Kurs beim Hinzufügen (in ekW), seit = Datum;
+     von… = Einstand der Person, von der die Aktie aus der Community übernommen wurde */
+  var DATUM = /^\d{4}-\d{2}-\d{2}$/;
+  function aktieSauber(a) {
+    var o = { s: String(a.s), n: String(a.n || a.s) };
+    if (isFinite(a.ek) && a.ek > 0) { o.ek = Number(a.ek); o.ekW = String(a.ekW || '').slice(0, 5); o.seit = DATUM.test(a.seit) ? a.seit : K.heute(); }
+    if (isFinite(a.vonEk) && a.vonEk > 0) { o.vonEk = Number(a.vonEk); o.vonEkW = String(a.vonEkW || '').slice(0, 5); if (DATUM.test(a.vonSeit)) o.vonSeit = a.vonSeit; o.vonName = String(a.vonName || '').slice(0, 20); }
+    return o;
+  }
   function sauber(f) {
     f = f || {};
     var r = {
       basis: WAEHRUNGEN[f.basis] ? f.basis : 'EUR',
       waehrungen: (Array.isArray(f.waehrungen) ? f.waehrungen : STANDARD.waehrungen).filter(function (w) { return WAEHRUNGEN[w] && w !== (WAEHRUNGEN[f.basis] ? f.basis : 'EUR'); }),
-      aktien: (Array.isArray(f.aktien) ? f.aktien : STANDARD.aktien).filter(function (a) { return a && a.s; }),
+      aktien: (Array.isArray(f.aktien) ? f.aktien : STANDARD.aktien).filter(function (a) { return a && a.s; }).map(aktieSauber),
       krypto: (Array.isArray(f.krypto) ? f.krypto : STANDARD.krypto).filter(function (k) { return k && k.id; }),
       // aus der Community übernommene Watchlists – eigene Karten mit Herkunft
       uebernommen: (Array.isArray(f.uebernommen) ? f.uebernommen : []).filter(function (b) { return b && b.id && b.inhalt; }).map(function (b) {
         var i = b.inhalt || {};
         return { id: b.id, von_id: b.von_id || null, von_name: b.von_name || '', titel: b.titel || '', zeit: b.zeit || null,
-                 inhalt: { waehrungen: (i.waehrungen || []).filter(function (w) { return WAEHRUNGEN[w]; }), aktien: (i.aktien || []).filter(function (a) { return a && a.s; }), krypto: (i.krypto || []).filter(function (k) { return k && k.id; }) } };
+                 inhalt: { waehrungen: (i.waehrungen || []).filter(function (w) { return WAEHRUNGEN[w]; }), aktien: (i.aktien || []).filter(function (a) { return a && a.s; }).map(aktieSauber), krypto: (i.krypto || []).filter(function (k) { return k && k.id; }) } };
       })
     };
     return r;
@@ -254,11 +263,36 @@
         if (!d.fehler) D.cache.schreib('syn-aktie-' + a.s, d);
         auffrischen('a:' + a.s, alt && !alt.fehler ? alt.original : null);
       });
+      einstandErfassen();
       return;
     }
     await Promise.all(offen.map(function (a) {
       return ladeAktie(a, true).then(function (d) { aktienDaten[a.s] = d; malen(); });
     }));
+    einstandErfassen();
+  }
+
+  /* Einstandskurs merken: Aktien ohne Einstand bekommen den aktuellen Kurs + heutiges Datum.
+     Neu hinzugefügte Aktien landen so im Entwurf (gespeichert mit „Fertig“); ältere Einträge
+     werden einmalig still nachgetragen. Nur für Angemeldete. */
+  var stillSpeichern = D.entprellen(function () {
+    if (!seite.angemeldet || seite.bearbeiten) return;
+    S.speichern({ finanzen: kopie(auswahl) }).catch(function (e) { console.warn('Einstand nicht gespeichert', e); });
+  }, 1500);
+  function einstandErfassen() {
+    if (!seite.angemeldet) return;
+    var neu = 0;
+    function pruefen(a) {
+      if (a.ek) return;
+      var d = aktienDaten[a.s];
+      if (!d || d.fehler || !isFinite(d.original) || d.original <= 0) return;
+      a.ek = d.original; a.ekW = d.waehrung || ''; a.seit = K.heute(); neu++;
+    }
+    auswahl.aktien.forEach(pruefen);
+    (auswahl.uebernommen || []).forEach(function (b) { b.inhalt.aktien.forEach(pruefen); });
+    if (!neu) return;
+    alleAuffrischen('a:');
+    if (!seite.bearbeiten) stillSpeichern();
   }
 
   function standZeigen() {
@@ -336,8 +370,16 @@
     var v = inBasis(eur);
     var sub = x.s;
     if (d && !d.fehler && d.waehrung && d.waehrung.toUpperCase() !== basis()) sub += ' · ' + D.preis(d.original) + ' ' + d.waehrung;
+    var ek = [], jetzt = d && !d.fehler ? d.original : null;
+    function zeileEk(text, wert, waehr, seit) {
+      var gleicheW = !waehr || !d || !d.waehrung || waehr === d.waehrung;
+      var ch = gleicheW && jetzt !== null ? K.seitEinstand(jetzt, wert) : null;
+      ek.push({ text: text + ' ' + D.preis(wert) + ' ' + (waehr || '') + (seit ? ' · seit ' + K.datum(seit) + ' (' + K.haltedauer(seit) + ')' : ''), ch: ch });
+    }
+    if (x.ek) zeileEk(x.vonEk ? 'Dein Einstand' : 'Einstand', x.ek, x.ekW, x.seit);
+    if (x.vonEk) zeileEk('Einstand ' + (x.vonName || 'Original'), x.vonEk, x.vonEkW, x.vonSeit);
     return {
-      key: 'a:' + x.s, marke: x.s.split('.')[0].slice(0, 4), name: x.n, sub: sub,
+      key: 'a:' + x.s, marke: x.s.split('.')[0].slice(0, 4), name: x.n, sub: sub, einstand: ek, aktie: x,
       wert: v !== null ? geld(v) : (d && !d.fehler ? D.preis(d.original) + ' ' + d.waehrung : '–'), zahl: d && !d.fehler ? d.original : null,
       laedt: !d, fehler: d && d.fehler, ch: d && !d.fehler ? d.ch : null,
       index: i, laenge: auswahl.aktien.length, aktion: aktion('aktien')
@@ -383,8 +425,69 @@
     fuelleWert(w, opts);
     r.appendChild(marke); r.appendChild(mitte); r.appendChild(w); r.appendChild(aenderung(opts.ch));
     if (opts.subBreit) { s.className = 'zeile-sub'; r.appendChild(s); }   // eigene Zeile, nie abgeschnitten
-    if (seite.bearbeiten) r.appendChild(M.zeilenWerkzeuge(opts.index, opts.laenge, opts.aktion));
+    if (opts.einstand) { var ekBox = document.createElement('span'); ekBox.className = 'zeile-ek'; fuelleEinstand(ekBox, opts.einstand); r.appendChild(ekBox); }
+    if (seite.bearbeiten) {
+      var wz = M.zeilenWerkzeuge(opts.index, opts.laenge, opts.aktion);
+      if (opts.aktie && opts.aktion) wz.insertBefore(einstandKnopf(opts.aktie, r), wz.firstChild);
+      r.appendChild(wz);
+    } else if (opts.aktie) {
+      // Antippen öffnet den Kursverlauf
+      r.classList.add('klickbar'); r.tabIndex = 0; r.setAttribute('role', 'button');
+      r.setAttribute('aria-label', opts.name + ': Kursverlauf anzeigen');
+      r.title = 'Kursverlauf anzeigen';
+      var oeffnen = function () {
+        var a = opts.aktie;
+        K.chart({ s: a.s, n: a.n, ek: a.ek, ekW: a.ekW, seit: a.seit, einstandText: a.vonEk ? 'Dein Einstand' : 'Einstand',
+                  vonEk: a.vonEk, vonEkW: a.vonEkW, vonSeit: a.vonSeit, vonName: a.vonName });
+      };
+      r.addEventListener('click', function (e) { if (!e.target.closest('a, button')) oeffnen(); });
+      r.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); oeffnen(); } });
+    }
     return r;
+  }
+  function fuelleEinstand(box, liste) {
+    box.innerHTML = '';
+    liste.forEach(function (e) {
+      var z = document.createElement('span'); z.className = 'ek-zeile';
+      var t = document.createElement('span'); t.textContent = e.text; z.appendChild(t);
+      var c = document.createElement('b');
+      c.className = 'ch ' + (e.ch === null ? 'leer' : K.chKlasse(e.ch)); c.textContent = e.ch === null ? '' : K.prozent(e.ch);
+      c.title = 'Veränderung seit dem Einstand';
+      z.appendChild(c);
+      box.appendChild(z);
+    });
+  }
+  /* Einstand von Hand ändern (nur im Bearbeiten-Modus, eigene Aktien) */
+  function einstandKnopf(a, zeileEl) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'rein ek-knopf'; b.textContent = '✎ Einstand';
+    b.title = 'Einstandskurs und Datum ändern'; b.setAttribute('aria-label', 'Einstand von ' + a.n + ' ändern');
+    b.addEventListener('click', function () {
+      var alt = zeileEl.querySelector('.ek-form'); if (alt) { alt.remove(); return; }
+      var f = document.createElement('form'); f.className = 'ek-form';
+      var d = aktienDaten[a.s];
+      var waehr = a.ekW || (d && d.waehrung) || '';
+      var l1 = document.createElement('label'); l1.textContent = 'Einstandskurs' + (waehr ? ' (' + waehr + ')' : '');
+      var p = document.createElement('input'); p.type = 'text'; p.inputMode = 'decimal'; p.required = true;
+      p.value = a.ek ? String(a.ek).replace('.', ',') : d && !d.fehler ? String(d.original).replace('.', ',') : '';
+      l1.appendChild(p);
+      var l2 = document.createElement('label'); l2.textContent = 'Gekauft am';
+      var t = document.createElement('input'); t.type = 'date'; t.value = a.seit || K.heute(); t.max = K.heute();
+      l2.appendChild(t);
+      var ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'mini-knopf'; ok.textContent = '✓ Übernehmen';
+      f.appendChild(l1); f.appendChild(l2); f.appendChild(ok);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = Number(p.value.replace(/\./g, '').replace(',', '.'));
+        if (!isFinite(v) || v <= 0) { p.setCustomValidity('Bitte einen Kurs größer 0 eingeben'); p.reportValidity(); return; }
+        a.ek = v; a.ekW = waehr; a.seit = DATUM.test(t.value) ? t.value : K.heute();
+        geaendert();
+      });
+      p.addEventListener('input', function () { p.setCustomValidity(''); });
+      zeileEl.appendChild(f);
+      p.focus(); p.select();
+    });
+    return b;
   }
   function fuelleWert(w, opts) {
     if (opts.laedt) w.innerHTML = '<i class="lade"></i>';
@@ -398,7 +501,14 @@
     var zeilen = document.querySelectorAll('.zeile[data-key="' + key.replace(/"/g, '') + '"]');
     var o = datenFuer(key);
     if (!zeilen.length || !o) { malen(); return; }
-    Array.prototype.forEach.call(zeilen, function (r) { zeileAuffrischen(r, o, alteZahl); });
+    Array.prototype.forEach.call(zeilen, function (r) {
+      var eigen = o;
+      if (r.dataset.block !== undefined) {               // Zeile einer übernommenen Karte: eigener Eintrag (anderer Einstand)
+        var bl = (auswahl.uebernommen || [])[Number(r.dataset.block)], x = bl && bl.inhalt[r.dataset.typ][Number(r.dataset.idx)];
+        if (x) eigen = r.dataset.typ === 'aktien' ? datenAktie(x, 0) : r.dataset.typ === 'krypto' ? datenKrypto(x, 0) : datenWaehrung(x, 0);
+      }
+      zeileAuffrischen(r, eigen, alteZahl);
+    });
   }
   function zeileAuffrischen(r, o, alteZahl) {
     var w = r.querySelector('.wert');
@@ -406,6 +516,8 @@
     setzeAenderung(r.querySelector('.ch'), o.ch);
     var sub = r.querySelector('.zeile-sub') || r.querySelector('.mitte small');
     if (sub) sub.textContent = o.sub || '';
+    var ekBox = r.querySelector('.zeile-ek');
+    if (ekBox && o.einstand) fuelleEinstand(ekBox, o.einstand);
     if (alteZahl !== null && alteZahl !== undefined && o.zahl !== null && o.zahl !== alteZahl) {
       w.classList.remove('blink-hoch', 'blink-runter'); void w.offsetWidth;
       w.classList.add(o.zahl > alteZahl ? 'blink-hoch' : 'blink-runter');
@@ -482,6 +594,7 @@
         art.appendChild(Object.assign(document.createElement('p'), { className: 'ue-teil', textContent: titel }));
         eintraege.forEach(function (x, i) {
           var z = zeile(Object.assign(datenFn(x, i), { aktion: null }));
+          z.dataset.block = bi; z.dataset.typ = typ; z.dataset.idx = i;
           var alt = z.querySelector('.zeile-werkzeuge'); if (alt) alt.remove();
           if (seite.bearbeiten) z.appendChild(ueWerkzeuge(bi, typ, i, x));
           art.appendChild(z);

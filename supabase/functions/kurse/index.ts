@@ -17,6 +17,8 @@
 //  Aufruf (POST, JSON):
 //    { "symbole": ["AAPL", "SAP.DE"] }  -> { "kurse": { "AAPL": {preis, waehrung, ch, name}, ... } }
 //    { "suche": "apple" }               -> { "treffer": [ {symbol, name, boerse, typ}, ... ] }
+//    { "verlauf": "AAPL", "zeitraum": "1y" } -> { "verlauf": { waehrung, punkte: [[zeitMs, kurs], ...], name } }
+//        zeitraum: 1d, 5d, 1mo, 6mo, 1y, 5y, 10y, max
 // =====================================================================
 
 const FINNHUB_KEY = Deno.env.get("FINNHUB_KEY") ?? "";
@@ -86,6 +88,29 @@ async function kurs(symbol: string): Promise<Kurs | null> {
   return d;
 }
 
+// Kursverlauf (Chart) über Yahoo – kurze Zeiträume fein, lange grob aufgelöst
+const INTERVALL: Record<string, string> = { "1d": "5m", "5d": "30m", "1mo": "1d", "6mo": "1d", "1y": "1d", "5y": "1wk", "10y": "1wk", "max": "1mo" };
+const verlaufCache = new Map<string, { t: number; d: unknown }>();
+async function verlauf(symbol: string, zeitraum: string) {
+  const key = symbol + "|" + zeitraum;
+  const c = verlaufCache.get(key);
+  const haltbar = zeitraum === "1d" ? 60e3 : zeitraum === "5d" ? 300e3 : 3600e3;
+  if (c && Date.now() - c.t < haltbar) return c.d;
+  for (const host of ["query1", "query2"]) {
+    const j = await holeJson(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${zeitraum}&interval=${INTERVALL[zeitraum]}&includePrePost=false`, 10000);
+    const r = j?.chart?.result?.[0];
+    if (!r?.timestamp) continue;
+    const close: (number | null)[] = r.indicators?.quote?.[0]?.close ?? [];
+    const punkte: [number, number][] = [];
+    r.timestamp.forEach((t: number, i: number) => { const v = close[i]; if (typeof v === "number" && v > 0) punkte.push([t * 1000, Math.round(v * 10000) / 10000]); });
+    if (punkte.length < 2) continue;
+    const d = { waehrung: r.meta?.currency ?? "", punkte, name: r.meta?.longName ?? r.meta?.shortName ?? null };
+    verlaufCache.set(key, { t: Date.now(), d });
+    return d;
+  }
+  return null;
+}
+
 async function suche(q: string) {
   const j = await holeJson(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=10&newsCount=0&lang=de-DE&region=DE`);
   if (j?.quotes) {
@@ -114,6 +139,14 @@ Deno.serve(async (req) => {
     if (q.length < 1) return antwort({ treffer: [] });
     const treffer = await suche(q);
     return treffer === null ? antwort({ fehler: "Suche nicht erreichbar" }, 502) : antwort({ treffer });
+  }
+
+  if (typeof body?.verlauf === "string") {
+    const sym = body.verlauf.trim().toUpperCase();
+    const z = typeof body.zeitraum === "string" && INTERVALL[body.zeitraum] ? body.zeitraum : "1y";
+    if (!SYMBOL_MUSTER.test(sym)) return antwort({ fehler: "Ungültiges Kürzel" }, 400);
+    const v = await verlauf(sym, z);
+    return antwort({ verlauf: v });          // null = nichts gefunden (kein 404: das hieße „Funktion fehlt“)
   }
 
   const symbole: string[] = Array.isArray(body?.symbole) ? body.symbole : [];

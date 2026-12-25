@@ -111,6 +111,7 @@ window.SynthoraMenue = (function () {
       }
       eintrag('⚙️ Settings', 'settings');
       eintrag('👤 Mein Profil', 'profil');
+      eintrag('✨ Neuigkeiten', 'neuigkeiten');
       menue.appendChild(document.createElement('hr'));
       var ab = eintrag('↩ Abmelden', 'abmelden'); ab.className = 'abmelden';
       box.appendChild(menue);
@@ -135,6 +136,7 @@ window.SynthoraMenue = (function () {
       if (art === 'settings') oeffneSettings();
       else if (art === 'profil') oeffneMeinProfil();
       else if (art === 'abmelden') abmelden();
+      else if (art === 'neuigkeiten' && window.SynthoraVersion) window.SynthoraVersion.verlauf();
     });
   }
   function menueZu() {

@@ -1,0 +1,247 @@
+/* =====================================================================
+   Synthora – Version & Neuigkeiten
+   ---------------------------------------------------------------------
+   VERSIONSNUMMER (Semantic Versioning):  HAUPT.FUNKTION.FEHLERBEHEBUNG
+     * 0.x.y  = Beta: Synthora wächst noch, Dinge können sich ändern
+     * neue Funktionen       -> mittlere Zahl +1, letzte auf 0   (0.9.0 -> 0.10.0)
+     * nur Fehlerbehebungen  -> letzte Zahl +1                   (0.9.0 -> 0.9.1)
+     * 1.0.0                 = erste stabile Version („fertig“)
+   BEI JEDEM UPDATE: oben in LOG einen Eintrag ergänzen und VERSION erhöhen.
+   ---------------------------------------------------------------------
+   * Abzeichen „v0.9.0 Beta“ oben rechts (Element #versionAbzeichen)
+   * Angemeldete sehen nach einem Update beim Start „Was ist neu“
+     – Schließen: kommt beim nächsten Start wieder
+     – „Gelesen“ ankreuzen + Schließen: erst wieder beim nächsten Update
+     gemerkt wird das im Konto: einstellungen.neuigkeiten.gemerkt
+   * SynthoraVersion.verlauf() zeigt alle Versionen
+   ===================================================================== */
+window.SynthoraVersion = (function () {
+  'use strict';
+  var VERSION = '0.9.0';
+  var KANAL = 'Beta';
+
+  /* Neueste Version zuerst. art: 'funktion' (neue Funktionen) | 'fix' (Fehlerbehebungen) | 'gross' (großes Update)
+     farbe: zwei Farben für den Verlauf der Überschrift */
+  var LOG = [
+    {
+      v: '0.9.0', datum: '2026-12-25', art: 'funktion', titel: 'Kurs-Charts & Einstandskurse', farbe: ['#5ee7f2', '#3ee08f'],
+      einleitung: 'Dein Finanz-Hub wird zum Depot-Begleiter: Charts für jede Aktie und deine Performance seit dem Kauf.',
+      punkte: [
+        { icon: '📈', titel: 'Kursverlauf für jede Aktie',
+          text: 'Tippe im Finanz-Hub auf eine Aktie und es öffnet sich ein interaktiver Chart – von heute bis zum gesamten Verlauf (1T, 5T, 1M, 6M, 1J, 5J, 10J, Max). Fahr mit Maus oder Finger über die Linie, um Kurs und Datum an jeder Stelle zu sehen.',
+          wo: 'Finanz-Hub → auf eine Aktie tippen', link: 'finanzen.html', linkText: 'Zum Finanz-Hub' },
+        { icon: '🎯', titel: 'Einstandskurs & Performance',
+          text: 'Synthora merkt sich automatisch den Kurs und das Datum, zu dem du eine Aktie in deine Watchlist legst. Unter jeder Aktie steht jetzt zusätzlich, wie viel sie seitdem gewonnen oder verloren hat – und wie lange du sie schon hältst. Für deine bisherigen Aktien wurde der Kurs vom ersten Öffnen nach dem Update eingetragen.',
+          wo: 'Ändern: Finanz-Hub → ✎ Bearbeiten → „✎ Einstand“' },
+        { icon: '⏳', titel: 'Haltedauer in der Community',
+          text: 'Geteilte Watchlists zeigen jetzt zu jeder Aktie Live-Kurs, Einstand, Haltedauer und Performance. Übernimmst du eine Watchlist, siehst du beide Einstände: den der anderen Person und deinen eigenen vom Tag der Übernahme – auch als Linien im Chart.',
+          wo: 'Community → einen 💰 Finanzen-Beitrag öffnen', link: 'community.html', linkText: 'Zur Community' },
+        { icon: '✨', titel: 'Versionen & Neuigkeiten',
+          text: 'Synthora hat jetzt eine Versionsnummer. Nach jedem Update zeigt dir dieses Fenster, was neu ist und wo du es findest. Alle früheren Versionen siehst du jederzeit mit einem Klick auf die Versionsnummer.',
+          wo: 'Startseite → oben rechts „v' + VERSION + '“ · oder Menü → ✨ Neuigkeiten' },
+        { icon: '🌌', titel: 'Neue Begrüßung',
+          text: 'Die Startseite begrüßt dich mit „Your Digital Universe Begins Here“.', wo: 'Startseite' }
+      ]
+    },
+    {
+      v: '0.8.0', datum: '2026-11-29', art: 'funktion', titel: 'Settings, Profile & Clubs', farbe: ['#a98bff', '#ff5ad8'],
+      punkte: [
+        { icon: '⚙️', titel: 'Settings', text: 'Dashboard, Regentropfen, Namensstil, Profilbild und Über mich an einem Ort – auf jeder Seite erreichbar.', wo: 'Name oben rechts → ⚙️ Settings' },
+        { icon: '🌈', titel: 'Namensstil', text: '15 Schriftarten, RGB-Effekte wie Welle oder Atmen, Farbkreis und bis zu 10 eigene Farben für Schrift, Füllung und Rand.', wo: 'Settings → ✨ Namensstil' },
+        { icon: '🖼️', titel: 'Profilbild & Über mich', text: 'Eigenes Profilbild (auch privat) und eine Bio mit Alter, Geburtsort und Lieblingstier.', wo: 'Settings → 🖼️ Profilbild / 📝 Über mich' },
+        { icon: '🟢', titel: 'Online-Status & Mitglieder', text: 'Grüner oder roter Punkt im Profil und eine Liste aller Mitglieder.', wo: 'Community → 👥 Mitglieder' },
+        { icon: '🛡️', titel: 'Clubs', text: 'Clubs gründen und beitreten, mit eigenem Chat und Clubanführer.', wo: 'Community → 🛡️ Clubs' },
+        { icon: '🎁', titel: 'Drag & Drop', text: 'Wünsche per Ziehen sortieren, Top-Wünsche in einem eigenen Bereich.', wo: 'Wunschliste' }
+      ]
+    },
+    {
+      v: '0.7.0', datum: '2026-11-29', art: 'funktion', titel: 'Community-Feinschliff', farbe: ['#ff5ad8', '#ff9f1c'],
+      punkte: [
+        { icon: '💡', titel: 'Leuchtende Namen', text: 'Ersteller-Namen leuchten mit farbigem Rahmen.' },
+        { icon: '📥', titel: 'Übernommenes getrennt', text: 'Aus der Community übernommene Listen, Watchlists und Orte stehen in eigenen Bereichen – mit Herkunft.' },
+        { icon: '📋', titel: 'Wünsche kopieren', text: 'Ein Wunsch kann in mehrere Listen gleichzeitig kopiert werden.' }
+      ]
+    },
+    {
+      v: '0.6.0', datum: '2026-11-29', art: 'funktion', titel: 'Die Community ist da', farbe: ['#ff9f1c', '#ffe14d'],
+      punkte: [
+        { icon: '🌍', titel: 'Teilen', text: 'Wunschlisten, Watchlists, Wetter-Orte und Looks mit allen Mitgliedern teilen.' },
+        { icon: '❤️', titel: 'Likes & Kommentare', text: 'Beiträge und Kommentare liken, mitdiskutieren.' },
+        { icon: '🎁', titel: '„Ich schenke das“', text: 'Wünsche heimlich reservieren – der Besitzer sieht es nicht.' }
+      ]
+    },
+    {
+      v: '0.5.0', datum: '2026-11-28', art: 'funktion', titel: 'Merken-Knopf', farbe: ['#ffe14d', '#3dff7a'],
+      punkte: [{ icon: '🔖', titel: 'Aus jedem Shop merken', text: 'Ein Lesezeichen übernimmt Name, Bild und Preis direkt aus dem Shop in deine Wunschliste.', wo: 'Wunschliste → 🔖 Merken-Knopf' }]
+    },
+    {
+      v: '0.4.1', datum: '2026-11-28', art: 'fix', titel: 'Fehlerbehebungen Wunschliste', farbe: ['#8fa3bf', '#b8c2d6'],
+      punkte: [{ icon: '🔧', titel: 'Besser und stabiler', text: 'Preise werden zuverlässiger erkannt, Bilder vollständig angezeigt, Bild-Links funktionieren.' }]
+    },
+    {
+      v: '0.4.0', datum: '2026-11-28', art: 'funktion', titel: 'Wunschliste', farbe: ['#3dff7a', '#00ffc3'],
+      punkte: [{ icon: '🎁', titel: 'Eigene Wunschlisten', text: 'Mehrere Listen, Bilder, „Infos holen“ aus Shop-Links, Top-Wünsche, Erfüllt und Gesamtpreis.' }]
+    },
+    {
+      v: '0.3.1', datum: '2026-11-28', art: 'fix', titel: 'Fehlerbehebungen Finanzen', farbe: ['#8fa3bf', '#b8c2d6'],
+      punkte: [{ icon: '🔧', titel: 'Korrekte Tagesänderung', text: 'Die Veränderung der Aktien bezieht sich jetzt richtig auf den letzten Handelstag.' }]
+    },
+    {
+      v: '0.3.0', datum: '2026-11-28', art: 'funktion', titel: 'Finanz-Hub & Wetter', farbe: ['#4d6bff', '#5ee7f2'],
+      punkte: [{ icon: '💰', titel: 'Deine Auswahl', text: 'Eigene Aktien, Kryptos (live) und Währungen mit Basiswährung, eigene Wetter-Orte.' }]
+    },
+    {
+      v: '0.2.0', datum: '2026-11-28', art: 'funktion', titel: 'Konten', farbe: ['#00ffc3', '#5ee7f2'],
+      punkte: [{ icon: '👤', titel: 'Anmelden', text: 'Konto mit Name und Passwort, Gastzugang und gespeicherte Einstellungen.' }]
+    },
+    {
+      v: '0.1.0', datum: '2026-11-28', art: 'gross', titel: 'Synthora startet', farbe: ['#5ee7f2', '#a98bff'],
+      punkte: [{ icon: '🧊', titel: 'Die neue Startseite', text: 'Hochglanz-Zauberwürfel, Kacheln für alle Bereiche und Wassertropfen an den Pflanzen.' }]
+    }
+  ];
+  var ART = { funktion: 'Neue Funktionen', fix: 'Fehlerbehebungen', gross: 'Großes Update' };
+
+  /* 0.10.0 > 0.9.0 – Zahl für Zahl vergleichen */
+  function vergleiche(a, b) {
+    var x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (var i = 0; i < 3; i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; }
+    return 0;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; }
+  function datum(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }); }
+
+  function versionBlock(e, offenStart) {
+    var sec = el('details', 'nv-version nv-' + e.art);
+    sec.open = !!offenStart;
+    sec.style.setProperty('--nv1', e.farbe[0]); sec.style.setProperty('--nv2', e.farbe[1]);
+    var kopf = el('summary', 'nv-kopf');
+    kopf.appendChild(el('span', 'nv-nummer', 'v' + e.v));
+    var t = el('span', 'nv-titel');
+    t.appendChild(el('b', null, e.titel));
+    t.appendChild(el('small', null, ART[e.art] + ' · ' + datum(e.datum)));
+    kopf.appendChild(t);
+    kopf.appendChild(el('span', 'nv-pfeil', '▾'));
+    sec.appendChild(kopf);
+    if (e.einleitung) sec.appendChild(el('p', 'nv-einleitung', e.einleitung));
+    var g = el('div', 'nv-punkte');
+    e.punkte.forEach(function (p) {
+      var k = el('div', 'nv-punkt');
+      k.appendChild(el('span', 'nv-icon', p.icon));
+      var txt = el('div', 'nv-text');
+      txt.appendChild(el('b', null, p.titel));
+      txt.appendChild(el('p', null, p.text));
+      if (p.wo) { var wo = el('p', 'nv-wo'); wo.appendChild(el('span', null, '📍 ')); wo.appendChild(document.createTextNode(p.wo)); txt.appendChild(wo); }
+      if (p.link) {
+        var a = el('a', 'nv-link', (p.linkText || 'Ausprobieren') + ' →');
+        a.href = p.link;
+        txt.appendChild(a);
+      }
+      k.appendChild(txt);
+      g.appendChild(k);
+    });
+    sec.appendChild(g);
+    return sec;
+  }
+
+  /* ---------- Fenster ---------- */
+  var d = null, merken = null;
+  function bauen() {
+    d = window.SynthoraMenue.dialog({ klasse: 's-neuigkeiten', boxKlasse: 'neuigkeiten-box' });
+    d.kopf = el('div', 'nv-oben'); d.box.appendChild(d.kopf);
+    d.liste = el('div', 'nv-liste'); d.box.appendChild(d.liste);
+    d.fuss = el('div', 'nv-fuss'); d.box.appendChild(d.fuss);
+  }
+  function kopfZeigen(titel, unter) {
+    d.kopf.innerHTML = '';
+    d.kopf.appendChild(el('span', 'nv-label', '✨ Was ist neu'));
+    var h = el('h2', null, titel);
+    h.appendChild(el('span', 'nv-kanal', KANAL));
+    d.kopf.appendChild(h);
+    if (unter) d.kopf.appendChild(el('p', null, unter));
+  }
+
+  /* Popup nach einem Update (nur für angemeldete Nutzer) */
+  function neuigkeiten(eintraege, profil) {
+    if (!d) bauen();
+    kopfZeigen('Synthora ' + VERSION, eintraege.length > 1
+      ? 'Seit deinem letzten Besuch gab es ' + eintraege.length + ' Updates. Hier ist alles, was sich geändert hat.'
+      : 'Das ist neu in dieser Version.');
+    d.liste.innerHTML = '';
+    eintraege.forEach(function (e, i) { d.liste.appendChild(versionBlock(e, i === 0)); });
+    d.fuss.innerHTML = '';
+    var l = el('label', 'nv-merken');
+    merken = document.createElement('input'); merken.type = 'checkbox';
+    l.appendChild(merken);
+    l.appendChild(el('span', null, 'Gelesen – erst beim nächsten Update wieder anzeigen'));
+    var alle = el('button', 'mini-knopf', 'Alle Versionen'); alle.type = 'button';
+    alle.addEventListener('click', function () { verlauf(true); });
+    var zu = el('button', 'knopf knopf--klein', 'Schließen'); zu.type = 'button';
+    zu.addEventListener('click', function () { d.zu(); });
+    d.fuss.appendChild(l); d.fuss.appendChild(alle); d.fuss.appendChild(zu);
+    d.nachZu = function () {
+      if (merken && merken.checked) {
+        var e = Object.assign({}, (profil.einstellungen || {}).neuigkeiten || {}, { gemerkt: VERSION });
+        window.SynthoraSitzung.speichern({ neuigkeiten: e }).then(function (neu) { profil.einstellungen = neu; }, function (x) { console.warn(x); });
+      }
+      merken = null;
+    };
+    d.auf('.knopf');
+  }
+
+  /* Alle Versionen (über das Abzeichen oder das Menü) */
+  function verlauf(behalteMerken) {
+    if (!d) bauen();
+    kopfZeigen('Alle Versionen', 'Synthora ist in der Beta (Version 0.x). Jede Version mit allem, was neu ist – die neueste oben.');
+    d.liste.innerHTML = '';
+    LOG.forEach(function (e, i) { d.liste.appendChild(versionBlock(e, i === 0)); });
+    var info = el('p', 'nv-erklaerung');
+    info.textContent = 'So liest du die Versionsnummer: Hauptversion.Funktionsupdate.Fehlerbehebung. Neue Funktionen erhöhen die mittlere Zahl, reine Fehlerbehebungen die letzte. Die 0 vorne bedeutet Beta – mit 1.0.0 gilt Synthora als fertig und stabil.';
+    d.liste.appendChild(info);
+    if (!behalteMerken) {
+      d.fuss.innerHTML = '';
+      var zu = el('button', 'knopf knopf--klein', 'Schließen'); zu.type = 'button';
+      zu.addEventListener('click', function () { d.zu(); });
+      d.fuss.appendChild(zu);
+      d.nachZu = null;
+    }
+    if (!d.offen) d.auf('.knopf'); else d.liste.scrollTop = 0;
+  }
+
+  function abzeichen() {
+    var b = document.getElementById('versionAbzeichen');
+    if (!b) return;
+    b.textContent = '';
+    b.appendChild(document.createTextNode('v' + VERSION));
+    b.appendChild(el('b', null, KANAL));
+    b.title = 'Synthora ' + VERSION + ' ' + KANAL + ' – alle Neuigkeiten ansehen';
+    b.setAttribute('aria-label', 'Version ' + VERSION + ' ' + KANAL + ', Neuigkeiten ansehen');
+    b.addEventListener('click', function () { verlauf(); });
+  }
+
+  /* Beim Start: Was ist seit dem letzten „Gelesen“ neu? (einmal pro Besuch) */
+  function pruefen() {
+    var S = window.SynthoraSitzung;
+    if (!S || !S.bereit) return;
+    var MERK = 'synthora-neuigkeiten-gezeigt';
+    try { if (sessionStorage.getItem(MERK) === VERSION) return; } catch (e) {}
+    S.bereit.then(function (s) {
+      if (!s) return;
+      var st = (s.profil.einstellungen || {}).neuigkeiten || {};
+      var gemerkt = typeof st.gemerkt === 'string' && /^\d+\.\d+\.\d+$/.test(st.gemerkt) ? st.gemerkt : null;
+      if (gemerkt && vergleiche(gemerkt, VERSION) >= 0) return;
+      // noch nie „Gelesen“ angekreuzt: nur die aktuelle Version zeigen, sonst alles seit dem letzten „Gelesen“
+      var neu = gemerkt ? LOG.filter(function (e) { return vergleiche(e.v, gemerkt) > 0 && vergleiche(e.v, VERSION) <= 0; }) : LOG.filter(function (e) { return e.v === VERSION; });
+      if (!neu.length) return;
+      try { sessionStorage.setItem(MERK, VERSION); } catch (e) {}
+      setTimeout(function () { if (!document.querySelector('.dialog.offen')) neuigkeiten(neu, s.profil); }, 900);
+    });
+  }
+
+  function start() {
+    abzeichen(); pruefen();
+    document.addEventListener('synthora:sitzung', function (e) { if (e.detail) pruefen(); });   // gerade angemeldet
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  return { VERSION: VERSION, KANAL: KANAL, LOG: LOG, vergleiche: vergleiche, verlauf: function () { verlauf(); }, pruefen: pruefen };
+})();

@@ -41,6 +41,12 @@ window.SynthoraTeilen = (function () {
     if (art === 'finanzen') {
       var o = { basis: q.basis || 'EUR', teile: gewaehlt.slice() };
       gewaehlt.forEach(function (k) { o[k] = kopie(q[k] || []); });
+      // Aktien mit eigenem Einstand (Kurs + seit wann) teilen – übernommene Einstände anderer nicht weitergeben
+      if (o.aktien) o.aktien = o.aktien.map(function (a) {
+        var x = { s: a.s, n: a.n };
+        if (a.ek) { x.ek = a.ek; x.ekW = a.ekW || ''; x.seit = a.seit || null; }
+        return x;
+      });
       return o;
     }
     if (art === 'wetter') return { orte: kopie(q.orte || []) };

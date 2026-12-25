@@ -332,7 +332,7 @@
         'Häufigkeit ' + Math.round((tr.haeufigkeit || 1) * 100) + ' %', 'Sichtbar beim Fallen ' + (tr.fallSichtbar || 0.9) + ' s', 'Verschwimmen ' + (tr.verschwimmen || 1.1) + ' s']);
       if (dt.indexOf('orchideen') >= 0) {
         var oc = D.orchideen(i.orchideen);
-        gruppe(t3, '🌸 Orchideen', Object.keys(D.ORCHIDEEN.plaetze).map(function (k) { return D.ORCHIDEEN.plaetze[k] + ': ' + D.orchideenName(oc[k]); }));
+        gruppe(t3, '🌸 Orchideen', Object.keys(D.ORCHIDEEN.plaetze).map(function (k) { return D.ORCHIDEEN.plaetze[k] + ': ' + D.orchideenName(oc[k]) + ' · Blätter ' + D.blattName(oc.blaetter[k]); }));
       }
       var bi = i.bienen;
       if (dt.indexOf('bienen') >= 0) gruppe(t3, '🐝 Bienen', !bi ? ['Standard'] : bi.an === false ? ['ausgeschaltet'] : [

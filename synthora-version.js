@@ -17,12 +17,35 @@
    ===================================================================== */
 window.SynthoraVersion = (function () {
   'use strict';
-  var VERSION = '0.13.0';
+  var VERSION = '0.14.0';
   var KANAL = 'Beta';
 
   /* Neueste Version zuerst. art: 'funktion' (neue Funktionen) | 'fix' (Fehlerbehebungen) | 'gross' (großes Update)
      farbe: zwei Farben für den Verlauf der Überschrift */
   var LOG = [
+    {
+      v: '0.14.0', datum: '2026-12-25', art: 'funktion', titel: 'Leuchtende Leiterbahnen, Blattfarben & ruhigere Bienen', farbe: ['#5ee7f2', '#b98bff'],
+      einleitung: 'Oben links leuchtet es jetzt wie ein LED-Streifen, die Orchideen bekommen farbige Blätter – und auf dem Handy bleibt alles ruhig an seinem Platz.',
+      punkte: [
+        { icon: '💡', titel: 'Leuchtende Leiterbahnen',
+          text: 'Das Muster oben links besteht jetzt aus Glasröhren, durch die Licht wandert wie bei einem LED-Streifen – mit leuchtenden Endkappen und feinen, eingeätzten Bahnen. Effekt (Lauflicht, Farbwelle, Atmen, Ruhig), Tempo, Helligkeit und Farben stellst du selbst ein.',
+          wo: 'Startseite oben links · Name → ⚙️ Settings → 💡 Leiterbahnen', link: 'hauptseite.html', linkText: 'Zur Startseite' },
+        { icon: '🍃', titel: 'Farbige Blätter',
+          text: 'Auch die Blätter jeder Orchidee haben jetzt ihre eigene Farbe: natürliches Grün, Schwarz, Magenta, Violett gesprenkelt, Weiß oder Dunkelviolett mit weißem Rand – nach einem Foto echter Orchideenblätter, mit Mittelfalte, wachsigem Glanz und Flecken. Oder eine eigene Farbe.',
+          wo: 'Settings → 🌸 Orchideen → 🍃 Blätter' },
+        { icon: '🖼️', titel: 'Vorschau wie die echte Startseite',
+          text: 'Die Vorschau zeigt jetzt die ganze Startseite als Standbild – Leiste, Leiterbahnen, Überschrift, Würfel, Kacheln und Orchideen. Tippe direkt auf Blüten oder Blätter: Die Auswahl leuchtet, alles andere tritt zurück, und eine Nahansicht zeigt die Details.',
+          wo: 'Settings → 🌸 Orchideen' },
+        { icon: '📐', titel: 'Größe einstellbar',
+          text: 'Wie groß Überschrift, Würfel und Kacheln zwischen den Orchideen sind – und wie groß die Orchideen selbst –, stellst du jetzt mit zwei Reglern ein. Der Standard ist etwas kleiner als bisher.',
+          wo: 'Settings → 📐 Größe' },
+        { icon: '📱', titel: 'Ruhig auf dem Handy',
+          text: 'Auf dem Handy haben die Orchideen feste Plätze in der Seite: die hängende neben dem Würfel, die beiden anderen in einem freien Streifen unter dem Text. Beim Scrollen springt nichts mehr, und kein Text wird verdeckt.',
+          wo: 'Startseite auf dem Handy', link: 'hauptseite.html', linkText: 'Ansehen' },
+        { icon: '🐝', titel: 'Bienen wie echte Bienen',
+          text: 'Beim Landen bremsen Bienen weich ab, schweben kurz, strecken die Beine aus und legen die Flügel langsam an. Beim Abflug entfalten sie die Flügel, steigen sanft auf und beschleunigen erst dann. Beim Wenden drehen sie sich, statt umzuklappen.' }
+      ]
+    },
     {
       v: '0.13.0', datum: '2026-12-25', art: 'funktion', titel: 'Orchideen in deiner Farbe, flüssiger Wind & Euro/Dollar', farbe: ['#8a4cc6', '#5ee7f2'],
       einleitung: 'Die Startseite wird größer und ruhiger, die Orchideen tragen deine Farben – und im Finanz-Hub siehst du immer Euro und Dollar.',

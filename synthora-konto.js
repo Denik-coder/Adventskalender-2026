@@ -84,7 +84,9 @@
   function bienenAnwenden(b) { natur('SynthoraBienen', b); }
   function windAnwenden(w) { natur('SynthoraWind', w); }
   function orchideenAnwenden(o) { natur('SynthoraOrchideen', o); }
-  function naturAnwenden(e) { e = e || {}; orchideenAnwenden(e.orchideen); tropfenAnwenden(e.tropfen); bienenAnwenden(e.bienen); windAnwenden(e.wind); }
+  function leiterAnwenden(l) { natur('SynthoraLeiter', l); }
+  function groesseAnwenden(g) { natur('SynthoraGroesse', g); }
+  function naturAnwenden(e) { e = e || {}; groesseAnwenden(e.groesse); orchideenAnwenden(e.orchideen); leiterAnwenden(e.leiter); tropfenAnwenden(e.tropfen); bienenAnwenden(e.bienen); windAnwenden(e.wind); }
 
   /* gespeicherten Stand sofort anwenden -> kein Springen beim Laden */
   var cacheEinst = null;
@@ -134,7 +136,7 @@
   }
   $('anpassenKnopf2').addEventListener('click', function () { settingsAuf('dashboard'); });
   // Live-Vorschau für die Settings
-  window.SynthoraDashboard = { anwenden: anwenden, tropfen: tropfenAnwenden, bienen: bienenAnwenden, wind: windAnwenden, orchideen: orchideenAnwenden };
+  window.SynthoraDashboard = { anwenden: anwenden, tropfen: tropfenAnwenden, bienen: bienenAnwenden, wind: windAnwenden, orchideen: orchideenAnwenden, leiter: leiterAnwenden, groesse: groesseAnwenden };
   document.addEventListener('synthora:profil', function (e) {
     var p = e.detail; if (!p || !p.einstellungen) return;
     if (profil) profil.einstellungen = p.einstellungen;

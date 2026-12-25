@@ -45,6 +45,8 @@
     return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
   }
   function status(t, fehler) {
+    // zusätzlich als gut sichtbare Meldung unten (der Status oben liegt oft hinter einem offenen Fenster)
+    if (t && window.SynthoraMenue && !/…$/.test(t)) window.SynthoraMenue.meldung(t, fehler);
     var s = $('speicherStatus'); if (!s) return;
     s.textContent = t || ''; s.classList.toggle('fehler', !!fehler);
     clearTimeout(status.t); if (t && !fehler) status.t = setTimeout(function () { s.textContent = ''; }, 2600);
@@ -169,7 +171,8 @@
       if (ft.indexOf('krypto') >= 0) fi.push((i.krypto || []).length + ' Kryptos');
       if (ft.indexOf('waehrungen') >= 0) fi.push((i.waehrungen || []).length + ' Währungen' + (i.basis && i.basis !== 'EUR' ? ' (Basis ' + i.basis + ')' : ''));
       v.appendChild(el('p', 'bk-info', fi.join(' · ')));
-      var lange = ft.indexOf('aktien') >= 0 ? (i.aktien || []).filter(function (a) { return a.seit; }).sort(function (x, y) { return x.seit < y.seit ? -1 : 1; })[0] : null;
+      var lange = [].concat(ft.indexOf('aktien') >= 0 ? i.aktien || [] : [], ft.indexOf('krypto') >= 0 ? i.krypto || [] : [])
+        .filter(function (a) { return a.seit; }).sort(function (x, y) { return x.seit < y.seit ? -1 : 1; })[0];
       if (lange && window.SynthoraKurse.tageSeit(lange.seit) >= 1) v.appendChild(el('p', 'bk-info bk-halten', '⏳ hält ' + lange.n + ' seit ' + window.SynthoraKurse.haltedauer(lange.seit)));
     } else if (b.art === 'wetter') {
       var c2 = el('div', 'bk-chips');
@@ -271,7 +274,14 @@
       k('✎ Bearbeiten', function () { teilenDialog(b); });
       k('🗑 Nicht mehr teilen', function () { beitragLoeschen(b); }, 'gefahr');
     } else if (b.art === 'finanzen' || b.art === 'wetter') {
-      k('📥 Übernehmen', function () { auswahlUebernehmen(b); });
+      k('📥 Übernehmen', async function () {
+        var knopf = this;
+        knopf.disabled = true; knopf.textContent = '⏳ Übernehme …';
+        var ok = await auswahlUebernehmen(b);
+        knopf.textContent = ok ? '✓ Übernommen' : '📥 Übernehmen';
+        knopf.classList.toggle('erledigt', !!ok);
+        knopf.disabled = false;
+      });
     } else if (b.art === 'dashboard') {
       k('🎨 Look übernehmen', function () { lookUebernehmen(b); });
     } else if (b.art === 'wunschliste') {
@@ -291,8 +301,8 @@
       var t = el('div', 'inhalt-gruppen');
       var ft = teileVon(i, ['waehrungen', 'aktien', 'krypto']);
       if (ft.indexOf('waehrungen') >= 0) gruppe(t, '💱 Währungen' + (i.basis && i.basis !== 'EUR' ? ' (Basis ' + i.basis + ')' : ''), (i.waehrungen || []).map(function (c) { return c; }));
-      if (ft.indexOf('aktien') >= 0) t.appendChild(aktienTabelle(i.aktien || [], b));
-      if (ft.indexOf('krypto') >= 0) gruppe(t, '🪙 Krypto', (i.krypto || []).map(function (k) { return k.n + (k.sym ? ' · ' + k.sym : ''); }));
+      if (ft.indexOf('aktien') >= 0) t.appendChild(depotTabelle(i.aktien || [], b, 'aktien'));
+      if (ft.indexOf('krypto') >= 0) t.appendChild(depotTabelle(i.krypto || [], b, 'krypto'));
       if (ft.length < 3) t.appendChild(el('p', 'bk-info', 'Geteilt wurde nur: ' + ft.map(function (x) { return { waehrungen: 'Währungen', aktien: 'Aktien & ETFs', krypto: 'Krypto' }[x]; }).join(', ')));
       box.appendChild(t);
     } else if (b.art === 'wetter') {
@@ -463,6 +473,17 @@
 
   /* Beim Übernehmen: Einstand der teilenden Person bleibt als „von…“ erhalten,
      dein eigener Einstand ist der aktuelle Kurs von heute (sonst trägt ihn der Finanz-Hub nach) */
+  async function kryptoMitEinstand(liste, vonName) {
+    var K = window.SynthoraKurse, jetzt = {};
+    try { jetzt = await K.preiseKrypto(liste.map(function (k) { return k.id; })); } catch (e) {}
+    return liste.map(function (k) {
+      var x = { id: k.id, n: k.n, sym: k.sym };
+      if (k.ek) { x.vonEk = k.ek; x.vonEkW = 'EUR'; x.vonSeit = k.seit || null; x.vonName = vonName; }
+      var p = jetzt[k.id];
+      if (p && p.original > 0) { x.ek = p.original; x.ekW = 'EUR'; x.seit = K.heute(); }
+      return x;
+    });
+  }
   async function aktienMitEinstand(aktien, vonName) {
     var K = window.SynthoraKurse, jetzt = {};
     try { jetzt = await K.preise(aktien.map(function (a) { return a.s; })); } catch (e) {}
@@ -475,46 +496,63 @@
     });
   }
 
-  /* Aktien eines geteilten Beitrags: aktueller Kurs, Tagesänderung, Einstand, Haltedauer, seit Einstand */
-  function aktienTabelle(aktien, b) {
-    var K = window.SynthoraKurse;
+  /* Aktien/Kryptos eines geteilten Beitrags – gleiche Depot-Spalten wie im Finanz-Hub:
+     Kurs/Einstand · % heute/+/− heute · % gesamt/+/− gesamt (Beträge je Stück in der Kurswährung) */
+  function depotTabelle(liste, b, art) {
+    var K = window.SynthoraKurse, krypto = art === 'krypto', wer = namen[b.besitzer] || '';
     var g = el('div', 'inhalt-gruppe');
-    g.appendChild(el('h4', null, '📈 Aktien & ETFs · ' + aktien.length));
-    var liste = el('div', 'aktien-tabelle');
+    g.appendChild(el('h4', null, (krypto ? '🪙 Krypto · ' : '📈 Aktien & ETFs · ') + liste.length));
+    var box = el('div', 'aktien-tabelle');
+    if (liste.length) {
+      var kopf = el('div', 'depot-kopf'); kopf.setAttribute('aria-hidden', 'true');
+      kopf.appendChild(el('span', 'dk-name', 'Name'));
+      [['Kurs', 'Einstand ' + wer], ['% heute', '+/− heute'], ['% gesamt', '+/− gesamt']].forEach(function (t) {
+        var sp = el('span', 'dk-spalte'); sp.appendChild(el('b', null, t[0])); sp.appendChild(el('small', null, t[1])); kopf.appendChild(sp);
+      });
+      box.appendChild(kopf);
+    }
     var zeilen = {};
-    aktien.forEach(function (a) {
-      var z = el('div', 'zeile klickbar');
+    function betrag(v, w) {
+      if (v === null || !isFinite(v)) return '';
+      var a = Math.abs(v); if (a < 0.005) { v = 0; a = 0; }
+      return (v > 0 ? '+' : v < 0 ? '−' : '±') + (a >= 1000 ? D.zahl(a, 0) : a === 0 || a >= 0.01 ? D.zahl(a, 2) : D.preis(a)) + ' ' + w;
+    }
+    function absKl(v) { return 'd-abs ' + (v === null || !isFinite(v) ? '' : v > 0 ? 'hoch' : v < 0 ? 'runter' : 'gleich'); }
+    liste.forEach(function (a) {
+      var key = krypto ? a.id : a.s;
+      var z = el('div', 'zeile depot klickbar');
       z.tabIndex = 0; z.setAttribute('role', 'button'); z.setAttribute('aria-label', a.n + ': Kursverlauf anzeigen'); z.title = 'Kursverlauf anzeigen';
-      z.appendChild(el('span', 'marke', a.s.split('.')[0].slice(0, 4)));
-      var m = el('span', 'mitte'); m.appendChild(el('b', null, a.n)); m.appendChild(el('small', null, a.s)); z.appendChild(m);
-      var w = el('span', 'wert'); w.innerHTML = '<i class="lade"></i>'; z.appendChild(w);
-      var ch = el('span', 'ch leer'); z.appendChild(ch);
-      var ek = el('span', 'zeile-ek');
-      if (a.ek) {
-        var ez = el('span', 'ek-zeile');
-        ez.appendChild(el('span', null, 'Einstand ' + (namen[b.besitzer] || '') + ' ' + D.preis(a.ek) + ' ' + (a.ekW || '') + (a.seit ? ' · seit ' + K.datum(a.seit) + ' (' + K.haltedauer(a.seit) + ')' : '')));
-        ez.appendChild(el('b', 'ch leer'));
-        ek.appendChild(ez);
-      } else ek.appendChild(el('span', 'ek-zeile', 'Kein Einstand gespeichert'));
-      z.appendChild(ek);
-      function oeffnen() { K.chart({ s: a.s, n: a.n, ek: a.ek, ekW: a.ekW, seit: a.seit, einstandText: 'Einstand ' + (namen[b.besitzer] || '') }); }
+      z.appendChild(el('span', 'marke', krypto ? String(a.sym || a.n).toUpperCase().slice(0, 4) : a.s.split('.')[0].slice(0, 4)));
+      var m = el('span', 'mitte'); m.appendChild(el('b', null, a.n)); m.appendChild(el('small', null, krypto ? (a.sym || '') : a.s));
+      if (a.seit) { var sd = el('small', 'd-seit', '📅 ' + K.datum(a.seit) + ' · ' + K.haltedauer(a.seit)); sd.title = wer + ' hält ' + a.n + ' seit ' + K.datum(a.seit); m.appendChild(sd); }
+      z.appendChild(m);
+      var k1 = el('span', 'd-spalte d-kurs'); var w = el('span', 'wert'); w.innerHTML = '<i class="lade"></i>'; k1.appendChild(w);
+      k1.appendChild(el('small', 'd-ek', a.ek ? 'Einst. ' + D.preis(a.ek) + ' ' + (krypto ? '€' : a.ekW || '') : 'kein Einstand'));
+      z.appendChild(k1);
+      var k2 = el('span', 'd-spalte d-heute'); var ch = el('span', 'ch leer'); var ah = el('small', 'd-abs'); k2.appendChild(ch); k2.appendChild(ah); z.appendChild(k2);
+      var k3 = el('span', 'd-spalte d-gesamt'); var cg = el('span', 'ch leer'); var ag = el('small', 'd-abs'); k3.appendChild(cg); k3.appendChild(ag); z.appendChild(k3);
+      function oeffnen() { K.chart({ art: krypto ? 'krypto' : 'aktie', s: a.s, id: a.id, sym: a.sym, n: a.n, ek: a.ek, ekW: krypto ? 'EUR' : a.ekW, seit: a.seit, einstandText: 'Einstand ' + wer }); }
       z.addEventListener('click', oeffnen);
       z.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === z) { e.preventDefault(); oeffnen(); } });
-      zeilen[a.s] = { a: a, w: w, ch: ch, ek: ek };
-      liste.appendChild(z);
+      zeilen[key] = { a: a, w: w, ch: ch, ah: ah, cg: cg, ag: ag };
+      box.appendChild(z);
     });
-    if (!aktien.length) liste.appendChild(el('span', 'leer', '–'));
-    g.appendChild(liste);
-    K.preise(aktien.map(function (a) { return a.s; })).then(function (p) {
-      Object.keys(zeilen).forEach(function (s) {
-        var r = zeilen[s], k = p[s];
+    if (!liste.length) box.appendChild(el('span', 'leer', '–'));
+    g.appendChild(box);
+    (krypto ? K.preiseKrypto(Object.keys(zeilen)) : K.preise(Object.keys(zeilen))).then(function (p) {
+      Object.keys(zeilen).forEach(function (key) {
+        var r = zeilen[key], k = p[key];
         if (!k) { r.w.textContent = '–'; r.w.classList.add('fehlt'); return; }
-        r.w.textContent = D.preis(k.original) + ' ' + (k.waehrung || '');
-        if (k.ch !== null && isFinite(k.ch)) { r.ch.className = 'ch ' + K.chKlasse(k.ch); r.ch.textContent = K.prozent(k.ch); }
-        var c = r.ek.querySelector('b.ch');
-        if (c && r.a.ek && (!r.a.ekW || !k.waehrung || r.a.ekW === k.waehrung)) {
+        var wa = krypto ? '€' : (k.waehrung || '');
+        r.w.textContent = D.preis(k.original) + ' ' + wa;
+        if (k.ch !== null && isFinite(k.ch)) {
+          r.ch.className = 'ch ' + K.chKlasse(k.ch); r.ch.textContent = K.prozent(k.ch);
+          var hv = k.original - k.original / (1 + k.ch / 100); r.ah.textContent = betrag(hv, wa); r.ah.className = absKl(hv);
+        }
+        if (r.a.ek && (krypto || !r.a.ekW || !k.waehrung || r.a.ekW === k.waehrung)) {
           var x = K.seitEinstand(k.original, r.a.ek);
-          c.className = 'ch ' + K.chKlasse(x); c.textContent = K.prozent(x); c.title = 'Veränderung seit dem Einstand';
+          r.cg.className = 'ch ' + K.chKlasse(x); r.cg.textContent = K.prozent(x); r.cg.title = 'Veränderung seit dem Einstand';
+          var gv = k.original - r.a.ek; r.ag.textContent = betrag(gv, wa); r.ag.className = absKl(gv);
         }
       });
     });
@@ -530,7 +568,7 @@
     var block = {
       id: b.id, von_id: b.besitzer, von_name: namen[b.besitzer] || '', titel: b.titel, zeit: new Date().toISOString(),
       inhalt: teil === 'finanzen'
-        ? { waehrungen: (i.waehrungen || []).slice(0, 15), aktien: await aktienMitEinstand((i.aktien || []).slice(0, 20), namen[b.besitzer] || ''), krypto: (i.krypto || []).slice(0, 15) }
+        ? { waehrungen: (i.waehrungen || []).slice(0, 15), aktien: await aktienMitEinstand((i.aktien || []).slice(0, 20), namen[b.besitzer] || ''), krypto: await kryptoMitEinstand((i.krypto || []).slice(0, 15), namen[b.besitzer] || '') }
         : { orte: (i.orte || []).slice(0, 12) }
     };
     var schon = bloecke.some(function (x) { return x.id === b.id; });
@@ -542,7 +580,8 @@
       var o = {}; o[teil] = eigene;
       profil.einstellungen = await S.speichern(o);
       status((schon ? 'Aktualisiert' : 'Übernommen') + ' ✓ – siehe ' + (teil === 'finanzen' ? 'Finanz-Hub' : 'Wetter') + ' unter 📥 Übernommen');
-    } catch (e) { status(fehlerText(e), true); }
+      return true;
+    } catch (e) { status(fehlerText(e), true); return false; }
   }
 
   async function lookUebernehmen(b) {

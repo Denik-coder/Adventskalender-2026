@@ -47,6 +47,11 @@ window.SynthoraTeilen = (function () {
         if (a.ek) { x.ek = a.ek; x.ekW = a.ekW || ''; x.seit = a.seit || null; }
         return x;
       });
+      if (o.krypto) o.krypto = o.krypto.map(function (k) {
+        var x = { id: k.id, n: k.n, sym: k.sym };
+        if (k.ek) { x.ek = k.ek; x.ekW = 'EUR'; x.seit = k.seit || null; }
+        return x;
+      });
       return o;
     }
     if (art === 'wetter') return { orte: kopie(q.orte || []) };

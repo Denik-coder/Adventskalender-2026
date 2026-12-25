@@ -1,11 +1,11 @@
 /* =====================================================================
    Synthora – Settings (auf jeder Seite über das Konto-Menü erreichbar)
-   Reiter: 🧩 Dashboard · 💧 Regentropfen · 🐝 Bienen · 🍃 Wind · ✨ Namensstil · 🖼️ Profilbild · 📝 Über mich
+   Reiter: 🧩 Dashboard · 🌸 Orchideen · 💧 Regentropfen · 🐝 Bienen · 🍃 Wind · ✨ Namensstil · 🖼️ Profilbild · 📝 Über mich
    * Alles ist ein Entwurf: erst „Speichern“ übernimmt es ins Konto,
      Schließen ohne Speichern verwirft (mit Nachfrage).
    * Auf der Startseite gibt es eine Live-Vorschau für Kacheln und Tropfen.
-   * 🌍 Teilen: Dashboard / Regentropfen / Bienen / Wind / Namensstil einzeln auswählbar.
-   Speicherorte: profile.einstellungen (kacheln, tropfen, bienen, wind, farben),
+   * 🌍 Teilen: Dashboard / Orchideen / Regentropfen / Bienen / Wind / Namensstil einzeln auswählbar.
+   Speicherorte: profile.einstellungen (kacheln, orchideen, tropfen, bienen, wind, farben),
                  profile.namensstil, profile.avatar_url/avatar_privat, profile.bio
    ===================================================================== */
 window.SynthoraSettings = (function () {
@@ -14,6 +14,7 @@ window.SynthoraSettings = (function () {
 
   var REITER = [
     { id: 'dashboard', icon: '🧩', text: 'Dashboard' },
+    { id: 'orchideen', icon: '🌸', text: 'Orchideen' },
     { id: 'tropfen', icon: '💧', text: 'Regentropfen' },
     { id: 'bienen', icon: '🐝', text: 'Bienen' },
     { id: 'wind', icon: '🍃', text: 'Wind' },
@@ -40,18 +41,20 @@ window.SynthoraSettings = (function () {
     { feld: 'anzahl', text: 'Anzahl', min: 1, max: 8, step: 1, zeige: function (v) { return String(v); } },
     { feld: 'tempo', text: 'Fluggeschwindigkeit', min: 0.4, max: 2, step: 0.1, zeige: prozent },
     { feld: 'groesse', text: 'Größe', min: 0.6, max: 1.6, step: 0.1, zeige: prozent },
-    { feld: 'verweilen', text: 'Verweilen auf der Blüte', min: 0.3, max: 3, step: 0.1, zeige: prozent }
+    { feld: 'verweilen', text: 'Wie lange sie auf einer Blüte bleibt', min: 0.3, max: 3, step: 0.1, zeige: function (v) { return 'ca. ' + sekundenGanz(5.5 * v); }, enden: ['kürzer', 'länger'] }
   ];
   var WIND_STD = { staerke: 1, boeen: true };
   var STANDARD_FARBEN = {
     schrift: ['#ffffff', '#5ee7f2', '#a98bff', '#ff5ad8', '#ff3b6b', '#ff9f1c', '#ffe14d', '#3dff7a', '#00ffc3', '#2ee6ff', '#4d6bff', '#c04dff', '#ffd36b', '#b8c2d6'],
     fuellung: ['#0a0d14', '#000000', '#111827', '#1e1b4b', '#2e1065', '#3b0764', '#0c4a6e', '#064e3b', '#422006', '#4c0519', '#1f2937', '#ffffff'],
-    rand: ['#5ee7f2', '#a98bff', '#ff5ad8', '#ff3b6b', '#ff9f1c', '#ffe14d', '#3dff7a', '#2ee6ff', '#4d6bff', '#c04dff', '#ffffff', '#ffd36b']
+    rand: ['#5ee7f2', '#a98bff', '#ff5ad8', '#ff3b6b', '#ff9f1c', '#ffe14d', '#3dff7a', '#2ee6ff', '#4d6bff', '#c04dff', '#ffffff', '#ffd36b'],
+    orchidee: ['#d1229f', '#e0569e', '#f06aa8', '#c157c9', '#8e44c8', '#5a1466', '#2a1240', '#ffffff', '#fff1c9', '#ffd23a', '#ff9f43', '#ff5a5a', '#e8384f', '#9be15d', '#5ee7f2', '#4d6bff']
   };
   var MAX_EIGENE = 10;
   var BUCKET = 'profilbilder';
 
   function prozent(v) { return Math.round(v * 100) + ' %'; }
+  function sekundenGanz(v) { return Math.round(v) + ' Sekunden'; }
   function sekunden(v) { return v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; }
   function kopie(o) { return o === undefined || o === null ? o : JSON.parse(JSON.stringify(o)); }
@@ -89,7 +92,7 @@ window.SynthoraSettings = (function () {
   function farbenSauber(f) {
     f = f && typeof f === 'object' ? f : {};
     var o = {};
-    ['schrift', 'fuellung', 'rand'].forEach(function (k) { o[k] = (Array.isArray(f[k]) ? f[k] : []).filter(D.istFarbe).slice(0, MAX_EIGENE); });
+    ['schrift', 'fuellung', 'rand', 'orchidee'].forEach(function (k) { o[k] = (Array.isArray(f[k]) ? f[k] : []).filter(D.istFarbe).slice(0, MAX_EIGENE); });
     return o;
   }
 
@@ -98,9 +101,10 @@ window.SynthoraSettings = (function () {
   var entwurf = null, original = null, reiter = 'dashboard';
   var hochgeladen = [];             // in dieser Sitzung hochgeladene, noch nicht gespeicherte Profilbilder
 
-  function vorschauDashboard(k, t, b, w) {
+  function vorschauDashboard(k, t, b, w, o) {
     var SD = window.SynthoraDashboard;
     if (!SD) return;
+    if (o && SD.orchideen) SD.orchideen(o);
     if (k && SD.anwenden) SD.anwenden(k);
     if (t && SD.tropfen) SD.tropfen(t);
     if (b && SD.bienen) SD.bienen(b);
@@ -148,7 +152,7 @@ window.SynthoraSettings = (function () {
     var fuss = el('div', 'settings-fuss');
     d.reset = el('button', 'mini-knopf', '↺ Zurücksetzen'); d.reset.type = 'button'; d.reset.title = 'Diesen Reiter auf Standard zurücksetzen';
     d.reset.addEventListener('click', zuruecksetzen);
-    d.teilen = el('button', 'mini-knopf', '🌍 Teilen'); d.teilen.type = 'button'; d.teilen.title = 'Dashboard, Regentropfen, Bienen, Wind oder Namensstil mit der Community teilen';
+    d.teilen = el('button', 'mini-knopf', '🌍 Teilen'); d.teilen.type = 'button'; d.teilen.title = 'Dashboard, Orchideen, Regentropfen, Bienen, Wind oder Namensstil mit der Community teilen';
     d.teilen.addEventListener('click', teilen);
     d.status = el('span', 'anpassen-status'); d.status.setAttribute('role', 'status');
     d.speichern = el('button', 'knopf knopf--voll', 'Speichern'); d.speichern.type = 'button';
@@ -162,7 +166,7 @@ window.SynthoraSettings = (function () {
     };
     d.nachZu = function () {
       // Vorschau zurücksetzen, nicht gespeicherte Uploads wegräumen
-      vorschauDashboard(original.kacheln, original.tropfen, original.bienen, original.wind);
+      vorschauDashboard(original.kacheln, original.tropfen, original.bienen, original.wind, original.orchideen);
       hochgeladen.forEach(function (u) { if (u !== original.avatar_url) bildLoeschen(u); });
       hochgeladen = [];
     };
@@ -177,6 +181,7 @@ window.SynthoraSettings = (function () {
     original = {
       kacheln: kachelnSauber(e.kacheln),
       tropfen: tropfenSauber(e.tropfen),
+      orchideen: D.orchideen(e.orchideen),
       bienen: bienenSauber(e.bienen),
       wind: windSauber(e.wind),
       farben: farbenSauber(e.farben),
@@ -204,7 +209,7 @@ window.SynthoraSettings = (function () {
     });
     d.inhalt.innerHTML = '';
     d.inhalt.scrollTop = 0;
-    ({ dashboard: zeichneDashboard, tropfen: zeichneTropfen, bienen: zeichneBienen, wind: zeichneWind, namensstil: zeichneNamensstil, profilbild: zeichneProfilbild, ueber: zeichneUeber })[id]();
+    ({ dashboard: zeichneDashboard, orchideen: zeichneOrchideen, tropfen: zeichneTropfen, bienen: zeichneBienen, wind: zeichneWind, namensstil: zeichneNamensstil, profilbild: zeichneProfilbild, ueber: zeichneUeber })[id]();
     d.reset.hidden = id === 'profilbild' || id === 'ueber';
   }
   function abschnitt(titel, text) {
@@ -252,6 +257,88 @@ window.SynthoraSettings = (function () {
   }
   function nachKacheln() { vorschauDashboard(entwurf.kacheln); zeigeReiter('dashboard'); aendern(); }
 
+  /* ---------- 🌸 Orchideen ---------- */
+  /* Die Malfunktionen stecken in synthora-natur.js; auf Unterseiten wird die Datei nur für die Vorschau nachgeladen */
+  var MEIN_V = ((document.currentScript && document.currentScript.src) || '').split('?')[1] || '';
+  var naturLaden = null;
+  function naturBereit() {
+    if (window.SynthoraOrchideen) return Promise.resolve(window.SynthoraOrchideen);
+    if (!naturLaden) naturLaden = new Promise(function (ok, fehler) {
+      var sc = document.createElement('script'); sc.src = 'synthora-natur.js' + (MEIN_V ? '?' + MEIN_V : '');
+      sc.onload = function () { ok(window.SynthoraOrchideen); }; sc.onerror = fehler; document.head.appendChild(sc);
+    });
+    return naturLaden;
+  }
+  var orchideeGewaehlt = 'or';
+  function zeichneOrchideen() {
+    var o = entwurf.orchideen, O = D.ORCHIDEEN;
+    var s = abschnitt('🌸 Orchideen', 'Tippe oben auf eine der drei Orchideen und wähle darunter ihre Farbe – sie wechselt sofort.');
+    hinweisVorschau(s);
+    var buehne = el('div', 'orchideen-buehne');
+    var szene = document.createElement('canvas'); szene.className = 'orchideen-szene';
+    szene.setAttribute('role', 'img'); szene.setAttribute('aria-label', 'Vorschau der drei Orchideen wie auf der Startseite');
+    buehne.appendChild(szene);
+    var plaetze = el('div', 'orchideen-plaetze'); plaetze.setAttribute('role', 'radiogroup'); plaetze.setAttribute('aria-label', 'Welche Orchidee?');
+    Object.keys(O.plaetze).forEach(function (k) {
+      var b = el('button', 'orchideen-platz'); b.type = 'button'; b.dataset.platz = k; b.setAttribute('role', 'radio');
+      b.appendChild(el('b', null, 'Orchidee ' + O.plaetze[k])); b.appendChild(el('span', null, ''));
+      b.addEventListener('click', function () { orchideeGewaehlt = k; aktualisieren(true); });
+      plaetze.appendChild(b);
+    });
+    s.appendChild(buehne); s.appendChild(plaetze);
+    var bereiche = [];
+    szene.addEventListener('click', function (e) {
+      var r = szene.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = null, bd = 1e9;
+      bereiche.forEach(function (b) { var dd = Math.hypot(b.x - x, b.y - y) / b.r; if (dd < bd) { bd = dd; best = b; } });
+      if (best) { orchideeGewaehlt = best.id; aktualisieren(true); }
+    });
+
+    var s2 = abschnitt('✨ Echte Orchideen', 'Farben nach echten Videos und Fotos – mit allen Details der jeweiligen Sorte.');
+    var karten = el('div', 'orchideen-sorten');
+    Object.keys(O.sorten).forEach(function (id) {
+      var k = el('button', 'orchideen-sorte'); k.type = 'button'; k.dataset.sorte = id;
+      var cv = document.createElement('canvas'); cv.className = 'orchideen-sorte-bild'; cv.setAttribute('aria-hidden', 'true');
+      k.appendChild(cv); k.appendChild(el('b', null, O.sorten[id]));
+      k.addEventListener('click', function () { setze(id); });
+      karten.appendChild(k);
+    });
+    s2.appendChild(karten);
+
+    var s3 = abschnitt('🎨 Farben', 'Eine Grundfarbe wählen oder selbst mischen – Adern, Lippe und Schattierung passen sich automatisch an.');
+    var farbHalter = el('div');
+    s3.appendChild(farbHalter);
+    function farbenNeu() {
+      farbHalter.innerHTML = '';
+      farbHalter.appendChild(farbBereich({ eigene: 'orchidee', max: 1,
+        lesen: function () { var v = entwurf.orchideen[orchideeGewaehlt]; return D.istFarbe(v) ? [v] : []; },
+        setzen: function (l) { if (l[0]) setze(l[0].toLowerCase()); } }));
+    }
+    function setze(f) { entwurf.orchideen[orchideeGewaehlt] = f; nachOrchideen(); aktualisieren(false); }
+    function aktualisieren(farbenAuch) {
+      plaetze.querySelectorAll('.orchideen-platz').forEach(function (b) {
+        var an = b.dataset.platz === orchideeGewaehlt;
+        b.classList.toggle('aktiv', an); b.setAttribute('aria-checked', String(an));
+        b.querySelector('span').textContent = D.orchideenName(entwurf.orchideen[b.dataset.platz]);
+      });
+      karten.querySelectorAll('.orchideen-sorte').forEach(function (k) {
+        var an = entwurf.orchideen[orchideeGewaehlt] === k.dataset.sorte;
+        k.classList.toggle('aktiv', an); k.setAttribute('aria-pressed', String(an));
+      });
+      if (farbenAuch) farbenNeu();
+      naturBereit().then(function (N) { if (N && szene.isConnected) bereiche = N.vorschauSzene(szene, entwurf.orchideen, orchideeGewaehlt); }).catch(function () {});
+    }
+    aktualisieren(true);
+    naturBereit().then(function (N) {
+      if (!N) return;
+      karten.querySelectorAll('.orchideen-sorte-bild').forEach(function (cv) { if (cv.isConnected) N.vorschauBluete(cv, cv.parentNode.dataset.sorte); });
+    }).catch(function () { karten.appendChild(el('p', 'settings-text klein', 'Die Vorschau konnte nicht geladen werden.')); });
+  }
+  function nachOrchideen() {
+    var SD = window.SynthoraDashboard;
+    if (SD && SD.orchideen) SD.orchideen(entwurf.orchideen);
+    aendern();
+  }
+
   /* ---------- 💧 Regentropfen ---------- */
   function zeichneTropfen() {
     var t = entwurf.tropfen;
@@ -283,7 +370,9 @@ window.SynthoraSettings = (function () {
     hinweisVorschau(s);
     var gruppe = el('div', 'regler-gruppe' + (b.an === false ? ' aus' : ''));
     BIENEN_REGLER.forEach(function (r) {
-      gruppe.appendChild(regler(r.text, b[r.feld], r.min, r.max, r.step, r.zeige, function (v) { b[r.feld] = v; nachBienen(); }));
+      var rg = regler(r.text, b[r.feld], r.min, r.max, r.step, r.zeige, function (v) { b[r.feld] = v; nachBienen(); });
+      if (r.enden) { var en = el('span', 'regler-enden'); en.appendChild(el('span', null, '◂ ' + r.enden[0])); en.appendChild(el('span', null, r.enden[1] + ' ▸')); rg.appendChild(en); }
+      gruppe.appendChild(rg);
     });
     s.appendChild(gruppe);
   }
@@ -653,6 +742,7 @@ window.SynthoraSettings = (function () {
     if (reiter === 'dashboard') { entwurf.kacheln = kachelnSauber(null); vorschauDashboard(entwurf.kacheln); }
     else if (reiter === 'tropfen') { entwurf.tropfen = tropfenSauber(null); nachTropfen(); }
     else if (reiter === 'bienen') { entwurf.bienen = bienenSauber(null); nachBienen(); }
+    else if (reiter === 'orchideen') { entwurf.orchideen = D.orchideen(null); nachOrchideen(); }
     else if (reiter === 'wind') { entwurf.wind = windSauber(null); nachWind(); }
     else if (reiter === 'namensstil') { entwurf.namensstil = D.namensstil(null); }
     zeigeReiter(reiter); aendern();
@@ -667,7 +757,7 @@ window.SynthoraSettings = (function () {
     try {
       var einst = {}, spalten = {};
       if (g.indexOf('kacheln') >= 0) einst.kacheln = kopie(entwurf.kacheln);
-      ['tropfen', 'bienen', 'wind'].forEach(function (k) { if (g.indexOf(k) >= 0) einst[k] = kopie(entwurf[k]); });
+      ['tropfen', 'bienen', 'wind', 'orchideen'].forEach(function (k) { if (g.indexOf(k) >= 0) einst[k] = kopie(entwurf[k]); });
       if (g.indexOf('farben') >= 0) einst.farben = kopie(entwurf.farben);
       if (g.indexOf('namensstil') >= 0) spalten.namensstil = kopie(entwurf.namensstil);
       if (g.indexOf('avatar_url') >= 0) spalten.avatar_url = entwurf.avatar_url;
@@ -711,7 +801,7 @@ window.SynthoraSettings = (function () {
       if (!(await M.frage('Geteilt wird dein gespeicherter Stand. Jetzt erst speichern und dann teilen?', 'Speichern & teilen'))) return;
       if (!(await speichern())) return;
     }
-    window.SynthoraTeilen.oeffne('dashboard', { quelle: { kacheln: original.kacheln, tropfen: original.tropfen, bienen: original.bienen, wind: original.wind, namensstil: original.namensstil } });
+    window.SynthoraTeilen.oeffne('dashboard', { quelle: { kacheln: original.kacheln, orchideen: original.orchideen, tropfen: original.tropfen, bienen: original.bienen, wind: original.wind, namensstil: original.namensstil } });
   }
 
   return { oeffne: oeffne, KACHELN: KACHELN };

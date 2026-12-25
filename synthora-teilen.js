@@ -2,7 +2,7 @@
    Synthora – Teilen mit der Community, direkt auf der jeweiligen Seite
    * SynthoraTeilen.oeffne('finanzen' | 'wetter' | 'dashboard', { quelle })
        Finanzen: Währungen / Aktien & ETFs / Krypto einzeln wählbar
-       Settings: Dashboard / Regentropfen / Bienen / Wind / Namensstil einzeln wählbar
+       Settings: Dashboard / Orchideen / Regentropfen / Bienen / Wind / Namensstil einzeln wählbar
    * SynthoraTeilen.teileFeld(art, quelle) + inhalt(art, gewaehlt, quelle)
      werden auch vom Teilen-Formular der Community-Seite benutzt.
    ===================================================================== */
@@ -18,6 +18,7 @@ window.SynthoraTeilen = (function () {
     ],
     dashboard: [
       { key: 'kacheln', text: '🧩 Dashboard' },
+      { key: 'orchideen', text: '🌸 Orchideen-Farben' },
       { key: 'tropfen', text: '💧 Regentropfen' },
       { key: 'bienen', text: '🐝 Bienen' },
       { key: 'wind', text: '🍃 Wind' },
@@ -34,7 +35,7 @@ window.SynthoraTeilen = (function () {
     var e = (profil && profil.einstellungen) || {};
     if (art === 'finanzen') return e.finanzen || {};
     if (art === 'wetter') return e.wetter || {};
-    if (art === 'dashboard') return { kacheln: e.kacheln || null, tropfen: e.tropfen || null, bienen: e.bienen || null, wind: e.wind || null, namensstil: (profil && profil.namensstil) || null };
+    if (art === 'dashboard') return { kacheln: e.kacheln || null, orchideen: e.orchideen || null, tropfen: e.tropfen || null, bienen: e.bienen || null, wind: e.wind || null, namensstil: (profil && profil.namensstil) || null };
     return {};
   }
 

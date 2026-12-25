@@ -266,7 +266,24 @@ window.SynthoraDaten = (function () {
     return p;
   }
 
-  return { direktJson: direktJson, holJson: holJson, cache: cache, uhrzeit: uhrzeit, zahl: zahl, preis: preis, entprellen: entprellen,
+  /* Orchideen der Startseite: echte Sorten, Plätze, Standard (Namen auch für Settings & Community) */
+  var ORCHIDEEN = {
+    sorten: { magenta: 'Magenta', gefleckt: 'Violett gesprenkelt', weissrosa: 'Weiß-Rosa', schwarz: 'Schwarze Orchidee', weissgelb: 'Weiß mit gelber Lippe', violettweiss: 'Dunkelviolett, weißer Rand' },
+    plaetze: { or: 'oben rechts', ur: 'unten rechts', ul: 'unten links' },
+    standard: { or: 'magenta', ur: 'gefleckt', ul: 'weissrosa' }
+  };
+  function orchideen(o) {             // gespeicherte Orchideen-Farben bereinigen
+    o = o && typeof o === 'object' ? o : {};
+    var r = {};
+    Object.keys(ORCHIDEEN.plaetze).forEach(function (k) {
+      var v = o[k];
+      r[k] = typeof v === 'string' && ORCHIDEEN.sorten.hasOwnProperty(v) ? v : istFarbe(v) ? v.toLowerCase() : ORCHIDEEN.standard[k];
+    });
+    return r;
+  }
+  function orchideenName(v) { return ORCHIDEEN.sorten.hasOwnProperty(v) ? ORCHIDEEN.sorten[v] : 'eigene Farbe ' + String(v).toUpperCase(); }
+
+  return { direktJson: direktJson, ORCHIDEEN: ORCHIDEEN, orchideen: orchideen, orchideenName: orchideenName, holJson: holJson, cache: cache, uhrzeit: uhrzeit, zahl: zahl, preis: preis, entprellen: entprellen,
            namensschild: namensschild, namensstil: namensstil, STANDARD_STIL: STANDARD_STIL, SCHRIFTEN: SCHRIFTEN, EFFEKTE: EFFEKTE,
            schriftLaden: schriftLaden, avatar: avatar, avatarUrl: avatarUrl, onlinePunkt: onlinePunkt, mische: mische, istFarbe: istFarbe };
 })();

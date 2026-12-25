@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
+  <!-- Sicherheit: nur Skripte von dieser Seite und den zwei festgelegten Bibliotheken; Verbindungen nur zu bekannten Diensten -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/ https://cdn.jsdelivr.net/npm/three@0.170.0/ 'sha256-f8U0elVJCKIS0bV6/yipPnXD2RKVtBOGibGjNb0O2Sk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self'; worker-src 'self' blob:; connect-src 'self' https://bxykblyoxlvetpsiapfm.supabase.co wss://bxykblyoxlvetpsiapfm.supabase.co https://query1.finance.yahoo.com https://api.coingecko.com https://api.binance.com wss://stream.binance.com:9443 https://api.frankfurter.dev https://api.frankfurter.app https://open.er-api.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.allorigins.win https://corsproxy.io https://api.codetabs.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="synthora.css?v=20261225c">
+  <link rel="stylesheet" href="synthora.css?v=20261225d">
 </head>
 <body class="unterseite">
 
@@ -44,6 +46,9 @@
       </div>
       <div class="seiten-aktionen">
         <span class="speicher-status" id="speicherStatus" role="status"></span>
+        <div class="haupt-wahl" id="hauptWahl" role="radiogroup" aria-label="Hauptwährung für Aktien und Krypto" title="Hauptwährung für Aktien & Krypto – die andere steht in Klammern dahinter">
+          <button type="button" role="radio" data-w="EUR" aria-checked="true">€ Euro</button><button type="button" role="radio" data-w="USD" aria-checked="false">$ Dollar</button>
+        </div>
         <button type="button" class="mini-knopf" id="aktualisieren" title="Kurse neu laden">↻ Aktualisieren</button>
         <button type="button" class="mini-knopf" id="teilenLink" hidden title="Mit der Community teilen – du bleibst auf dieser Seite">🌍 Teilen</button>
         <button type="button" class="mini-knopf" id="abbrechenKnopf" hidden>✕ Abbrechen</button>
@@ -82,17 +87,17 @@
 
   <footer>Synthora · <a href="hauptseite.html">Dashboard</a> · <a href="wetter.html">Wetter</a></footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="synthora-sitzung.js?v=20261225c"></script>
-  <script src="synthora-daten.js?v=20261225c"></script>
-  <script src="synthora-menue.js?v=20261225c"></script>
-  <script src="synthora-farbrad.js?v=20261225c"></script>
-  <script src="synthora-profil.js?v=20261225c"></script>
-  <script src="synthora-teilen.js?v=20261225c"></script>
-  <script src="synthora-settings.js?v=20261225c"></script>
-  <script src="synthora-kurse.js?v=20261225c"></script>
-  <script src="synthora-version.js?v=20261225c"></script>
-  <script src="synthora-modul.js?v=20261225c"></script>
-  <script src="finanzen.js?v=20261225c"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+  <script src="synthora-sitzung.js?v=20261225d"></script>
+  <script src="synthora-daten.js?v=20261225d"></script>
+  <script src="synthora-menue.js?v=20261225d"></script>
+  <script src="synthora-farbrad.js?v=20261225d"></script>
+  <script src="synthora-profil.js?v=20261225d"></script>
+  <script src="synthora-teilen.js?v=20261225d"></script>
+  <script src="synthora-settings.js?v=20261225d"></script>
+  <script src="synthora-kurse.js?v=20261225d"></script>
+  <script src="synthora-version.js?v=20261225d"></script>
+  <script src="synthora-modul.js?v=20261225d"></script>
+  <script src="finanzen.js?v=20261225d"></script>
 </body>
 </html>

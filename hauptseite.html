@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
+  <!-- Sicherheit: nur Skripte von dieser Seite und den zwei festgelegten Bibliotheken; Verbindungen nur zu bekannten Diensten -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/ https://cdn.jsdelivr.net/npm/three@0.170.0/ 'sha256-f8U0elVJCKIS0bV6/yipPnXD2RKVtBOGibGjNb0O2Sk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self'; worker-src 'self' blob:; connect-src 'self' https://bxykblyoxlvetpsiapfm.supabase.co wss://bxykblyoxlvetpsiapfm.supabase.co https://query1.finance.yahoo.com https://api.coingecko.com https://api.binance.com wss://stream.binance.com:9443 https://api.frankfurter.dev https://api.frankfurter.app https://open.er-api.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.allorigins.win https://corsproxy.io https://api.codetabs.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -17,18 +19,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="synthora.css?v=20261225c">
+  <link rel="stylesheet" href="synthora.css?v=20261225d">
 
   <script type="importmap">
   {
     "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    },
+    "integrity": {
+      "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js": "sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk",
+      "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js": "sha384-S52/WAm3DaIIFna675h5dmavqea/akLlPFtPdnzgWWhnz+/nMqR6PPsSXPOd8Gpw"
     }
   }
   </script>
 </head>
-<body>
+<body class="startseite">
 
   <!-- Gemeinsamer Farbverlauf für alle Linien-Icons -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -66,8 +72,8 @@
     </g>
   </svg>
 
-  <!-- Orchideen, Wassertropfen und Bienen (gemalt von synthora-natur.js) -->
-  <canvas id="natur" aria-hidden="true"></canvas>
+  <!-- Orchideen, Wassertropfen und Bienen (gemalt von synthora-natur.js: eine kleine Leinwand je Pflanze und je Biene) -->
+  <div id="natur" aria-hidden="true"></div>
 
   <header class="kopf">
     <a class="logo" href="hauptseite.html" aria-label="Synthora – zur Startseite">
@@ -104,10 +110,10 @@
       </div>
     </div>
 
-    <button type="button" class="version-abzeichen" id="versionAbzeichen">v0.12.0 <b>Beta</b></button>
+    <button type="button" class="version-abzeichen" id="versionAbzeichen">v0.13.0 <b>Beta</b></button>
   </header>
 
-  <main>
+  <main class="start">
     <section class="hero">
       <div class="hero-text">
         <span class="gruss"><i></i><span id="gruss">Willkommen</span></span>
@@ -141,6 +147,7 @@
             </svg>
           </span>
           <span class="kachel-text"><h3>Semesterplaner</h3><p>Mein Studium im Griff.</p></span>
+          <span class="kachel-pfeil" aria-hidden="true">→</span>
         </div>
       </a>
 
@@ -156,6 +163,7 @@
             </svg>
           </span>
           <span class="kachel-text"><h3>Finanz-Hub</h3><p>Währungen, Aktien &amp; Krypto.</p></span>
+          <span class="kachel-pfeil" aria-hidden="true">→</span>
         </div>
       </a>
 
@@ -172,6 +180,7 @@
           </span>
           <span class="kachel-text"><h3>Zeitvertreib</h3><p>Spiele &amp; Pausen-Spaß.</p>
             <span class="chips"><span>🐍 Snake</span><span>🦖 Rex</span></span></span>
+          <span class="kachel-pfeil" aria-hidden="true">→</span>
         </div>
       </a>
 
@@ -186,6 +195,7 @@
             </svg>
           </span>
           <span class="kachel-text"><h3>Wunschliste</h3><p>Ideen für mich &amp; andere.</p></span>
+          <span class="kachel-pfeil" aria-hidden="true">→</span>
         </div>
       </a>
 
@@ -200,6 +210,7 @@
             </svg>
           </span>
           <span class="kachel-text"><h3>Wetter &amp; Info</h3><p>Das Wichtigste auf einen Blick.</p></span>
+          <span class="kachel-pfeil" aria-hidden="true">→</span>
         </div>
       </a>
 
@@ -215,6 +226,7 @@
             </svg>
           </span>
           <span class="kachel-text"><h3>Zukunft &amp; Ideen</h3><p>Programmieren &amp; neue Module.</p></span>
+          <span class="kachel-pfeil" aria-hidden="true">→</span>
         </div>
       </a>
 
@@ -295,18 +307,18 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="synthora-sitzung.js?v=20261225c"></script>
-  <script src="synthora-daten.js?v=20261225c"></script>
-  <script src="synthora-natur.js?v=20261225c"></script>
-  <script src="synthora.js?v=20261225c"></script>
-  <script src="synthora-konto.js?v=20261225c"></script>
-  <script src="synthora-menue.js?v=20261225c"></script>
-  <script src="synthora-farbrad.js?v=20261225c"></script>
-  <script src="synthora-profil.js?v=20261225c"></script>
-  <script src="synthora-teilen.js?v=20261225c"></script>
-  <script src="synthora-settings.js?v=20261225c"></script>
-  <script src="synthora-version.js?v=20261225c"></script>
-  <script type="module" src="synthora-wuerfel.js?v=20261225c"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+  <script src="synthora-sitzung.js?v=20261225d"></script>
+  <script src="synthora-daten.js?v=20261225d"></script>
+  <script src="synthora-natur.js?v=20261225d"></script>
+  <script src="synthora.js?v=20261225d"></script>
+  <script src="synthora-konto.js?v=20261225d"></script>
+  <script src="synthora-menue.js?v=20261225d"></script>
+  <script src="synthora-farbrad.js?v=20261225d"></script>
+  <script src="synthora-profil.js?v=20261225d"></script>
+  <script src="synthora-teilen.js?v=20261225d"></script>
+  <script src="synthora-settings.js?v=20261225d"></script>
+  <script src="synthora-version.js?v=20261225d"></script>
+  <script type="module" src="synthora-wuerfel.js?v=20261225d"></script>
 </body>
 </html>

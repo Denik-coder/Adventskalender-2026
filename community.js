@@ -169,6 +169,8 @@
       if (ft.indexOf('krypto') >= 0) fi.push((i.krypto || []).length + ' Kryptos');
       if (ft.indexOf('waehrungen') >= 0) fi.push((i.waehrungen || []).length + ' Währungen' + (i.basis && i.basis !== 'EUR' ? ' (Basis ' + i.basis + ')' : ''));
       v.appendChild(el('p', 'bk-info', fi.join(' · ')));
+      var lange = ft.indexOf('aktien') >= 0 ? (i.aktien || []).filter(function (a) { return a.seit; }).sort(function (x, y) { return x.seit < y.seit ? -1 : 1; })[0] : null;
+      if (lange && window.SynthoraKurse.tageSeit(lange.seit) >= 1) v.appendChild(el('p', 'bk-info bk-halten', '⏳ hält ' + lange.n + ' seit ' + window.SynthoraKurse.haltedauer(lange.seit)));
     } else if (b.art === 'wetter') {
       var c2 = el('div', 'bk-chips');
       ((i.orte || []).slice(0, 8)).forEach(function (o) { c2.appendChild(el('span', null, '📍 ' + o.n)); });
@@ -289,7 +291,7 @@
       var t = el('div', 'inhalt-gruppen');
       var ft = teileVon(i, ['waehrungen', 'aktien', 'krypto']);
       if (ft.indexOf('waehrungen') >= 0) gruppe(t, '💱 Währungen' + (i.basis && i.basis !== 'EUR' ? ' (Basis ' + i.basis + ')' : ''), (i.waehrungen || []).map(function (c) { return c; }));
-      if (ft.indexOf('aktien') >= 0) gruppe(t, '📈 Aktien & ETFs', (i.aktien || []).map(function (a) { return a.n + ' · ' + a.s; }));
+      if (ft.indexOf('aktien') >= 0) t.appendChild(aktienTabelle(i.aktien || [], b));
       if (ft.indexOf('krypto') >= 0) gruppe(t, '🪙 Krypto', (i.krypto || []).map(function (k) { return k.n + (k.sym ? ' · ' + k.sym : ''); }));
       if (ft.length < 3) t.appendChild(el('p', 'bk-info', 'Geteilt wurde nur: ' + ft.map(function (x) { return { waehrungen: 'Währungen', aktien: 'Aktien & ETFs', krypto: 'Krypto' }[x]; }).join(', ')));
       box.appendChild(t);
@@ -459,6 +461,66 @@
     status('Liste übernommen ✓ – in deiner Wunschliste unter 📥 Übernommen');
   }
 
+  /* Beim Übernehmen: Einstand der teilenden Person bleibt als „von…“ erhalten,
+     dein eigener Einstand ist der aktuelle Kurs von heute (sonst trägt ihn der Finanz-Hub nach) */
+  async function aktienMitEinstand(aktien, vonName) {
+    var K = window.SynthoraKurse, jetzt = {};
+    try { jetzt = await K.preise(aktien.map(function (a) { return a.s; })); } catch (e) {}
+    return aktien.map(function (a) {
+      var x = { s: a.s, n: a.n };
+      if (a.ek) { x.vonEk = a.ek; x.vonEkW = a.ekW || ''; x.vonSeit = a.seit || null; x.vonName = vonName; }
+      var p = jetzt[a.s];
+      if (p && p.original > 0) { x.ek = p.original; x.ekW = p.waehrung || ''; x.seit = K.heute(); }
+      return x;
+    });
+  }
+
+  /* Aktien eines geteilten Beitrags: aktueller Kurs, Tagesänderung, Einstand, Haltedauer, seit Einstand */
+  function aktienTabelle(aktien, b) {
+    var K = window.SynthoraKurse;
+    var g = el('div', 'inhalt-gruppe');
+    g.appendChild(el('h4', null, '📈 Aktien & ETFs · ' + aktien.length));
+    var liste = el('div', 'aktien-tabelle');
+    var zeilen = {};
+    aktien.forEach(function (a) {
+      var z = el('div', 'zeile klickbar');
+      z.tabIndex = 0; z.setAttribute('role', 'button'); z.setAttribute('aria-label', a.n + ': Kursverlauf anzeigen'); z.title = 'Kursverlauf anzeigen';
+      z.appendChild(el('span', 'marke', a.s.split('.')[0].slice(0, 4)));
+      var m = el('span', 'mitte'); m.appendChild(el('b', null, a.n)); m.appendChild(el('small', null, a.s)); z.appendChild(m);
+      var w = el('span', 'wert'); w.innerHTML = '<i class="lade"></i>'; z.appendChild(w);
+      var ch = el('span', 'ch leer'); z.appendChild(ch);
+      var ek = el('span', 'zeile-ek');
+      if (a.ek) {
+        var ez = el('span', 'ek-zeile');
+        ez.appendChild(el('span', null, 'Einstand ' + (namen[b.besitzer] || '') + ' ' + D.preis(a.ek) + ' ' + (a.ekW || '') + (a.seit ? ' · seit ' + K.datum(a.seit) + ' (' + K.haltedauer(a.seit) + ')' : '')));
+        ez.appendChild(el('b', 'ch leer'));
+        ek.appendChild(ez);
+      } else ek.appendChild(el('span', 'ek-zeile', 'Kein Einstand gespeichert'));
+      z.appendChild(ek);
+      function oeffnen() { K.chart({ s: a.s, n: a.n, ek: a.ek, ekW: a.ekW, seit: a.seit, einstandText: 'Einstand ' + (namen[b.besitzer] || '') }); }
+      z.addEventListener('click', oeffnen);
+      z.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === z) { e.preventDefault(); oeffnen(); } });
+      zeilen[a.s] = { a: a, w: w, ch: ch, ek: ek };
+      liste.appendChild(z);
+    });
+    if (!aktien.length) liste.appendChild(el('span', 'leer', '–'));
+    g.appendChild(liste);
+    K.preise(aktien.map(function (a) { return a.s; })).then(function (p) {
+      Object.keys(zeilen).forEach(function (s) {
+        var r = zeilen[s], k = p[s];
+        if (!k) { r.w.textContent = '–'; r.w.classList.add('fehlt'); return; }
+        r.w.textContent = D.preis(k.original) + ' ' + (k.waehrung || '');
+        if (k.ch !== null && isFinite(k.ch)) { r.ch.className = 'ch ' + K.chKlasse(k.ch); r.ch.textContent = K.prozent(k.ch); }
+        var c = r.ek.querySelector('b.ch');
+        if (c && r.a.ek && (!r.a.ekW || !k.waehrung || r.a.ekW === k.waehrung)) {
+          var x = K.seitEinstand(k.original, r.a.ek);
+          c.className = 'ch ' + K.chKlasse(x); c.textContent = K.prozent(x); c.title = 'Veränderung seit dem Einstand';
+        }
+      });
+    });
+    return g;
+  }
+
   async function auswahlUebernehmen(b) {
     var teil = b.art;
     var eigene = JSON.parse(JSON.stringify((profil.einstellungen || {})[teil] || {}));
@@ -468,7 +530,7 @@
     var block = {
       id: b.id, von_id: b.besitzer, von_name: namen[b.besitzer] || '', titel: b.titel, zeit: new Date().toISOString(),
       inhalt: teil === 'finanzen'
-        ? { waehrungen: (i.waehrungen || []).slice(0, 15), aktien: (i.aktien || []).slice(0, 20), krypto: (i.krypto || []).slice(0, 15) }
+        ? { waehrungen: (i.waehrungen || []).slice(0, 15), aktien: await aktienMitEinstand((i.aktien || []).slice(0, 20), namen[b.besitzer] || ''), krypto: (i.krypto || []).slice(0, 15) }
         : { orte: (i.orte || []).slice(0, 12) }
     };
     var schon = bloecke.some(function (x) { return x.id === b.id; });

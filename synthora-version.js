@@ -8,7 +8,7 @@
      * 1.0.0                 = erste stabile Version („fertig“)
    BEI JEDEM UPDATE: oben in LOG einen Eintrag ergänzen und VERSION erhöhen.
    ---------------------------------------------------------------------
-   * Abzeichen „v0.9.0 Beta“ oben rechts (Element #versionAbzeichen)
+   * Abzeichen „v0.9.0 Beta“ oben rechts (Element #versionAbzeichen): Leuchten + Feuerwerk
    * Angemeldete sehen nach einem Update beim Start „Was ist neu“
      – Schließen: kommt beim nächsten Start wieder
      – „Gelesen“ ankreuzen + Schließen: erst wieder beim nächsten Update
@@ -17,12 +17,32 @@
    ===================================================================== */
 window.SynthoraVersion = (function () {
   'use strict';
-  var VERSION = '0.9.0';
+  var VERSION = '0.10.0';
   var KANAL = 'Beta';
 
   /* Neueste Version zuerst. art: 'funktion' (neue Funktionen) | 'fix' (Fehlerbehebungen) | 'gross' (großes Update)
      farbe: zwei Farben für den Verlauf der Überschrift */
   var LOG = [
+    {
+      v: '0.10.0', datum: '2026-12-25', art: 'funktion', titel: 'Krypto-Depot & neue Übersicht', farbe: ['#ffb02e', '#ff5ad8'],
+      einleitung: 'Alles, was Aktien seit 0.9.0 können, gibt es jetzt auch für Kryptowährungen – dazu eine übersichtlichere Darstellung wie bei deinem Broker.',
+      punkte: [
+        { icon: '🪙', titel: 'Charts & Einstand für Krypto',
+          text: 'Tippe auf Bitcoin & Co., um den Kursverlauf zu sehen (1T bis Max). Synthora merkt sich auch hier Einstandskurs und Datum und zeigt dir die Performance seit dem Kauf. In der Community siehst du bei geteilten Kryptos Einstand und Haltedauer – beim Übernehmen bleiben beide Einstände erhalten.',
+          wo: 'Finanz-Hub → Krypto → auf eine Kryptowährung tippen', link: 'finanzen.html', linkText: 'Zum Finanz-Hub' },
+        { icon: '📊', titel: 'Übersichtliche Depot-Spalten',
+          text: 'Aktien und Kryptos stehen jetzt in klaren Spalten: aktueller Kurs mit Einstand darunter, „% heute“ mit dem Betrag von heute und „% gesamt“ mit dem Gewinn oder Verlust seit dem Einstand. Kaufdatum und Haltedauer stehen unter dem Namen.',
+          wo: 'Finanz-Hub und geteilte Watchlists in der Community' },
+        { icon: '✅', titel: 'Bestätigung beim Übernehmen',
+          text: 'Übernimmst du eine Watchlist oder Wetter-Orte aus der Community, bestätigt dir jetzt eine Meldung und der Knopf („✓ Übernommen“), dass es geklappt hat.',
+          wo: 'Community → Beitrag → 📥 Übernehmen', link: 'community.html', linkText: 'Zur Community' },
+        { icon: '🎆', titel: 'Versionsnummer zum Anfassen',
+          text: 'Fahr mit der Maus über die Versionsnummer oben rechts – sie leuchtet, jede Ziffer einzeln. Ein Klick zündet ein kleines Feuerwerk. Die Neuigkeiten öffnest du über das Menü.',
+          wo: 'Startseite → oben rechts · Name → ✨ Neuigkeiten' },
+        { icon: '🔧', titel: 'Behoben',
+          text: 'Im Neuigkeiten-Fenster waren bei mehreren Versionen die Inhalte abgeschnitten – jetzt klappt jede Version vollständig auf.' }
+      ]
+    },
     {
       v: '0.9.0', datum: '2026-12-25', art: 'funktion', titel: 'Kurs-Charts & Einstandskurse', farbe: ['#5ee7f2', '#3ee08f'],
       einleitung: 'Dein Finanz-Hub wird zum Depot-Begleiter: Charts für jede Aktie und deine Performance seit dem Kauf.',
@@ -37,8 +57,8 @@ window.SynthoraVersion = (function () {
           text: 'Geteilte Watchlists zeigen jetzt zu jeder Aktie Live-Kurs, Einstand, Haltedauer und Performance. Übernimmst du eine Watchlist, siehst du beide Einstände: den der anderen Person und deinen eigenen vom Tag der Übernahme – auch als Linien im Chart.',
           wo: 'Community → einen 💰 Finanzen-Beitrag öffnen', link: 'community.html', linkText: 'Zur Community' },
         { icon: '✨', titel: 'Versionen & Neuigkeiten',
-          text: 'Synthora hat jetzt eine Versionsnummer. Nach jedem Update zeigt dir dieses Fenster, was neu ist und wo du es findest. Alle früheren Versionen siehst du jederzeit mit einem Klick auf die Versionsnummer.',
-          wo: 'Startseite → oben rechts „v' + VERSION + '“ · oder Menü → ✨ Neuigkeiten' },
+          text: 'Synthora hat jetzt eine Versionsnummer. Nach jedem Update zeigt dir dieses Fenster, was neu ist und wo du es findest. Alle früheren Versionen findest du jederzeit im Menü unter „✨ Neuigkeiten“.',
+          wo: 'Name oben rechts → ✨ Neuigkeiten' },
         { icon: '🌌', titel: 'Neue Begrüßung',
           text: 'Die Startseite begrüßt dich mit „Your Digital Universe Begins Here“.', wo: 'Startseite' }
       ]
@@ -207,15 +227,49 @@ window.SynthoraVersion = (function () {
     if (!d.offen) d.auf('.knopf'); else d.liste.scrollTop = 0;
   }
 
+  /* Abzeichen: leuchtet beim Drüberfahren (jede Ziffer einzeln), Klick = kleines Feuerwerk.
+     Die Neuigkeiten öffnen sich nur über das Menü → ✨ Neuigkeiten. */
   function abzeichen() {
     var b = document.getElementById('versionAbzeichen');
     if (!b) return;
     b.textContent = '';
-    b.appendChild(document.createTextNode('v' + VERSION));
+    Array.from('v' + VERSION).forEach(function (z) { b.appendChild(el('span', 'vz', z)); });
     b.appendChild(el('b', null, KANAL));
-    b.title = 'Synthora ' + VERSION + ' ' + KANAL + ' – alle Neuigkeiten ansehen';
-    b.setAttribute('aria-label', 'Version ' + VERSION + ' ' + KANAL + ', Neuigkeiten ansehen');
-    b.addEventListener('click', function () { verlauf(); });
+    b.title = 'Synthora ' + VERSION + ' ' + KANAL;
+    b.setAttribute('aria-label', 'Synthora Version ' + VERSION + ' ' + KANAL);
+    b.addEventListener('click', function () { feuerwerk(b); });
+  }
+  var FARBEN = ['#5ee7f2', '#a98bff', '#ff5ad8', '#ffe14d', '#3ee08f', '#ff9f1c', '#ffffff'];
+  function feuerwerk(el0) {
+    var r = el0.getBoundingClientRect();
+    var ruhig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var salven = ruhig ? 1 : 3;
+    for (var s = 0; s < salven; s++) {
+      (function (s) {
+        setTimeout(function () {
+          // Mittelpunkte rund um das Abzeichen verteilt
+          var cx = r.left + r.width * (s === 0 ? 0.5 : s === 1 ? 0.1 : 0.9) + (Math.random() - 0.5) * 10;
+          var cy = r.top + r.height / 2 + (s === 0 ? 0 : (Math.random() - 0.5) * 16);
+          var n = ruhig ? 10 : 22, farbe = FARBEN[(s * 2 + Math.floor(Math.random() * 3)) % FARBEN.length];
+          for (var i = 0; i < n; i++) {
+            var f = document.createElement('span');
+            f.className = 'feuerwerk-funke';
+            var c = Math.random() < 0.3 ? FARBEN[Math.floor(Math.random() * FARBEN.length)] : farbe;
+            f.style.left = cx + 'px'; f.style.top = cy + 'px';
+            f.style.background = c; f.style.boxShadow = '0 0 6px ' + c + ', 0 0 12px ' + c;
+            document.body.appendChild(f);
+            var w = (i / n) * Math.PI * 2 + Math.random() * 0.3, weite = 26 + Math.random() * 34;
+            var dx = Math.cos(w) * weite, dy = Math.sin(w) * weite;
+            var a = f.animate([
+              { transform: 'translate(0,0) scale(1)', opacity: 1 },
+              { transform: 'translate(' + dx * 0.85 + 'px,' + dy * 0.85 + 'px) scale(0.9)', opacity: 1, offset: 0.6 },
+              { transform: 'translate(' + dx + 'px,' + (dy + 14) + 'px) scale(0.2)', opacity: 0 }
+            ], { duration: 700 + Math.random() * 400, easing: 'cubic-bezier(.15,.7,.3,1)' });
+            a.onfinish = (function (x) { return function () { x.remove(); }; })(f);
+          }
+        }, s * 160);
+      })(s);
+    }
   }
 
   /* Beim Start: Was ist seit dem letzten „Gelesen“ neu? (einmal pro Besuch) */
@@ -243,5 +297,5 @@ window.SynthoraVersion = (function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  return { VERSION: VERSION, KANAL: KANAL, LOG: LOG, vergleiche: vergleiche, verlauf: function () { verlauf(); }, pruefen: pruefen };
+  return { VERSION: VERSION, KANAL: KANAL, LOG: LOG, vergleiche: vergleiche, verlauf: function () { verlauf(); }, pruefen: pruefen, feuerwerk: feuerwerk };
 })();

@@ -90,6 +90,38 @@ window.SynthoraKurse = (function () {
     return d;
   }
 
+  /* ---------- Krypto: aktuelle Kurse (CoinGecko, in Euro) und Verlauf ----------
+     Verlauf zuerst über Binance (Euro-Paar, lange Historie), sonst CoinGecko (max. 1 Jahr) */
+  async function preiseKrypto(ids) {
+    ids = (ids || []).filter(function (s, i, a) { return s && a.indexOf(s) === i; }).slice(0, 30);
+    var out = {};
+    if (!ids.length) return out;
+    var j = await D.direktJson('https://api.coingecko.com/api/v3/simple/price?ids=' + encodeURIComponent(ids.join(',')) + '&vs_currencies=eur&include_24hr_change=true');
+    ids.forEach(function (id) { if (j && j[id] && j[id].eur > 0) out[id] = { original: j[id].eur, waehrung: 'EUR', ch: j[id].eur_24h_change }; });
+    return out;
+  }
+  var BINANCE = { '1d': ['5m', 288], '5d': ['30m', 240], '1mo': ['2h', 372], '6mo': ['1d', 183], '1y': ['1d', 365], '5y': ['1w', 261], '10y': ['1w', 522], max: ['1w', 1000] };
+  var GECKO_TAGE = { '1d': 1, '5d': 5, '1mo': 30, '6mo': 180, '1y': 365, '5y': 365, '10y': 365, max: 365 };
+  async function verlaufKrypto(k, zeitraum) {
+    var z = BINANCE[zeitraum] ? zeitraum : '1y';
+    var key = 'k:' + k.id + '|' + z, c = verlaufCache[key];
+    if (c && Date.now() - c.t < (z === '1d' ? 60e3 : 600e3)) return c.d;
+    var d = null;
+    if (k.sym && /^[A-Z0-9]{2,10}$/.test(k.sym)) {
+      var b = await D.direktJson('https://api.binance.com/api/v3/klines?symbol=' + k.sym + 'EUR&interval=' + BINANCE[z][0] + '&limit=' + BINANCE[z][1], 10000);
+      if (Array.isArray(b) && b.length > 1) {
+        var p = b.map(function (x) { return [Number(x[0]), Number(x[4])]; }).filter(function (x) { return x[1] > 0; });
+        if (p.length > 1) d = { waehrung: 'EUR', punkte: p, name: k.n };
+      }
+    }
+    if (!d) {
+      var g = await D.direktJson('https://api.coingecko.com/api/v3/coins/' + encodeURIComponent(k.id) + '/market_chart?vs_currency=eur&days=' + GECKO_TAGE[z], 12000);
+      if (g && Array.isArray(g.prices) && g.prices.length > 1) d = { waehrung: 'EUR', punkte: g.prices.filter(function (x) { return x[1] > 0; }), name: k.n, begrenzt: GECKO_TAGE[z] < (TAGE[z] || 1e9) };
+    }
+    if (d) verlaufCache[key] = { t: Date.now(), d: d };
+    return d;
+  }
+
   /* ---------- Haltedauer / Einstand ---------- */
   function tageSeit(iso) {
     var t = Date.parse(String(iso || '').slice(0, 10) + 'T12:00:00');
@@ -149,7 +181,7 @@ window.SynthoraKurse = (function () {
     var nr = ++laufNr;
     d.flaeche.innerHTML = '<p class="modul-leer"><i class="lade"></i></p>';
     var z = zeitraum === 'seit' ? zeitraumFuerSeit() : zeitraum;
-    var v = await verlauf(aktie.s, z);
+    var v = aktie.art === 'krypto' ? await verlaufKrypto(aktie, z) : await verlauf(aktie.s, z);
     if (nr !== laufNr) return;
     if (!v) { daten = null; d.flaeche.innerHTML = ''; d.flaeche.appendChild(el('p', 'modul-leer', 'Der Kursverlauf ist gerade nicht abrufbar. Bitte später noch einmal versuchen.')); kopfZeigen(null); return; }
     var punkte = v.punkte;
@@ -160,15 +192,16 @@ window.SynthoraKurse = (function () {
     }
     daten = { punkte: punkte, waehrung: v.waehrung || aktie.ekW || '', z: z };
     zeichnen();
+    if (v.begrenzt) d.fuss.appendChild(el('p', 'chart-hinweis', 'Für diese Kryptowährung gibt es hier nur den Verlauf des letzten Jahres.'));
   }
 
   function kopfZeigen(info) {
     d.kopf.innerHTML = '';
     var t = el('div', 'chart-titel');
-    t.appendChild(el('span', 'marke', aktie.s.split('.')[0].slice(0, 4)));
+    t.appendChild(el('span', 'marke', aktie.art === 'krypto' ? String(aktie.sym || aktie.n).toUpperCase().slice(0, 4) : aktie.s.split('.')[0].slice(0, 4)));
     var n = el('div');
     n.appendChild(el('h2', null, aktie.n || aktie.s));
-    n.appendChild(el('small', null, aktie.s + (daten && daten.waehrung ? ' · Kurse in ' + daten.waehrung : '')));
+    n.appendChild(el('small', null, (aktie.art === 'krypto' ? (aktie.sym || '') + ' · Krypto' : aktie.s) + (daten && daten.waehrung ? ' · Kurse in ' + daten.waehrung : '')));
     t.appendChild(n);
     d.kopf.appendChild(t);
     if (!info) return;
@@ -311,11 +344,12 @@ window.SynthoraKurse = (function () {
     kopfZeigen(null);
     zeitKnoepfe();
     d.fuss.innerHTML = '';
+    if (!a.s) a.s = a.id || a.sym || '';
     d.box.setAttribute('aria-label', 'Kursverlauf ' + (a.n || a.s));
     d.auf('.chart-zeit[aria-selected="true"]');
     await laden();
   }
 
-  return { preise: preise, verlauf: verlauf, chart: chart, haltedauer: haltedauer, datum: datum, heute: heute, tageSeit: tageSeit,
+  return { preise: preise, verlauf: verlauf, preiseKrypto: preiseKrypto, verlaufKrypto: verlaufKrypto, chart: chart, haltedauer: haltedauer, datum: datum, heute: heute, tageSeit: tageSeit,
            seitEinstand: seitEinstand, prozent: prozent, chKlasse: chKlasse, ZEITRAEUME: ZEITRAEUME };
 })();

@@ -17,12 +17,35 @@
    ===================================================================== */
 window.SynthoraVersion = (function () {
   'use strict';
-  var VERSION = '0.14.0';
+  var VERSION = '0.15.0';
   var KANAL = 'Beta';
 
   /* Neueste Version zuerst. art: 'funktion' (neue Funktionen) | 'fix' (Fehlerbehebungen) | 'gross' (großes Update)
      farbe: zwei Farben für den Verlauf der Überschrift */
   var LOG = [
+    {
+      v: '0.15.0', datum: '2026-12-26', art: 'funktion', titel: 'Startseite frei anordnen, größere Settings & schnellere Spiele', farbe: ['#5ee7f2', '#ffb13b'],
+      einleitung: 'Überschrift, Würfel und Kacheln rücken zusammen und lassen sich frei anordnen – dazu ein großes Settings-Fenster und zwei neu gebaute Spiele.',
+      punkte: [
+        { icon: '🧲', titel: 'Kompakte Startseite',
+          text: 'Überschrift und Würfel stehen jetzt eng beieinander, und die Kacheln rücken näher heran – keine großen Lücken mehr zwischen den Orchideen.',
+          wo: 'Startseite', link: 'hauptseite.html', linkText: 'Zur Startseite' },
+        { icon: '✋', titel: 'Größe & Anordnung',
+          text: 'Stell Überschrift, Würfel und Kacheln einzeln größer oder kleiner und zieh sie in der Vorschau an ihren Platz (die Kacheln bewegen sich gemeinsam). Ein Knopf setzt die Positionen zurück.',
+          wo: 'Name → ⚙️ Settings → 📐 Größe' },
+        { icon: '🪟', titel: 'Großes Settings-Fenster',
+          text: 'Die Settings sind deutlich breiter und höher, die Vorschauen entsprechend groß – und jeder Reiter hat genau dieselbe Fenstergröße, nichts springt mehr beim Durchklicken.',
+          wo: 'Name → ⚙️ Settings' },
+        { icon: '🍎', titel: 'Snake neu',
+          text: 'Eine freundliche Comic-Schlange mit großen Augen gleitet flüssig über die Wiese. Steuerung reagiert sofort: schnell gedrückte Richtungen gehen nicht mehr verloren, Wischen zählt schon während der Bewegung.',
+          wo: 'Startseite → Zeitvertreib → Snake', link: 'snake.html', linkText: 'Snake spielen' },
+        { icon: '🦖', titel: 'Rex neu',
+          text: 'Ein echt gemalter Tyrannosaurus rennt durch eine Urzeit-Landschaft über Felsen und Baumstümpfe, Flugsaurier fliegen vorbei. Springen reagiert im nächsten Bild, auch kurz vor der Landung gedrückt; kurz drücken = kleiner Sprung, lang = großer.',
+          wo: 'Startseite → Zeitvertreib → Rex', link: 'rex.html', linkText: 'Rex spielen' },
+        { icon: '🔧', titel: 'Behoben',
+          text: 'Mit kleiner eingestellter Startseite wurde die Kopfleiste schmaler – „Wunschliste“ war abgeschnitten und „Community“ verschwand. Die Kopfleiste ist jetzt unabhängig von allen Personalisierungen.' }
+      ]
+    },
     {
       v: '0.14.0', datum: '2026-12-25', art: 'funktion', titel: 'Leuchtende Leiterbahnen, Blattfarben & ruhigere Bienen', farbe: ['#5ee7f2', '#b98bff'],
       einleitung: 'Oben links leuchtet es jetzt wie ein LED-Streifen, die Orchideen bekommen farbige Blätter – und auf dem Handy bleibt alles ruhig an seinem Platz.',

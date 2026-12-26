@@ -308,16 +308,24 @@ window.SynthoraSettings = (function () {
     var titel = el('div', 'vs-titel', 'Dashboard');
     var kacheln = el('div', 'vs-kacheln');
     ['Semesterplaner', 'Finanz-Hub', 'Zeitvertreib', 'Wunschliste', 'Wetter & Info', 'Zukunft & Ideen'].forEach(function (t) { var k = el('div', 'vs-kachel'); k.appendChild(el('i')); k.appendChild(el('b', null, t)); kacheln.appendChild(k); });
-    inhalt.appendChild(hero); inhalt.appendChild(titel); inhalt.appendChild(kacheln);
+    var kachelGruppe = el('div', 'vs-kachelgruppe'); kachelGruppe.appendChild(titel); kachelGruppe.appendChild(kacheln);
+    inhalt.appendChild(hero); inhalt.appendChild(kachelGruppe);
     seite.appendChild(kopf); seite.appendChild(inhalt);
     var marke = el('div', 'vs-marke'); marke.hidden = true;
     rahmen.appendChild(leiter); rahmen.appendChild(natur); rahmen.appendChild(seite); rahmen.appendChild(marke);
     var zustand = { bereiche: [] };
-    function malen() {
+    function stil() {
       var w = rahmen.clientWidth; if (!w) return;
-      var k = w / 1440, g = o.groesse ? o.groesse().inhalt : (entwurf.groesse ? entwurf.groesse.inhalt : 0.88);
+      var k = w / 1440, gr = (o.groesse ? o.groesse() : entwurf.groesse) || GROESSE_STD, g = gr.inhalt;
       seite.style.transform = 'scale(' + k + ')';
       seite.style.setProperty('--vg', g);
+      seite.style.setProperty('--vgt', gr.titel); seite.style.setProperty('--vgw', gr.wuerfel); seite.style.setProperty('--vgk', gr.kacheln);
+      ['titel', 'wuerfel', 'kacheln'].forEach(function (z) { var pp = (gr.pos && gr.pos[z]) || [0, 0]; seite.style.setProperty('--v' + z + '-x', pp[0]); seite.style.setProperty('--v' + z + '-y', pp[1]); });
+    }
+    function malen() {
+      stil();
+      var w = rahmen.clientWidth; if (!w) return;
+      var k = w / 1440;
       var lz = o.leiter ? o.leiter() : entwurf.leiter;
       leiter.hidden = lz && lz.an === false;
       var lpx = Math.min(1440 * 0.38, 580) * k;
@@ -344,9 +352,29 @@ window.SynthoraSettings = (function () {
         if (best && bd < 1.6) o.klick(best);
       });
     }
+    // Verschieben: Überschrift, Würfel und Kacheln (nur gemeinsam) mit Maus oder Finger ziehen
+    if (o.ziehen) {
+      rahmen.classList.add('ziehbar');
+      [[text, 'titel', 'Überschrift'], [buehne, 'wuerfel', 'Würfel'], [kachelGruppe, 'kacheln', 'Kacheln']].forEach(function (z) {
+        var elz = z[0], key = z[1];
+        elz.classList.add('vs-ziehbar'); elz.dataset.name = z[2]; elz.dataset.ziel = key;
+        elz.addEventListener('pointerdown', function (e) {
+          e.preventDefault(); elz.setPointerCapture(e.pointerId); elz.classList.add('zieht');
+          var gr = entwurf.groesse, k = rahmen.clientWidth / 1440, vb = Math.min(1209 * gr.inhalt, 1408);
+          var start = [e.clientX, e.clientY], von = gr.pos[key].slice();
+          function bewegen(ev) {
+            var dx = (ev.clientX - start[0]) / k / vb, dy = (ev.clientY - start[1]) / k / vb;
+            gr.pos[key] = [Math.max(-0.45, Math.min(0.45, von[0] + dx)), Math.max(-0.45, Math.min(0.45, von[1] + dy))];
+            o.ziehen(key);
+          }
+          function loslassen() { elz.classList.remove('zieht'); elz.removeEventListener('pointermove', bewegen); elz.removeEventListener('pointerup', loslassen); elz.removeEventListener('pointercancel', loslassen); }
+          elz.addEventListener('pointermove', bewegen); elz.addEventListener('pointerup', loslassen); elz.addEventListener('pointercancel', loslassen);
+        });
+      });
+    }
     if (window.ResizeObserver) { var ro = new ResizeObserver(function () { malen(); }); ro.observe(rahmen); }
     setTimeout(malen, 0);
-    return { el: rahmen, malen: malen };
+    return { el: rahmen, malen: malen, stil: stil };
   }
 
   var orchideeGewaehlt = 'or', orchideeTeil = 'blueten';
@@ -504,27 +532,37 @@ window.SynthoraSettings = (function () {
   }
 
   /* ---------- 📐 Größe ---------- */
-  var GROESSE_STD = { inhalt: 0.88, orchideen: 1 };
+  var GROESSE_STD = { inhalt: 0.88, orchideen: 1, titel: 1, wuerfel: 1, kacheln: 1, pos: { titel: [0, 0], wuerfel: [0, 0], kacheln: [0, 0] } };
   function groesseSauber(g) {
-    g = Object.assign({}, GROESSE_STD, g && typeof g === 'object' ? g : {});
-    return { inhalt: Math.min(1.25, Math.max(0.6, Number(g.inhalt) || 0.88)), orchideen: Math.min(1.5, Math.max(0.6, Number(g.orchideen) || 1)) };
+    g = g && typeof g === 'object' ? g : {};
+    function z(v, a, b, st) { v = Number(v); return isFinite(v) && v !== 0 ? Math.min(b, Math.max(a, v)) : st; }
+    var p = g.pos && typeof g.pos === 'object' ? g.pos : {}, pos = {};
+    ['titel', 'wuerfel', 'kacheln'].forEach(function (k) { var v = Array.isArray(p[k]) ? p[k] : [0, 0]; pos[k] = [Math.min(0.45, Math.max(-0.45, Number(v[0]) || 0)), Math.min(0.45, Math.max(-0.45, Number(v[1]) || 0))]; });
+    return { inhalt: z(g.inhalt, 0.6, 1.25, 0.88), orchideen: z(g.orchideen, 0.6, 1.5, 1), titel: z(g.titel, 0.6, 1.5, 1), wuerfel: z(g.wuerfel, 0.5, 1.6, 1), kacheln: z(g.kacheln, 0.6, 1.4, 1), pos: pos };
   }
   function zeichneGroesse() {
     var g = entwurf.groesse;
-    var s = abschnitt('📐 Größe der Startseite', 'Wie groß Überschrift, Würfel und Kacheln zwischen den Orchideen sind – und wie groß die Orchideen selbst. Gilt für große Bildschirme; auf dem Handy passt sich alles von selbst an.');
+    var s = abschnitt('📐 Größe & Anordnung', 'Wie groß Überschrift, Würfel und Kacheln sind – und wo sie stehen. Zieh sie in der Vorschau einfach an ihren Platz (die Kacheln bewegen sich gemeinsam). Gilt für große Bildschirme; auf dem Handy passt sich alles von selbst an.');
     hinweisVorschau(s);
-    var mini = miniSeite({ groesse: function () { return entwurf.groesse; } });
+    var mini = miniSeite({ groesse: function () { return entwurf.groesse; }, ziehen: function () { nachGroesse(mini); } });
     s.appendChild(mini.el);
-    var gruppe = el('div', 'regler-gruppe');
+    var knoepfe = el('div', 'groesse-knoepfe');
+    var zurueck = el('button', 'mini-knopf', '↺ Positionen zurücksetzen'); zurueck.type = 'button';
+    zurueck.addEventListener('click', function () { g.pos = { titel: [0, 0], wuerfel: [0, 0], kacheln: [0, 0] }; nachGroesse(mini); });
+    knoepfe.appendChild(el('span', 'settings-text klein', '✋ Überschrift, Würfel oder Kacheln in der Vorschau ziehen')); knoepfe.appendChild(zurueck);
+    s.appendChild(knoepfe);
+    var gruppe = el('div', 'regler-gruppe groesse-regler');
     function mitEnden(r, a, b) { var en = el('span', 'regler-enden'); en.appendChild(el('span', null, '◂ ' + a)); en.appendChild(el('span', null, b + ' ▸')); r.appendChild(en); return r; }
-    gruppe.appendChild(mitEnden(regler('Inhalt (Überschrift, Würfel, Kacheln)', g.inhalt, 0.6, 1.25, 0.01, prozent, function (v) { g.inhalt = v; nachGroesse(mini); }), 'kleiner', 'größer'));
-    gruppe.appendChild(mitEnden(regler('Orchideen', g.orchideen, 0.6, 1.5, 0.01, prozent, function (v) { g.orchideen = v; nachGroesse(mini); }), 'kleiner', 'größer'));
+    [['inhalt', 'Alles zusammen', 0.6, 1.25], ['titel', 'Überschrift', 0.6, 1.5], ['wuerfel', 'Würfel', 0.5, 1.6], ['kacheln', 'Kacheln', 0.6, 1.4], ['orchideen', 'Orchideen', 0.6, 1.5]].forEach(function (x) {
+      gruppe.appendChild(mitEnden(regler(x[1], g[x[0]], x[2], x[3], 0.01, prozent, function (v) { g[x[0]] = v; nachGroesse(mini); }), 'kleiner', 'größer'));
+    });
     s.appendChild(gruppe);
   }
   function nachGroesse(mini) {
     var SD = window.SynthoraDashboard;
     if (SD && SD.groesse) SD.groesse(entwurf.groesse);
-    clearTimeout(nachGroesse.t); nachGroesse.t = setTimeout(function () { if (mini) mini.malen(); }, 60);
+    if (mini) mini.stil();                                    // Positionen und Größen sofort
+    clearTimeout(nachGroesse.t); nachGroesse.t = setTimeout(function () { if (mini) mini.malen(); }, 120);   // Orchideen etwas später
     aendern();
   }
 

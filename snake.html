@@ -30,7 +30,7 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding:1.1rem 1rem
 .sc span{display:block;font-size:.75rem;color:var(--muted);font-weight:600}
 .sc b{font-size:1.4rem;font-variant-numeric:tabular-nums}
 .stage{position:relative;width:100%;max-width:520px}
-canvas{width:100%;height:auto;display:block;background:var(--card);
+canvas{width:100%;height:auto;aspect-ratio:1;display:block;background:#aad751;
   border:1px solid var(--border);border-radius:14px;touch-action:none}
 .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   background:rgba(15,23,42,.82);border-radius:14px;text-align:center;padding:1.5rem;backdrop-filter:blur(3px)}
@@ -43,7 +43,9 @@ canvas{width:100%;height:auto;display:block;background:var(--card);
 .pad button{background:var(--card);border:1px solid var(--border);border-radius:12px;color:var(--text);
   font-size:1.3rem;cursor:pointer}
 .pad button:active{background:var(--accent);color:var(--accent-text)}
-.pad .u{grid-column:2}
+.pad button{touch-action:manipulation}
+.pad .u{grid-column:2;grid-row:1}
+.pad [data-d="left"]{grid-column:1;grid-row:2}.pad [data-d="down"]{grid-column:2;grid-row:2}.pad [data-d="right"]{grid-column:3;grid-row:2}
 .hint{color:var(--muted);font-size:.82rem;margin-top:1rem;text-align:center;max-width:520px;line-height:1.5}
 @media(hover:hover) and (pointer:fine){.pad{display:none}}
 </style>
@@ -51,7 +53,7 @@ canvas{width:100%;height:auto;display:block;background:var(--card);
 <body>
 
 <div class="top">
-  <h1>🐍 Snake</h1>
+  <h1>🍎 Snake</h1>
   <a class="btn" href="hauptseite.html">← Startseite</a>
   <button class="btn" id="themeBtn" type="button">🌙 Dunkel</button>
 </div>
@@ -62,10 +64,10 @@ canvas{width:100%;height:auto;display:block;background:var(--card);
 </div>
 
 <div class="stage">
-  <canvas id="c" width="500" height="500"></canvas>
+  <canvas id="c" width="500" height="500" aria-label="Spielfeld"></canvas>
   <div class="overlay" id="ov">
     <h2 id="ovT">Snake</h2>
-    <p id="ovP">Sammle die roten Äpfel ein und stoß nirgends an.<br>Pfeiltasten oder wischen zum Steuern.</p>
+    <p id="ovP">Hilf der kleinen Schlange, alle Äpfel einzusammeln – und stoß nirgends an.<br>Pfeiltasten oder wischen zum Steuern.</p>
     <button class="btn primary" id="startBtn" type="button">Spiel starten</button>
   </div>
 </div>
@@ -93,131 +95,212 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
 })();
 
 (function(){
-  var N = 20, Z = 25;                     // 20x20 Felder a 25 px
+  /* Snake – freundliche Comic-Schlange, flüssig zwischen den Feldern bewegt.
+     Schnelle Reaktion: Eingaben werden gepuffert (bis zu 2 Richtungen), Wischen zählt sofort,
+     Knöpfe reagieren schon beim Drücken. Farben und Wiese werden einmal gemalt (kein CSS-Lesen pro Bild). */
+  var N = 17;                                   // 17 × 17 Felder
   var cv = document.getElementById("c"), ctx = cv.getContext("2d");
   var ov = document.getElementById("ov"), ovT = document.getElementById("ovT"), ovP = document.getElementById("ovP");
   var scoreEl = document.getElementById("score"), bestEl = document.getElementById("best");
-
   function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-  function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
-
   var best = parseInt(get("snake-best") || "0", 10) || 0;
   bestEl.textContent = best;
 
-  var schlange, richtung, naechste, futter, punkte, tempo, letzter, laeuft = false, pause = false, tot = false;
+  var D = 1, S = 0, Z = 0, wiese = null;          // Pixeldichte, Seitenlänge, Feldgröße
+  function groesse(){
+    D = Math.min(2, window.devicePixelRatio || 1);
+    var css = cv.clientWidth || 500;
+    S = Math.round(css * D); cv.width = cv.height = S; Z = S / N;
+    wiese = document.createElement("canvas"); wiese.width = wiese.height = S;
+    var w = wiese.getContext("2d");
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++){
+      w.fillStyle = (x + y) % 2 ? "#a2d149" : "#aad751";
+      w.fillRect(Math.floor(x * Z), Math.floor(y * Z), Math.ceil(Z), Math.ceil(Z));
+    }
+    var g = w.createRadialGradient(S / 2, S / 2, S * 0.2, S / 2, S / 2, S * 0.75);
+    g.addColorStop(0, "rgba(255,255,255,0.06)"); g.addColorStop(1, "rgba(0,40,0,0.12)");
+    w.fillStyle = g; w.fillRect(0, 0, S, S);
+    apfelBild = null;
+  }
+
+  /* Apfel einmal malen */
+  var apfelBild = null;
+  function apfel(){
+    if (apfelBild) return apfelBild;
+    var c = document.createElement("canvas"), r = Z * 0.42; c.width = c.height = Math.ceil(Z * 1.4);
+    var x = c.getContext("2d"), m = c.width / 2;
+    x.fillStyle = "rgba(0,0,0,0.16)"; x.beginPath(); x.ellipse(m + r * 0.15, m + r * 0.95, r * 0.8, r * 0.25, 0, 0, Math.PI * 2); x.fill();
+    var g = x.createRadialGradient(m - r * 0.35, m - r * 0.3, r * 0.1, m, m + r * 0.1, r * 1.1);
+    g.addColorStop(0, "#ff7a52"); g.addColorStop(0.6, "#e7471d"); g.addColorStop(1, "#c3300f");
+    x.fillStyle = g; x.beginPath(); x.arc(m, m + r * 0.1, r, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "rgba(255,255,255,0.55)"; x.beginPath(); x.ellipse(m - r * 0.38, m - r * 0.25, r * 0.22, r * 0.14, -0.6, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = "#7a4a1c"; x.lineWidth = r * 0.14; x.lineCap = "round";
+    x.beginPath(); x.moveTo(m, m - r * 0.75); x.quadraticCurveTo(m + r * 0.05, m - r * 1.05, m + r * 0.12, m - r * 1.2); x.stroke();
+    x.fillStyle = "#4caf3a"; x.beginPath(); x.ellipse(m - r * 0.35, m - r * 1.05, r * 0.35, r * 0.16, -0.5, 0, Math.PI * 2); x.fill();
+    apfelBild = c; return c;
+  }
+
+  var schlange, altSchwanz, richtung, puffer, futter, punkte, takt, letzterTakt, laeuft = false, pause = false, tot = false, gewachsen = false, blinzeln = 0, wackeln = 0;
 
   function start(){
-    schlange = [{x:9,y:10},{x:8,y:10},{x:7,y:10}];
-    richtung = {x:1,y:0}; naechste = {x:1,y:0};
-    punkte = 0; tempo = 230; tot = false; pause = false;
+    schlange = [{x:7,y:8},{x:6,y:8},{x:5,y:8},{x:4,y:8}];
+    altSchwanz = {x:3,y:8};
+    richtung = {x:1,y:0}; puffer = [];
+    punkte = 0; takt = 135; tot = false; pause = false; gewachsen = false; wackeln = 0;
     scoreEl.textContent = "0";
     neuesFutter();
-    ov.hidden = true; laeuft = true; letzter = 0;
+    ov.hidden = true; laeuft = true; letzterTakt = performance.now();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     requestAnimationFrame(schleife);
   }
   function neuesFutter(){
     var frei = [];
     for (var y=0;y<N;y++) for (var x=0;x<N;x++){
-      var belegt = schlange.some(function(s){ return s.x===x && s.y===y; });
-      if (!belegt) frei.push({x:x,y:y});
+      if (!schlange.some(function(s){ return s.x===x && s.y===y; })) frei.push({x:x,y:y});
     }
     futter = frei.length ? frei[Math.floor(Math.random()*frei.length)] : null;
+    if (futter) futter.t = performance.now();
   }
   function ende(){
-    laeuft = false; tot = true;
+    laeuft = false; tot = true; wackeln = performance.now();
     if (punkte > best){ best = punkte; set("snake-best", String(best)); bestEl.textContent = best; }
-    ovT.textContent = "Vorbei!";
-    ovP.innerHTML = "Du hast <b>" + punkte + "</b> " + (punkte===1?"Punkt":"Punkte") + " geschafft." +
-                    (punkte>=best && punkte>0 ? "<br>Das ist dein neuer Rekord!" : "<br>Rekord: " + best);
-    document.getElementById("startBtn").textContent = "Noch einmal";
-    ov.hidden = false;
+    zeichne(1);
+    setTimeout(function(){
+      ovT.textContent = "Vorbei!";
+      ovP.innerHTML = "Du hast <b>" + punkte + "</b> " + (punkte===1?"Apfel":"Äpfel") + " gesammelt." +
+                      (punkte>=best && punkte>0 ? "<br>Das ist dein neuer Rekord!" : "<br>Rekord: " + best);
+      document.getElementById("startBtn").textContent = "Noch einmal";
+      ov.hidden = false;
+    }, 380);
   }
   function schritt(){
-    richtung = naechste;
+    if (puffer.length) richtung = puffer.shift();
     var kopf = { x: schlange[0].x + richtung.x, y: schlange[0].y + richtung.y };
     if (kopf.x<0 || kopf.y<0 || kopf.x>=N || kopf.y>=N) return ende();
-    for (var i=0;i<schlange.length-1;i++){
+    var wirdWachsen = futter && kopf.x===futter.x && kopf.y===futter.y;
+    for (var i=0;i<schlange.length-(wirdWachsen?0:1);i++){
       if (schlange[i].x===kopf.x && schlange[i].y===kopf.y) return ende();
     }
     schlange.unshift(kopf);
-    if (futter && kopf.x===futter.x && kopf.y===futter.y){
-      punkte++; scoreEl.textContent = punkte;
-      if (tempo > 120) tempo -= 4;
+    if (wirdWachsen){
+      punkte++; scoreEl.textContent = punkte; gewachsen = true;
+      if (takt > 78) takt -= 3;
       neuesFutter();
     } else {
-      schlange.pop();
+      altSchwanz = schlange.pop(); gewachsen = false;
     }
   }
-  function zeichne(){
+
+  function mitte(p){ return [(p.x + 0.5) * Z, (p.y + 0.5) * Z]; }
+  function lerp(a, b, f){ return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+  function zeichne(f){
+    if (!wiese) return;
+    var jetzt = performance.now();
+    ctx.setTransform(1,0,0,1,0,0);
+    var dx = 0;
+    if (wackeln && jetzt - wackeln < 350) dx = Math.sin((jetzt - wackeln) / 18) * Z * 0.12 * (1 - (jetzt - wackeln) / 350);
+    ctx.drawImage(wiese, 0, 0);
     if (!schlange) return;
-    ctx.fillStyle = css("--card"); ctx.fillRect(0,0,cv.width,cv.height);
-    ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1;
-    for (var i=1;i<N;i++){
-      ctx.beginPath(); ctx.moveTo(i*Z+.5,0); ctx.lineTo(i*Z+.5,cv.height); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0,i*Z+.5); ctx.lineTo(cv.width,i*Z+.5); ctx.stroke();
-    }
+    ctx.translate(dx, 0);
+    // Apfel: hüpft beim Erscheinen kurz auf und wiegt sich leicht
     if (futter){
-      ctx.fillStyle = css("--food");
-      ctx.beginPath();
-      ctx.arc(futter.x*Z+Z/2, futter.y*Z+Z/2, Z*0.34, 0, Math.PI*2);
-      ctx.fill();
+      var a = apfel(), alt = Math.min(1, (jetzt - futter.t) / 260), sk = 0.6 + 0.4 * (1 - Math.pow(1 - alt, 3)) + 0.03 * Math.sin(jetzt / 300);
+      var c = mitte(futter), w = a.width * sk;
+      ctx.drawImage(a, c[0] - w / 2, c[1] - w / 2, w, w);
     }
-    for (var j=schlange.length-1;j>=0;j--){
-      var s = schlange[j];
-      ctx.fillStyle = j===0 ? css("--head") : css("--snake");
-      var p = j===0 ? 2 : 3;
-      ctx.beginPath();
-      var r = 6, x = s.x*Z+p, y = s.y*Z+p, w = Z-p*2, h = Z-p*2;
-      ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
-      ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); ctx.fill();
+    // Körper: eine durchgehende, runde Linie durch die Feldmitten – Kopf und Schwanz gleiten
+    var p = [];
+    p.push(lerp(mitte(schlange[1]), mitte(schlange[0]), f));
+    for (var i = 1; i < schlange.length; i++) p.push(mitte(schlange[i]));
+    if (!gewachsen) p[p.length - 1] = lerp(mitte(altSchwanz), mitte(schlange[schlange.length - 1]), f);
+    else p.pop(), p.push(mitte(schlange[schlange.length - 1]));
+    function pfad(ox, oy){        // weiche Kurven in den Ecken (wie ein echter Schlangenkörper)
+      ctx.beginPath(); ctx.moveTo(p[0][0] + ox, p[0][1] + oy);
+      for (var j = 1; j < p.length - 1; j++) {
+        var mx = (p[j][0] + p[j + 1][0]) / 2, my = (p[j][1] + p[j + 1][1]) / 2;
+        ctx.quadraticCurveTo(p[j][0] + ox, p[j][1] + oy, mx + ox, my + oy);
+      }
+      var l = p[p.length - 1]; ctx.lineTo(l[0] + ox, l[1] + oy);
     }
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    pfad(Z * 0.06, Z * 0.1); ctx.strokeStyle = "rgba(20,60,10,0.22)"; ctx.lineWidth = Z * 0.74; ctx.stroke();         // Schatten auf der Wiese
+    var kopfP = p[0], schwanzP = p[p.length - 1];
+    var g = ctx.createLinearGradient(schwanzP[0], schwanzP[1], kopfP[0], kopfP[1]);
+    g.addColorStop(0, "#2c4fc4"); g.addColorStop(1, "#4a7cf0");
+    pfad(0, 0); ctx.strokeStyle = g; ctx.lineWidth = Z * 0.7; ctx.stroke();
+    pfad(0, -Z * 0.1); ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = Z * 0.2; ctx.stroke();            // Glanz
+    // Kopf: rund, große freundliche Augen, die in Laufrichtung schauen
+    var r = richtung, k = kopfP, ang = Math.atan2(r.y, r.x);
+    ctx.save(); ctx.translate(k[0], k[1]); ctx.rotate(ang);
+    ctx.fillStyle = "#4a7cf0"; ctx.beginPath(); ctx.ellipse(Z * 0.05, 0, Z * 0.48, Z * 0.44, 0, 0, Math.PI * 2); ctx.fill();
+    // Mund: öffnet sich weich, wenn ein Apfel direkt vor ihr liegt
+    var nah = futter && Math.abs(futter.x - schlange[0].x - r.x) + Math.abs(futter.y - schlange[0].y - r.y) <= 1 ? 1 : 0;
+    zeichne.mund = (zeichne.mund || 0) + (nah - (zeichne.mund || 0)) * 0.25;
+    if (zeichne.mund > 0.05){
+      ctx.fillStyle = "#1f3a8f"; ctx.beginPath(); ctx.ellipse(Z * 0.4, 0, Z * 0.14 * zeichne.mund + 0.01, Z * 0.26 * zeichne.mund + 0.01, 0, -Math.PI / 2, Math.PI / 2); ctx.fill();
+    }
+    var auf = jetzt % 3800 < 120 ? 0.15 : 1;                     // ab und zu blinzeln
+    [-1, 1].forEach(function(seite){
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(Z * 0.12, seite * Z * 0.21, Z * 0.15, Z * 0.15 * auf, 0, 0, Math.PI * 2); ctx.fill();
+      if (auf > 0.5){
+        ctx.fillStyle = "#1b2440"; ctx.beginPath(); ctx.arc(Z * 0.17, seite * Z * 0.2, Z * 0.075, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(Z * 0.19, seite * Z * 0.2 - Z * 0.03, Z * 0.025, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    ctx.restore();
   }
-  window.zeichne = zeichne;
+  window.zeichne = function(){ zeichne(1); };
 
   function schleife(t){
     if (!laeuft) return;
-    if (!letzter) letzter = t;
-    if (!pause && t - letzter >= tempo){ letzter = t; schritt(); }
-    zeichne();
-    if (laeuft) requestAnimationFrame(schleife);
+    var jetzt = performance.now();
+    if (pause){ letzterTakt = jetzt; zeichne(1); requestAnimationFrame(schleife); return; }
+    var n = 0;
+    while (jetzt - letzterTakt >= takt && n < 3){ letzterTakt += takt; schritt(); n++; if (!laeuft) return; }
+    zeichne(Math.min(1, (jetzt - letzterTakt) / takt));
+    requestAnimationFrame(schleife);
   }
 
+  var RICHTUNG = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
   function lenke(d){
     if (!laeuft || pause) return;
-    var m = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} }[d];
-    if (!m) return;
-    if (m.x === -richtung.x && m.y === -richtung.y) return;   // nicht umdrehen
-    naechste = m;
+    var m = RICHTUNG[d]; if (!m) return;
+    var letzte = puffer.length ? puffer[puffer.length - 1] : richtung;
+    if ((m.x === -letzte.x && m.y === -letzte.y) || (m.x === letzte.x && m.y === letzte.y)) return;   // nicht umdrehen, nichts doppelt
+    if (puffer.length < 2) puffer.push(m);
   }
-
   document.addEventListener("keydown", function(e){
     var k = e.key.toLowerCase();
     var d = (k==="arrowup"||k==="w") ? "up" : (k==="arrowdown"||k==="s") ? "down" :
             (k==="arrowleft"||k==="a") ? "left" : (k==="arrowright"||k==="d") ? "right" : null;
-    if (d){ e.preventDefault(); lenke(d); }
+    if (d){ e.preventDefault(); if (!e.repeat) lenke(d); }
     if (k === " " || k === "spacebar"){
       e.preventDefault();
-      if (!laeuft && tot) start();
-      else if (laeuft){ pause = !pause; letzter = 0; }
+      if (!laeuft && (tot || !schlange)) start();
+      else if (laeuft){ pause = !pause; }
     }
+    if (k === "enter" && !laeuft) start();
   });
   Array.prototype.forEach.call(document.querySelectorAll(".pad button"), function(b){
-    b.addEventListener("click", function(){ lenke(b.dataset.d); });
+    b.addEventListener("pointerdown", function(e){ e.preventDefault(); lenke(b.dataset.d); });
   });
-
-  var sx = 0, sy = 0;
-  cv.addEventListener("touchstart", function(e){
-    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-  }, {passive:true});
-  cv.addEventListener("touchend", function(e){
-    var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+  // Wischen: zählt, sobald der Finger weit genug gewandert ist (nicht erst beim Loslassen)
+  var sx = 0, sy = 0, aktiv = false;
+  cv.addEventListener("pointerdown", function(e){ sx = e.clientX; sy = e.clientY; aktiv = true; }, {passive:true});
+  cv.addEventListener("pointermove", function(e){
+    if (!aktiv) return;
+    var dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
     lenke(Math.abs(dx) > Math.abs(dy) ? (dx>0?"right":"left") : (dy>0?"down":"up"));
+    sx = e.clientX; sy = e.clientY;
   }, {passive:true});
+  ["pointerup","pointercancel","pointerleave"].forEach(function(n){ cv.addEventListener(n, function(){ aktiv = false; }); });
 
   document.getElementById("startBtn").addEventListener("click", start);
-  ctx.fillStyle = css("--card"); ctx.fillRect(0,0,cv.width,cv.height);
+  window.addEventListener("resize", function(){ groesse(); zeichne(1); });
+  groesse(); zeichne(1);
+  window.SnakeTest = { zustand: function(){ return { laeuft: laeuft, takt: takt, laenge: schlange ? schlange.length : 0, richtung: richtung, puffer: puffer.length, kopf: schlange && schlange[0] }; } };
 })();
 </script>
 </body>

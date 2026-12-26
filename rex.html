@@ -31,7 +31,7 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding:1.1rem 1rem
 .sc b{font-size:1.4rem;font-variant-numeric:tabular-nums}
 .stage{position:relative;width:100%;max-width:760px}
 canvas{width:100%;height:auto;display:block;background:var(--card);
-  border:1px solid var(--border);border-radius:14px;touch-action:manipulation}
+  border:1px solid var(--border);border-radius:14px;touch-action:none}
 .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   background:rgba(15,23,42,.82);border-radius:14px;text-align:center;padding:1.2rem;backdrop-filter:blur(3px)}
 :root[data-theme="light"] .overlay{background:rgba(241,245,249,.9)}
@@ -58,13 +58,13 @@ canvas{width:100%;height:auto;display:block;background:var(--card);
   <canvas id="c" width="760" height="260"></canvas>
   <div class="overlay" id="ov">
     <h2 id="ovT">Rex</h2>
-    <p id="ovP">Spring über die Kakteen und die Vögel.<br>Leertaste oder tippen zum Springen, Pfeil nach unten zum Ducken.</p>
+    <p id="ovP">Spring über Felsen und Baumstümpfe, duck dich unter den Flugsauriern weg.<br>Leertaste oder tippen zum Springen, Pfeil nach unten zum Ducken.</p>
     <button class="btn primary" id="startBtn" type="button">Spiel starten</button>
   </div>
 </div>
 
 <p class="hint">Am Computer: Leertaste oder Pfeil nach oben springt, Pfeil nach unten duckt sich.
-Am Handy: oben tippen zum Springen, unten halten zum Ducken. Es wird immer schneller.</p>
+Kurz drücken = kleiner Sprung, lang drücken = großer Sprung. Am Handy: oben tippen zum Springen, unten halten zum Ducken. Es wird immer schneller.</p>
 
 <script>
 (function(){
@@ -78,173 +78,331 @@ Am Handy: oben tippen zum Springen, unten halten zum Ducken. Es wird immer schne
 })();
 
 (function(){
+  /* Rex – realistisch gemalter Tyrannosaurus (eigene Zeichnung), urzeitliche Landschaft.
+     Schnelle Reaktion: Sprung wird kurz vorgemerkt (auch kurz vor der Landung), kurzer Druck = kleiner Sprung,
+     langer Druck = großer Sprung. Alle Bilder werden einmal vorgemalt – pro Bild nur noch drawImage. */
   var cv = document.getElementById("c"), ctx = cv.getContext("2d");
-  var W = cv.width, H = cv.height, BODEN = H - 46;
+  var W = 760, H = 260, BODEN = H - 40;
   var ov = document.getElementById("ov"), ovT = document.getElementById("ovT"), ovP = document.getElementById("ovP");
   var scoreEl = document.getElementById("score"), bestEl = document.getElementById("best");
-
   function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-  function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
-
   var best = parseInt(get("rex-best") || "0", 10) || 0;
   bestEl.textContent = best;
 
-  var rex, hindernisse, wolken, tempo, punkte, laeuft = false, tot = false, letzter = 0, spawn = 0, bodenX = 0;
+  var D = 1, BILDER = {};
+  function leinwand(w, h){ var c = document.createElement("canvas"); c.width = Math.ceil(w * D); c.height = Math.ceil(h * D); var x = c.getContext("2d"); x.scale(D, D); return [c, x]; }
+  function rnd(seed){ var s = seed; return function(){ s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
+  /* ---------- T-Rex (Seitenansicht, nach rechts) ---------- */
+  var RW = 132, RH = 92;                         // Bildgröße eines Rex-Bildes
+  function bein(x, hx, hy, w1, w2, k, a, fuss, farbe, dunkel){
+    // Oberschenkel -> Knie -> Unterschenkel -> Mittelfuß -> Zehen (Vogelbein wie beim echten T-Rex)
+    var kx = hx + Math.sin(a[0]) * 22, ky = hy + Math.cos(a[0]) * 22;
+    var fx = kx + Math.sin(a[1]) * 20, fy = ky + Math.cos(a[1]) * 20;
+    var zx = fx + Math.sin(a[2]) * 13, zy = fy + Math.cos(a[2]) * 13;
+    x.lineCap = "round"; x.lineJoin = "round";
+    x.strokeStyle = farbe; x.lineWidth = w1; x.beginPath(); x.moveTo(hx, hy); x.lineTo(kx, ky); x.stroke();
+    x.lineWidth = w2; x.beginPath(); x.moveTo(kx, ky); x.lineTo(fx, fy); x.stroke();
+    x.lineWidth = w2 * 0.7; x.beginPath(); x.moveTo(fx, fy); x.lineTo(zx, zy); x.stroke();
+    // Zehen mit dunklen Krallen
+    x.lineWidth = 3.2; x.strokeStyle = farbe;
+    x.beginPath(); x.moveTo(zx, zy); x.lineTo(zx + 9 * fuss, zy + 1.2); x.moveTo(zx, zy); x.lineTo(zx + 6 * fuss, zy + 3); x.stroke();
+    x.fillStyle = dunkel; x.beginPath(); x.arc(zx + 9.6 * fuss, zy + 1.3, 1.4, 0, Math.PI * 2); x.arc(zx + 6.6 * fuss, zy + 3.1, 1.3, 0, Math.PI * 2); x.fill();
+    // Muskelschatten am Oberschenkel
+    var g = x.createLinearGradient(hx - w1 / 2, hy, hx + w1 / 2, hy);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.22)");
+    x.strokeStyle = g; x.lineWidth = w1; x.beginPath(); x.moveTo(hx, hy); x.lineTo(kx, ky); x.stroke();
+  }
+  function maleRex(art, ph){
+    var l = leinwand(RW, RH), c = l[0], x = l[1], r = rnd(77);
+    var BRAUN = "#5e4a30", DUNKEL = "#3a2c1b", HELL = "#cdb98f", BAUCH = "#d9c79d";
+    var tief = art === "duck" ? 14 : 0, hoch = art === "sprung";
+    var s1 = Math.sin(ph), s2 = Math.sin(ph + Math.PI);
+    // hinteres Bein (dunkler)
+    var a1 = hoch ? [0.55, -0.9, 0.9] : [0.55 * s2, -0.55 - 0.3 * Math.max(0, -s2), 0.7 + 0.4 * Math.max(0, s2)];
+    bein(x, 54, 52 + tief * 0.4, 15, 9, 0, a1, 1, "#3f311f", "#1c140b");
+    // Schwanz: lang, dick am Ansatz, ausbalanciert waagerecht
+    var sw = Math.sin(ph * 0.5) * 2;
+    x.fillStyle = BRAUN;
+    x.beginPath(); x.moveTo(52, 30 + tief); x.bezierCurveTo(36, 26 + tief, 14, 22 + tief + sw, 1, 26 + tief + sw);
+    x.bezierCurveTo(14, 32 + tief + sw, 34, 42 + tief, 54, 50 + tief); x.closePath(); x.fill();
+    // Rumpf
+    var g = x.createLinearGradient(0, 20 + tief, 0, 62 + tief);
+    g.addColorStop(0, "#6f5a3a"); g.addColorStop(0.55, BRAUN); g.addColorStop(1, "#3f3020");
+    x.fillStyle = g;
+    x.beginPath(); x.moveTo(44, 32 + tief);
+    x.bezierCurveTo(56, 20 + tief, 80, 20 + tief, 92, 28 + tief * 0.7);                       // Rücken
+    x.bezierCurveTo(98, 34 + tief * 0.6, 98, 46 + tief * 0.6, 90, 52 + tief * 0.6);          // Brust
+    x.bezierCurveTo(78, 60 + tief * 0.5, 58, 60 + tief * 0.5, 46, 52 + tief);                // Bauch
+    x.closePath(); x.fill();
+    // heller Bauch
+    x.fillStyle = BAUCH; x.globalAlpha = 0.75;
+    x.beginPath(); x.moveTo(56, 55 + tief * 0.5); x.bezierCurveTo(70, 61 + tief * 0.5, 84, 58 + tief * 0.5, 92, 49 + tief * 0.6);
+    x.bezierCurveTo(86, 54 + tief * 0.6, 72, 57 + tief * 0.5, 56, 55 + tief * 0.5); x.fill(); x.globalAlpha = 1;
+    // Hals und Kopf (beim Ducken weiter vorne und tiefer)
+    var kx = art === "duck" ? 8 : 0, ky = tief * 1.05;
+    x.fillStyle = BRAUN;
+    x.beginPath(); x.moveTo(84, 26 + ky * 0.6); x.bezierCurveTo(92, 18 + ky, 98, 14 + ky, 104 + kx, 12 + ky); x.lineTo(108 + kx, 30 + ky); x.bezierCurveTo(100, 36 + ky, 94, 40 + ky * 0.7, 90, 44 + ky * 0.6); x.closePath(); x.fill();
+    var mund = art === "tot" ? 1 : 0;
+    // Schädel
+    var gk = x.createLinearGradient(0, 4 + ky, 0, 34 + ky);
+    gk.addColorStop(0, "#74603f"); gk.addColorStop(1, "#4d3c26");
+    x.fillStyle = gk;
+    x.beginPath(); x.moveTo(98 + kx, 10 + ky);
+    x.bezierCurveTo(106 + kx, 4 + ky, 122 + kx, 4 + ky, 130 + kx, 12 + ky);                   // Oberkopf bis Schnauze
+    x.bezierCurveTo(132 + kx, 16 + ky, 131 + kx, 21 + ky, 128 + kx, 23 + ky - mund * 3);         // Schnauzenspitze
+    x.lineTo(106 + kx, 24 + ky - mund * 2);                                                    // Maullinie
+    x.bezierCurveTo(102 + kx, 26 + ky, 98 + kx, 24 + ky, 96 + kx, 18 + ky); x.closePath(); x.fill();
+    // Unterkiefer (hell, kräftig)
+    x.fillStyle = HELL;
+    x.beginPath(); x.moveTo(104 + kx, 24 + ky);
+    x.lineTo(126 + kx, 24 + ky + mund * 5); x.bezierCurveTo(124 + kx, 30 + ky + mund * 6, 114 + kx, 33 + ky + mund * 4, 104 + kx, 31 + ky); x.closePath(); x.fill();
+    x.fillStyle = "rgba(60,40,20,0.35)"; x.beginPath(); x.moveTo(104 + kx, 28 + ky); x.bezierCurveTo(112 + kx, 31 + ky, 120 + kx, 30 + ky + mund * 4, 126 + kx, 25 + ky + mund * 5); x.lineTo(126 + kx, 24 + ky + mund * 5); x.lineTo(104 + kx, 24 + ky); x.fill();
+    // Zähne
+    x.fillStyle = "#f2e6c8";
+    for (var t = 0; t < 7; t++) { var tx = 108 + kx + t * 2.9; x.beginPath(); x.moveTo(tx, 23.2 + ky - mund * 2); x.lineTo(tx + 1.2, 26 + ky - mund * 1.4); x.lineTo(tx + 2.2, 23.2 + ky - mund * 2); x.fill(); }
+    if (mund) { for (var t2 = 0; t2 < 5; t2++) { var tx2 = 110 + kx + t2 * 3; x.beginPath(); x.moveTo(tx2, 27 + ky + mund * 3); x.lineTo(tx2 + 1.2, 24.6 + ky + mund * 3); x.lineTo(tx2 + 2.2, 27 + ky + mund * 3); x.fill(); } }
+    // Augenwulst, Auge, Nasenloch
+    x.fillStyle = "#3d2f1d"; x.beginPath(); x.ellipse(112 + kx, 9.5 + ky, 5, 2.2, -0.2, 0, Math.PI * 2); x.fill();
+    x.fillStyle = mund ? "#2a1c10" : "#e6b422"; x.beginPath(); x.arc(112.5 + kx, 12.3 + ky, 1.9, 0, Math.PI * 2); x.fill();
+    if (!mund) { x.fillStyle = "#140c05"; x.beginPath(); x.ellipse(112.8 + kx, 12.3 + ky, 0.6, 1.6, 0, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = "#24190e"; x.beginPath(); x.ellipse(127.5 + kx, 11.5 + ky, 1.3, 0.8, 0.3, 0, Math.PI * 2); x.fill();
+    // kleine Arme mit zwei Fingern
+    var arm = Math.sin(ph * 0.5) * 0.15;
+    x.strokeStyle = "#4b3a24"; x.lineCap = "round"; x.lineWidth = 3.6;
+    x.beginPath(); x.moveTo(92, 44 + ky * 0.6); x.lineTo(97, 50 + ky * 0.6 + arm * 4); x.lineTo(101, 50 + ky * 0.6 + arm * 6); x.stroke();
+    x.lineWidth = 1.6; x.beginPath(); x.moveTo(101, 50 + ky * 0.6 + arm * 6); x.lineTo(103.5, 52 + ky * 0.6); x.moveTo(101, 50 + ky * 0.6 + arm * 6); x.lineTo(103.5, 49.5 + ky * 0.6); x.stroke();
+    // dunkle Streifen auf Rücken und Schwanz
+    x.strokeStyle = "rgba(35,24,12,0.32)"; x.lineWidth = 1.5; x.lineCap = "round";
+    [[22, 25], [31, 26], [41, 25], [52, 23], [62, 22], [72, 22], [81, 23], [89, 26]].forEach(function (q, i) {
+      x.beginPath(); x.moveTo(q[0], q[1] + tief); x.quadraticCurveTo(q[0] + 1.5, q[1] + 4 + tief, q[0] - 0.5, q[1] + 7 + tief); x.stroke();
+    });
+    // Schuppen-Struktur: viele kleine helle und dunkle Punkte
+    x.save(); x.globalCompositeOperation = "source-atop";
+    for (var k = 0; k < 520; k++) {
+      var px = 2 + r() * 128, py = 4 + r() * 70;
+      x.fillStyle = r() < 0.5 ? "rgba(255,240,200,0.10)" : "rgba(20,12,4,0.16)";
+      x.fillRect(px, py, 1.1, 1.1);
+    }
+    // Licht von oben, Schatten unten
+    var lg = x.createLinearGradient(0, 0, 0, 75);
+    lg.addColorStop(0, "rgba(255,235,190,0.16)"); lg.addColorStop(0.5, "rgba(0,0,0,0)"); lg.addColorStop(1, "rgba(0,0,0,0.25)");
+    x.fillStyle = lg; x.fillRect(0, 0, RW, RH);
+    x.restore();
+    // vorderes Bein (heller, vor dem Körper)
+    var a2 = hoch ? [0.35, -1.1, 1.0] : [0.55 * s1, -0.55 - 0.3 * Math.max(0, -s1), 0.7 + 0.4 * Math.max(0, s1)];
+    bein(x, 60, 50 + tief * 0.4, 17, 10, 0, a2, 1, "#5a4630", "#1c140b");
+    return c;
+  }
+
+  /* ---------- Hindernisse und Landschaft ---------- */
+  function maleFels(n){
+    var w = 26 + n * 16, l = leinwand(w, 40), c = l[0], x = l[1], r = rnd(13 + n);
+    for (var i = 0; i < n + 1; i++) {
+      var bx = 4 + i * (w - 12) / (n + 0.6), bw = 18 + r() * 10, bh = 20 + r() * 16;
+      var g = x.createLinearGradient(0, 40 - bh, 0, 40);
+      g.addColorStop(0, "#8b8577"); g.addColorStop(1, "#4b473f");
+      x.fillStyle = g; x.beginPath(); x.moveTo(bx - bw / 2, 40);
+      x.quadraticCurveTo(bx - bw / 2, 40 - bh * 0.9, bx - bw * 0.1, 40 - bh); x.quadraticCurveTo(bx + bw * 0.45, 40 - bh * 0.95, bx + bw / 2, 40); x.fill();
+      x.fillStyle = "rgba(255,255,255,0.12)"; x.beginPath(); x.ellipse(bx - bw * 0.15, 40 - bh * 0.75, bw * 0.18, bh * 0.12, -0.5, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "rgba(80,120,40,0.55)"; x.fillRect(bx - bw * 0.3, 40 - bh * 0.95, bw * 0.25, 2);        // Moos
+    }
+    return { c: c, w: w, h: 38 };
+  }
+  function maleStumpf(){
+    var l = leinwand(30, 48), c = l[0], x = l[1];
+    var g = x.createLinearGradient(0, 0, 30, 0);
+    g.addColorStop(0, "#5c3f25"); g.addColorStop(0.5, "#7a5634"); g.addColorStop(1, "#3e2a17");
+    x.fillStyle = g; x.beginPath(); x.moveTo(4, 48); x.lineTo(7, 6); x.lineTo(12, 2); x.lineTo(17, 7); x.lineTo(22, 1); x.lineTo(25, 8); x.lineTo(27, 48); x.fill();
+    x.strokeStyle = "rgba(30,18,8,0.5)"; x.lineWidth = 1; for (var i = 0; i < 5; i++) { x.beginPath(); x.moveTo(9 + i * 3.5, 10); x.lineTo(8 + i * 3.8, 46); x.stroke(); }
+    x.fillStyle = "#4f7a2b"; x.beginPath(); x.ellipse(6, 44, 6, 3, 0, 0, Math.PI * 2); x.ellipse(25, 45, 5, 2.5, 0, 0, Math.PI * 2); x.fill();
+    return { c: c, w: 30, h: 46 };
+  }
+  function maleFlugsaurier(f){
+    var l = leinwand(58, 34), c = l[0], x = l[1], o = f ? -1 : 1;
+    x.fillStyle = "#6d5640";
+    x.beginPath(); x.moveTo(29, 17); x.quadraticCurveTo(14, 17 - o * 14, 2, 15 - o * 4); x.quadraticCurveTo(16, 20, 29, 21);
+    x.quadraticCurveTo(42, 20, 56, 15 - o * 4); x.quadraticCurveTo(44, 17 - o * 14, 29, 17); x.fill();
+    x.fillStyle = "#4f3e2c"; x.beginPath(); x.ellipse(29, 19, 7, 3.4, 0, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.moveTo(34, 17); x.lineTo(49, 19); x.lineTo(35, 21); x.fill();                    // Schnabel
+    x.beginPath(); x.moveTo(30, 16); x.lineTo(24, 10); x.lineTo(32, 16); x.fill();                    // Kamm
+    x.fillStyle = "#f0c04a"; x.beginPath(); x.arc(35.5, 18, 0.9, 0, Math.PI * 2); x.fill();
+    return { c: c, w: 58, h: 30 };
+  }
+  function streifen(farbe1, farbe2, hoehe, zacken, seed){
+    var w = 800, l = leinwand(w, hoehe), c = l[0], x = l[1], r = rnd(seed);
+    var g = x.createLinearGradient(0, 0, 0, hoehe); g.addColorStop(0, farbe1); g.addColorStop(1, farbe2);
+    x.fillStyle = g; x.beginPath(); x.moveTo(0, hoehe);
+    // nahtlos: Anfang und Ende auf gleicher Höhe, dazwischen weiche Kuppen
+    var pts = [hoehe * 0.5], y = hoehe * 0.5;
+    for (var i = 1; i < zacken; i++) { y = Math.max(hoehe * 0.12, Math.min(hoehe * 0.8, y + (r() - 0.5) * hoehe * 0.45)); pts.push(y); }
+    pts.push(hoehe * 0.5);
+    x.lineTo(0, pts[0]);
+    for (var j = 0; j < zacken; j++) { var x0 = j * w / zacken, x1 = (j + 1) * w / zacken; x.quadraticCurveTo(x0 + (x1 - x0) * 0.5, Math.min(pts[j], pts[j + 1]) - hoehe * 0.06, x1, pts[j + 1]); }
+    x.lineTo(w, hoehe); x.fill();
+    return c;
+  }
+  function boden(){
+    var l = leinwand(400, 40), c = l[0], x = l[1], r = rnd(5);
+    var g = x.createLinearGradient(0, 0, 0, 40); g.addColorStop(0, "#6b5a3a"); g.addColorStop(1, "#3f3322");
+    x.fillStyle = g; x.fillRect(0, 0, 400, 40);
+    x.fillStyle = "#5d7a2e"; x.fillRect(0, 0, 400, 3);
+    for (var i = 0; i < 160; i++) { x.fillStyle = r() < 0.5 ? "rgba(255,230,180,0.12)" : "rgba(0,0,0,0.18)"; x.fillRect(r() * 400, 4 + r() * 34, 2 + r() * 3, 1.2); }
+    for (var k = 0; k < 40; k++) { x.strokeStyle = "rgba(110,150,50,0.8)"; x.lineWidth = 1; var gx = r() * 400; x.beginPath(); x.moveTo(gx, 2); x.lineTo(gx + (r() - 0.5) * 3, -2 - r() * 4); x.stroke(); }
+    return c;
+  }
+  function bauen(){
+    D = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * D); cv.height = Math.round(H * D);
+    ctx.setTransform(D, 0, 0, D, 0, 0);
+    var lauf = []; for (var i = 0; i < 8; i++) lauf.push(maleRex("lauf", i / 8 * Math.PI * 2));
+    BILDER = {
+      lauf: lauf, sprung: maleRex("sprung", 0), duck: [maleRex("duck", 0), maleRex("duck", Math.PI * 0.5), maleRex("duck", Math.PI), maleRex("duck", Math.PI * 1.5)], tot: maleRex("tot", 0.6),
+      felsen: [maleFels(1), maleFels(2), maleFels(3)], stumpf: maleStumpf(), saurier: [maleFlugsaurier(0), maleFlugsaurier(1)],
+      bergeFern: streifen("#3d4d63", "#2a3546", 90, 14, 3), bergeNah: streifen("#2f4a3a", "#1e3227", 70, 22, 9), boden: boden()
+    };
+  }
+
+  /* ---------- Spiel ---------- */
+  var rex, hindernisse, tempo, punkte, laeuft = false, tot = false, letzter = 0, spawn = 0, weg = 0;
+  var sprungVorgemerkt = -1, amBodenZeit = 0, haelt = false, duckt = false;
   function start(){
-    rex = { x: 70, y: BODEN, vy: 0, h: 46, w: 36, duckt: false, lauf: 0 };
-    hindernisse = []; wolken = [{x:300,y:60},{x:600,y:40}];
-    tempo = 330; punkte = 0; tot = false; spawn = 0; bodenX = 0;
+    rex = { x: 60, y: BODEN, vy: 0, phase: 0 };
+    hindernisse = []; tempo = 380; punkte = 0; tot = false; spawn = 260; weg = 0;
+    sprungVorgemerkt = -1; amBodenZeit = performance.now();
     scoreEl.textContent = "0";
     ov.hidden = true; laeuft = true; letzter = 0;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // Leertaste soll springen, nicht den Knopf drücken
     requestAnimationFrame(schleife);
   }
   function ende(){
     laeuft = false; tot = true;
     var p = Math.floor(punkte);
     if (p > best){ best = p; set("rex-best", String(best)); bestEl.textContent = best; }
-    ovT.textContent = "Erwischt!";
-    ovP.innerHTML = "Du hast <b>" + p + "</b> Punkte geschafft." +
-                    (p >= best && p > 0 ? "<br>Das ist dein neuer Rekord!" : "<br>Rekord: " + best);
-    document.getElementById("startBtn").textContent = "Noch einmal";
-    ov.hidden = false;
+    zeichne();
+    setTimeout(function(){
+      ovT.textContent = "Erwischt!";
+      ovP.innerHTML = "Du hast <b>" + p + "</b> Punkte geschafft." + (p >= best && p > 0 ? "<br>Das ist dein neuer Rekord!" : "<br>Rekord: " + best);
+      document.getElementById("startBtn").textContent = "Noch einmal";
+      ov.hidden = false;
+    }, 250);
   }
   function springen(){
-    if (!laeuft){ if (tot) start(); return; }
-    if (rex.y >= BODEN){ rex.vy = -780; }   /* Sprunghöhe rund 145 px */
+    if (!laeuft){ if (tot || !rex) start(); return; }
+    sprungVorgemerkt = performance.now(); haelt = true;           // gilt 140 ms lang – auch kurz vor der Landung
   }
-  function ducken(an){ if (laeuft) rex.duckt = an && rex.y >= BODEN; }
+  function loslassen(){ haelt = false; if (rex && rex.vy < -380) rex.vy = -380; }   // kurzer Druck = kleiner Sprung
+  function ducken(an){ duckt = !!an; }
 
   function neuesHindernis(){
-    if (Math.random() < 0.25 && punkte > 120){
-      // Vogel in zwei moeglichen Hoehen
+    var r = Math.random();
+    if (punkte > 150 && r < 0.27){
       var hoch = Math.random() < 0.5;
-      hindernisse.push({ art:"vogel", x: W + 20, y: hoch ? BODEN - 62 : BODEN - 28, w: 34, h: 22, f: 0 });
+      hindernisse.push({ art: "saurier", x: W + 30, y: hoch ? BODEN - 92 : BODEN - 52, w: 58, h: 30, f: 0, box: [12, 10, 36, 13] });
+    } else if (r < 0.45) {
+      hindernisse.push({ art: "stumpf", x: W + 20, y: BODEN - 46, w: 30, h: 46, box: [5, 4, 21, 42] });
     } else {
-      var n = 1 + Math.floor(Math.random() * 3);
-      hindernisse.push({ art:"kaktus", x: W + 20, y: BODEN - 40, w: 14 * n + (n - 1) * 5, h: 40, n: n });
+      var n = Math.random() < 0.55 ? 1 : Math.random() < 0.75 ? 2 : 3, f = BILDER.felsen[n - 1];
+      hindernisse.push({ art: "fels", n: n, x: W + 20, y: BODEN - f.h, w: f.w, h: f.h, box: [6, 10, f.w - 12, f.h - 10] });
     }
   }
+  function rexBox(){
+    var y = rex.y, unten = duckt && rex.y >= BODEN;
+    // zwei Kästen: Körper und Kopf (etwas kleiner als das Bild – fair)
+    if (unten) return [[rex.x + 22, y - 56 + 26, 70, 26], [rex.x + 96, y - 56 + 24, 32, 18]];
+    return [[rex.x + 30, y - 70, 58, 40], [rex.x + 96, y - 88, 30, 22]];
+  }
+  function trifft(a, b){ return a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1]; }
 
   function schleife(t){
     if (!laeuft) return;
     if (!letzter) letzter = t;
-    var dt = Math.min(50, t - letzter) / 1000;
+    var dt = Math.min(0.034, (t - letzter) / 1000);
     letzter = t;
-
-    tempo += dt * 7;
-    punkte += dt * tempo / 11;
+    var jetzt = performance.now();
+    tempo = Math.min(980, tempo + dt * 9);
+    punkte += dt * tempo / 12;
     scoreEl.textContent = Math.floor(punkte);
-
-    rex.vy += 2100 * dt;          /* Schwerkraft in px pro Sekunde im Quadrat */
-    rex.y += rex.vy * dt;
+    // Sprung: vorgemerkt (140 ms) und kurz nach dem Verlassen des Bodens noch erlaubt (80 ms)
+    var amBoden = rex.y >= BODEN - 0.5;
+    if (amBoden) amBodenZeit = jetzt;
+    if (sprungVorgemerkt > 0 && jetzt - sprungVorgemerkt < 140 && jetzt - amBodenZeit < 80 && rex.vy >= 0) {
+      rex.vy = -880; sprungVorgemerkt = -1; amBodenZeit = 0;
+    }
+    var schwer = duckt && !amBoden ? 6200 : 2650;                  // in der Luft ducken = schnell runter
+    rex.vy += schwer * dt; rex.y += rex.vy * dt;
     if (rex.y > BODEN){ rex.y = BODEN; rex.vy = 0; }
-    rex.lauf += dt * 12;
-
-    bodenX = (bodenX + tempo * dt) % 40;
-    wolken.forEach(function(w){ w.x -= tempo * dt * 0.25; if (w.x < -80) { w.x = W + Math.random()*200; w.y = 30 + Math.random()*60; } });
-
-    spawn -= dt * tempo;
-    if (spawn <= 0){ neuesHindernis(); spawn = 320 + Math.random() * 380; }
-
-    var hoehe = rex.duckt && rex.y >= BODEN ? 26 : rex.h;
-    var breite = rex.duckt && rex.y >= BODEN ? 48 : rex.w;
-    var rx = rex.x, ry = rex.y - hoehe;
-
+    rex.phase += dt * tempo / 34;
+    weg += tempo * dt;
+    spawn -= tempo * dt;
+    if (spawn <= 0){ neuesHindernis(); spawn = 330 + Math.random() * 420 + tempo * 0.18; }
+    var boxen = rexBox();
     for (var i = hindernisse.length - 1; i >= 0; i--){
       var o = hindernisse[i];
-      o.x -= tempo * dt;
-      if (o.art === "vogel") o.f += dt * 9;
-      if (o.x + o.w < -10){ hindernisse.splice(i,1); continue; }
-      var oy = o.art === "vogel" ? o.y : o.y;
-      if (rx + breite - 6 > o.x + 3 && rx + 6 < o.x + o.w - 3 &&
-          ry + 6 < oy + o.h - 3 && ry + hoehe - 4 > oy + 3){
-        zeichne(hoehe, breite); return ende();
-      }
+      o.x -= tempo * dt * (o.art === "saurier" ? 1.12 : 1);
+      if (o.art === "saurier") o.f += dt * 7;
+      if (o.x + o.w < -20){ hindernisse.splice(i, 1); continue; }
+      var ob = [o.x + o.box[0], o.y + o.box[1], o.box[2], o.box[3]];
+      if (trifft(boxen[0], ob) || trifft(boxen[1], ob)) { zeichne(); return ende(); }
     }
-    zeichne(hoehe, breite);
+    zeichne();
     requestAnimationFrame(schleife);
   }
 
-  function zeichne(hoehe, breite){
-    ctx.fillStyle = css("--card"); ctx.fillRect(0,0,W,H);
-
-    ctx.fillStyle = css("--wolke");
-    wolken.forEach(function(w){
-      ctx.beginPath();
-      ctx.arc(w.x, w.y, 13, 0, Math.PI*2);
-      ctx.arc(w.x+16, w.y+4, 10, 0, Math.PI*2);
-      ctx.arc(w.x-15, w.y+4, 9, 0, Math.PI*2);
-      ctx.fill();
+  function zeichne(){
+    var c = ctx, B = BILDER, dunkel = document.documentElement.dataset.theme !== "light";
+    // Himmel
+    var g = c.createLinearGradient(0, 0, 0, BODEN);
+    if (dunkel) { g.addColorStop(0, "#1b2236"); g.addColorStop(1, "#4a3b44"); } else { g.addColorStop(0, "#9fc7e6"); g.addColorStop(1, "#e9d8b6"); }
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // ferne Berge (Vulkan-Landschaft), nahe Hügel – Parallaxe
+    var o1 = -(weg * 0.12) % 800, o2 = -(weg * 0.32) % 800;
+    c.globalAlpha = dunkel ? 0.9 : 0.55;
+    c.drawImage(B.bergeFern, o1, BODEN - 120, 800, 90); c.drawImage(B.bergeFern, o1 + 800, BODEN - 120, 800, 90);
+    c.globalAlpha = dunkel ? 0.95 : 0.7;
+    c.drawImage(B.bergeNah, o2, BODEN - 66, 800, 70); c.drawImage(B.bergeNah, o2 + 800, BODEN - 66, 800, 70);
+    c.globalAlpha = 1;
+    // Boden
+    var ob = -weg % 400;
+    for (var x = ob; x < W; x += 400) c.drawImage(B.boden, x, BODEN - 2, 400, 42);
+    // Hindernisse
+    (hindernisse || []).forEach(function (o) {
+      var bild = o.art === "fels" ? B.felsen[o.n - 1] : o.art === "stumpf" ? B.stumpf : B.saurier[Math.floor(o.f) % 2];
+      c.drawImage(bild.c || bild, o.x, o.y, o.w, o.h);
     });
-
-    ctx.strokeStyle = css("--boden"); ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, BODEN+1); ctx.lineTo(W, BODEN+1); ctx.stroke();
-    ctx.lineWidth = 1;
-    for (var x = -bodenX; x < W; x += 40){
-      ctx.beginPath(); ctx.moveTo(x, BODEN+9); ctx.lineTo(x+14, BODEN+9); ctx.stroke();
-    }
-
-    hindernisse.forEach(function(o){
-      if (o.art === "kaktus"){
-        ctx.fillStyle = css("--kaktus");
-        for (var i=0;i<o.n;i++){
-          var bx = o.x + i*19;
-          ctx.fillRect(bx+4, o.y, 7, o.h);
-          ctx.fillRect(bx, o.y+11, 4, 13);
-          ctx.fillRect(bx+11, o.y+7, 4, 15);
-        }
-      } else {
-        ctx.fillStyle = css("--boden");
-        var auf = Math.floor(o.f) % 2 === 0;
-        ctx.fillRect(o.x+8, o.y+8, 20, 7);
-        ctx.beginPath();
-        ctx.moveTo(o.x+12, o.y+10);
-        ctx.lineTo(o.x+24, auf ? o.y - 6 : o.y + 24);
-        ctx.lineTo(o.x+30, o.y+10);
-        ctx.closePath(); ctx.fill();
-        ctx.fillRect(o.x, o.y+9, 10, 4);
-      }
-    });
-
     if (!rex) return;
-    var ry = rex.y - hoehe;
-    ctx.fillStyle = css("--rex");
-    ctx.fillRect(rex.x, ry, breite, hoehe);                              // Körper
-    ctx.fillRect(rex.x + breite - 10, ry - 10, 18, 14);                  // Kopf
-    ctx.fillStyle = css("--card");
-    ctx.fillRect(rex.x + breite + 1, ry - 6, 3, 3);                      // Auge
-    ctx.fillStyle = css("--rex");
-    if (rex.y >= BODEN){
-      var s = Math.floor(rex.lauf) % 2 === 0;
-      ctx.fillRect(rex.x + 5, rex.y, 7, s ? 7 : 3);
-      ctx.fillRect(rex.x + breite - 16, rex.y, 7, s ? 3 : 7);
-    } else {
-      ctx.fillRect(rex.x + 6, rex.y - 2, 7, 5);
-      ctx.fillRect(rex.x + breite - 17, rex.y - 2, 7, 5);
-    }
-    ctx.fillRect(rex.x - 10, ry + 4, 12, 7);                             // Schwanz
+    // Schatten und Rex
+    var hoch = Math.max(0, BODEN - rex.y);
+    c.fillStyle = "rgba(0,0,0," + (0.28 - Math.min(0.2, hoch / 600)) + ")";
+    c.beginPath(); c.ellipse(rex.x + 66, BODEN + 2, 44 - Math.min(20, hoch / 8), 5, 0, 0, Math.PI * 2); c.fill();
+    var bildR = tot ? B.tot : rex.y < BODEN - 0.5 ? B.sprung : duckt ? B.duck[Math.floor(rex.phase) % 4] : B.lauf[Math.floor(rex.phase) % 8];
+    c.drawImage(bildR, rex.x, rex.y - RH + 4, RW, RH);
   }
+  window.RexTest = { zustand: function(){ return { laeuft: laeuft, y: rex && rex.y, vy: rex && rex.vy, tempo: tempo }; }, freieBahn: function(){ hindernisse = []; spawn = 1e9; }, naechstes: function(){ return hindernisse && hindernisse.length ? hindernisse[0].x : null; } };
 
   document.addEventListener("keydown", function(e){
     var k = e.key.toLowerCase();
-    if (k === " " || k === "spacebar" || k === "arrowup" || k === "w"){ e.preventDefault(); springen(); }
+    if (k === " " || k === "spacebar" || k === "arrowup" || k === "w"){ e.preventDefault(); if (!e.repeat) springen(); }
     if (k === "arrowdown" || k === "s"){ e.preventDefault(); ducken(true); }
+    if (k === "enter" && !laeuft) start();
   });
   document.addEventListener("keyup", function(e){
     var k = e.key.toLowerCase();
+    if (k === " " || k === "spacebar" || k === "arrowup" || k === "w") loslassen();
     if (k === "arrowdown" || k === "s") ducken(false);
   });
   cv.addEventListener("pointerdown", function(e){
+    e.preventDefault();
     var r = cv.getBoundingClientRect();
-    if ((e.clientY - r.top) / r.height > 0.62) ducken(true); else springen();
+    if ((e.clientY - r.top) / r.height > 0.62 && laeuft) ducken(true); else springen();
   });
-  cv.addEventListener("pointerup", function(){ ducken(false); });
-  cv.addEventListener("pointerleave", function(){ ducken(false); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { cv.addEventListener(n, function(){ ducken(false); loslassen(); }); });
 
   document.getElementById("startBtn").addEventListener("click", start);
-  ctx.fillStyle = css("--card"); ctx.fillRect(0,0,W,H);
+  bauen(); zeichne();
+  window.addEventListener("resize", function(){ var d = Math.min(2, window.devicePixelRatio || 1); if (d !== D) { bauen(); zeichne(); } });
+  var tb = document.getElementById("themeBtn"); if (tb) tb.addEventListener("click", function(){ setTimeout(zeichne, 0); });
 })();
 </script>
 </body>

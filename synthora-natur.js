@@ -149,7 +149,7 @@
     bienen: { an: true, anzahl: 3, tempo: 1, groesse: 1, verweilen: 1 },
     wind: { staerke: 1, boeen: true },
     orchideen: { or: 'magenta', ur: 'gefleckt', ul: 'weissrosa', blaetter: { or: 'gruen', ur: 'gruen', ul: 'gruen' } },
-    groesse: { inhalt: 0.88, orchideen: 1 }
+    groesse: { inhalt: 0.88, orchideen: 1, titel: 1, wuerfel: 1, kacheln: 1, pos: { titel: [0, 0], wuerfel: [0, 0], kacheln: [0, 0] } }
   };
   function zahl(v, min, max, std) { v = Number(v); return isFinite(v) ? Math.min(max, Math.max(min, v)) : std; }
   var PRUEF = {
@@ -172,7 +172,12 @@
       });
       return r;
     },
-    groesse: function (o) { return { inhalt: zahl(o.inhalt, 0.6, 1.25, 0.88), orchideen: zahl(o.orchideen, 0.6, 1.5, 1) }; }
+    groesse: function (o) {
+      var p = o.pos && typeof o.pos === 'object' ? o.pos : {}, pos = {};
+      ['titel', 'wuerfel', 'kacheln'].forEach(function (k) { var v = Array.isArray(p[k]) ? p[k] : [0, 0]; pos[k] = [zahl(v[0], -0.45, 0.45, 0), zahl(v[1], -0.45, 0.45, 0)]; });
+      return { inhalt: zahl(o.inhalt, 0.6, 1.25, 0.88), orchideen: zahl(o.orchideen, 0.6, 1.5, 1),
+               titel: zahl(o.titel, 0.6, 1.5, 1), wuerfel: zahl(o.wuerfel, 0.5, 1.6, 1), kacheln: zahl(o.kacheln, 0.6, 1.4, 1), pos: pos };
+    }
   };
   var E = {};
   Object.keys(STD).forEach(function (k) { E[k] = JSON.parse(JSON.stringify(STD[k])); });
@@ -1758,8 +1763,13 @@
   });
   window.SynthoraWind = api('wind', function () { stillGemalt = false; });
   /* Größe der Startseite (Inhalt zwischen den Orchideen) und der Orchideen */
+  function groesseCss(g) {
+    var st = document.documentElement.style;
+    st.setProperty('--start-g', g.inhalt); st.setProperty('--g-titel', g.titel); st.setProperty('--g-wuerfel', g.wuerfel); st.setProperty('--g-kacheln', g.kacheln);
+    ['titel', 'wuerfel', 'kacheln'].forEach(function (k) { st.setProperty('--p-' + k + '-x', g.pos[k][0]); st.setProperty('--p-' + k + '-y', g.pos[k][1]); });
+  }
   window.SynthoraGroesse = api('groesse', function (alt, neu) {
-    document.documentElement.style.setProperty('--start-g', neu.inhalt);
+    groesseCss(neu);
     stillGemalt = false;
     if (fertig && init.anordnen && (alt.orchideen !== neu.orchideen || alt.inhalt !== neu.inhalt)) { clearTimeout(init.g); init.g = setTimeout(init.anordnen, 80); }
   });

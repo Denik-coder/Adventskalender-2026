@@ -75,7 +75,9 @@
       kachel(id).hidden = weg;
       if (!weg) sichtbar++;
     });
-    $('kachelnLeer').hidden = sichtbar > 0;
+    // alles ausgeblendet: auch „Dashboard“ samt Strich und Knopf verschwindet (zurück über Name → ⚙️ Settings)
+    $('dashboard').hidden = kachelBox.hidden = !sichtbar;
+    var vorab = $('startKacheln'); if (vorab) vorab.remove();        // Vorab-Stil aus synthora-start.js wird nicht mehr gebraucht
   }
 
   /* ---------- Natur: Wassertropfen, Bienen, Wind ---------- */

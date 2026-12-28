@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <!-- Sicherheit: nur Skripte von dieser Seite und den zwei festgelegten Bibliotheken; Verbindungen nur zu bekannten Diensten -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/ https://cdn.jsdelivr.net/npm/three@0.170.0/ 'sha256-f8U0elVJCKIS0bV6/yipPnXD2RKVtBOGibGjNb0O2Sk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self'; worker-src 'self' blob:; connect-src 'self' https://bxykblyoxlvetpsiapfm.supabase.co wss://bxykblyoxlvetpsiapfm.supabase.co https://query1.finance.yahoo.com https://api.coingecko.com https://api.binance.com wss://stream.binance.com:9443 https://api.frankfurter.dev https://api.frankfurter.app https://open.er-api.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.allorigins.win https://corsproxy.io https://api.codetabs.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/ https://cdn.jsdelivr.net/npm/three@0.170.0/ 'sha256-rcmzu3atAx08TRb6SGsXfjAmnWwrylwikkPrxRTA9Gc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self'; worker-src 'self' blob:; connect-src 'self' https://bxykblyoxlvetpsiapfm.supabase.co wss://bxykblyoxlvetpsiapfm.supabase.co https://query1.finance.yahoo.com https://api.coingecko.com https://api.binance.com wss://stream.binance.com:9443 https://api.frankfurter.dev https://api.frankfurter.app https://open.er-api.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.allorigins.win https://corsproxy.io https://api.codetabs.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -16,23 +16,28 @@
   <link rel="apple-touch-icon" href="bilder/apple-touch-icon.png">
   <title>Synthora</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="synthora.css?v=20261228a">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preload" href="schriften/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="schriften/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="synthora.css?v=20261228b">
+  <!-- wendet deine gespeicherte Anordnung vor dem ersten Bild an (kein Springen beim Laden) -->
+  <script src="synthora-start.js?v=20261228b"></script>
 
   <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
     },
     "integrity": {
-      "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js": "sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk",
+      "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js": "sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28",
       "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js": "sha384-S52/WAm3DaIIFna675h5dmavqea/akLlPFtPdnzgWWhnz+/nMqR6PPsSXPOd8Gpw"
     }
   }
   </script>
+  <!-- Würfel schon jetzt laden, nicht erst nach allen anderen Skripten -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" integrity="sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28" crossorigin="anonymous">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js" integrity="sha384-S52/WAm3DaIIFna675h5dmavqea/akLlPFtPdnzgWWhnz+/nMqR6PPsSXPOd8Gpw" crossorigin="anonymous">
 </head>
 <body class="startseite">
 
@@ -88,7 +93,7 @@
       </div>
     </div>
 
-    <button type="button" class="version-abzeichen" id="versionAbzeichen">v0.16.0 <b>Beta</b></button>
+    <button type="button" class="version-abzeichen" id="versionAbzeichen">v0.17.0 <b>Beta</b></button>
   </header>
 
   <main class="start">
@@ -106,10 +111,8 @@
 
     <div class="kacheln-titel" id="dashboard">
       <h2>Dashboard</h2>
-      <span id="dashboardHinweis">Wähle einen Bereich</span>
       <button type="button" class="mini-knopf" id="anpassenKnopf2" hidden>⚙️ Anpassen</button>
     </div>
-    <p class="kacheln-leer" id="kachelnLeer" hidden>Du hast alle Kacheln ausgeblendet. Über <b>⚙️ Anpassen</b> holst du sie zurück.</p>
 
     <nav class="kacheln" aria-label="Bereiche">
 
@@ -231,7 +234,7 @@
           <div class="kachel-flaeche">
             <span class="kachel-licht"></span><span class="kachel-glanz"></span>
             <span class="kachel-icon">🦖</span>
-            <span class="kachel-text"><h3>Rex</h3><p>Spring über die Kakteen.</p></span>
+            <span class="kachel-text"><h3>Rex</h3><p>Spring über Felsen &amp; Baumstümpfe.</p></span>
           </div>
         </a>
       </div>
@@ -285,19 +288,20 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="synthora-sitzung.js?v=20261228a"></script>
-  <script src="synthora-daten.js?v=20261228a"></script>
-  <script src="synthora-natur.js?v=20261228a"></script>
-  <script src="synthora-leiter.js?v=20261228a"></script>
-  <script src="synthora.js?v=20261228a"></script>
-  <script src="synthora-konto.js?v=20261228a"></script>
-  <script src="synthora-menue.js?v=20261228a"></script>
-  <script src="synthora-farbrad.js?v=20261228a"></script>
-  <script src="synthora-profil.js?v=20261228a"></script>
-  <script src="synthora-teilen.js?v=20261228a"></script>
-  <script src="synthora-settings.js?v=20261228a"></script>
-  <script src="synthora-version.js?v=20261228a"></script>
-  <script type="module" src="synthora-wuerfel.js?v=20261228a"></script>
+  <!-- Reihenfolge: zuerst alles Sichtbare, dann Konto & Settings. defer = lädt parallel, ohne die Seite aufzuhalten -->
+  <script type="module" async src="synthora-wuerfel.js?v=20261228b"></script>
+  <script defer src="synthora-natur.js?v=20261228b"></script>
+  <script defer src="synthora-leiter.js?v=20261228b"></script>
+  <script defer src="synthora.js?v=20261228b"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+  <script defer src="synthora-sitzung.js?v=20261228b"></script>
+  <script defer src="synthora-daten.js?v=20261228b"></script>
+  <script defer src="synthora-konto.js?v=20261228b"></script>
+  <script defer src="synthora-menue.js?v=20261228b"></script>
+  <script defer src="synthora-farbrad.js?v=20261228b"></script>
+  <script defer src="synthora-profil.js?v=20261228b"></script>
+  <script defer src="synthora-teilen.js?v=20261228b"></script>
+  <script defer src="synthora-settings.js?v=20261228b"></script>
+  <script defer src="synthora-version.js?v=20261228b"></script>
 </body>
 </html>

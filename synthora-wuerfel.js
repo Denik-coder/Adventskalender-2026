@@ -34,7 +34,10 @@ function start() {
     host.classList.add('wuerfel--fallback');
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  /* Schärfe: auf normalen Bildschirmen (1 Bildpunkt pro Pixel) mit doppelter Auflösung rechnen und
+     genau 2:1 verkleinern – glatte Kanten und Glanzlichter statt Treppchen. Retina/Handy: volle Auflösung. */
+  const dichte = () => { const d = window.devicePixelRatio || 1; return d < 2 ? d * 2 : Math.min(d, 3); };
+  renderer.setPixelRatio(dichte());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = W.belichtung;
@@ -222,7 +225,8 @@ function start() {
 
   function groesse() {
     const r = host.getBoundingClientRect();
-    const w = Math.max(1, r.width), h = Math.max(1, r.height);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));   // ganze Pixel -> kein Weichzeichnen
+    renderer.setPixelRatio(dichte());
     renderer.setSize(w, h, false);
     renderer.domElement.style.width = w + 'px';
     renderer.domElement.style.height = h + 'px';

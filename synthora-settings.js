@@ -288,6 +288,12 @@ window.SynthoraSettings = (function () {
 
   /* Mini-Startseite als Standbild (Leiste oben, Leiterbahnen, Überschrift, Würfel, Kacheln, Orchideen) –
      wie die Startseite in einem 1440 × 900 großen Fenster, ohne Wind, Bienen und Tropfen */
+  var KACHEL_NAMEN = { semester: 'Semesterplaner', finanzen: 'Finanz-Hub', spiele: 'Zeitvertreib', wunsch: 'Wunschliste', wetter: 'Wetter & Info', zukunft: 'Zukunft & Ideen' };
+  function sichtbareKacheln() {
+    var k = entwurf.kacheln || {}, aus = k.aus || [], alle = Object.keys(KACHEL_NAMEN);
+    return (k.reihenfolge || []).filter(function (id) { return alle.indexOf(id) >= 0; }).concat(alle.filter(function (id) { return (k.reihenfolge || []).indexOf(id) < 0; }))
+      .filter(function (id) { return aus.indexOf(id) < 0; });
+  }
   function miniSeite(o) {
     var rahmen = el('div', 'vs-rahmen');
     var leiter = document.createElement('canvas'); leiter.className = 'vs-leiter';
@@ -307,8 +313,10 @@ window.SynthoraSettings = (function () {
     hero.appendChild(text); hero.appendChild(buehne);
     var titel = el('div', 'vs-titel', 'Dashboard');
     var kacheln = el('div', 'vs-kacheln');
-    ['Semesterplaner', 'Finanz-Hub', 'Zeitvertreib', 'Wunschliste', 'Wetter & Info', 'Zukunft & Ideen'].forEach(function (t) { var k = el('div', 'vs-kachel'); k.appendChild(el('i')); k.appendChild(el('b', null, t)); kacheln.appendChild(k); });
+    // nur die Kacheln, die auch auf der Startseite zu sehen sind – in deiner Reihenfolge
+    sichtbareKacheln().forEach(function (id) { var k = el('div', 'vs-kachel'); k.appendChild(el('i')); k.appendChild(el('b', null, KACHEL_NAMEN[id])); kacheln.appendChild(k); });
     var kachelGruppe = el('div', 'vs-kachelgruppe'); kachelGruppe.appendChild(titel); kachelGruppe.appendChild(kacheln);
+    kachelGruppe.hidden = !kacheln.children.length;
     inhalt.appendChild(hero); inhalt.appendChild(kachelGruppe);
     seite.appendChild(kopf); seite.appendChild(inhalt);
     var marke = el('div', 'vs-marke'); marke.hidden = true;
@@ -328,7 +336,7 @@ window.SynthoraSettings = (function () {
       var k = w / 1440;
       var lz = o.leiter ? o.leiter() : entwurf.leiter;
       leiter.hidden = lz && lz.an === false;
-      var lpx = Math.min(1440 * 0.38, 580) * k;
+      var lpx = Math.min(1440 * 0.38, 820) * k;
       leiter.style.width = leiter.style.height = lpx + 'px'; leiter.style.top = 60 * k + 'px';
       leiterBereit().then(function (L) { if (L && leiter.isConnected && !leiter.hidden) L.statisch(leiter, lz, lpx); }).catch(function () {});
       naturBereit().then(function (N) {
@@ -541,19 +549,20 @@ window.SynthoraSettings = (function () {
     return { inhalt: z(g.inhalt, 0.6, 1.25, 0.88), orchideen: z(g.orchideen, 0.6, 1.5, 1), titel: z(g.titel, 0.6, 1.5, 1), wuerfel: z(g.wuerfel, 0.5, 1.6, 1), kacheln: z(g.kacheln, 0.6, 1.4, 1), pos: pos };
   }
   function zeichneGroesse() {
-    var g = entwurf.groesse;
-    var s = abschnitt('📐 Größe & Anordnung', 'Wie groß Überschrift, Würfel und Kacheln sind – und wo sie stehen. Zieh sie in der Vorschau einfach an ihren Platz (die Kacheln bewegen sich gemeinsam). Gilt für große Bildschirme; auf dem Handy passt sich alles von selbst an.');
+    var g = entwurf.groesse, mitKacheln = sichtbareKacheln().length > 0;       // alle ausgeblendet -> hier auch weg
+    var s = abschnitt('📐 Größe & Anordnung', (mitKacheln ? 'Wie groß Überschrift, Würfel und Kacheln sind – und wo sie stehen. Zieh sie in der Vorschau einfach an ihren Platz (die Kacheln bewegen sich gemeinsam).' : 'Wie groß Überschrift und Würfel sind – und wo sie stehen. Zieh sie in der Vorschau einfach an ihren Platz.') + ' Gilt für große Bildschirme; auf dem Handy passt sich alles von selbst an.');
     hinweisVorschau(s);
     var mini = miniSeite({ groesse: function () { return entwurf.groesse; }, ziehen: function () { nachGroesse(mini); } });
     s.appendChild(mini.el);
     var knoepfe = el('div', 'groesse-knoepfe');
     var zurueck = el('button', 'mini-knopf', '↺ Positionen zurücksetzen'); zurueck.type = 'button';
     zurueck.addEventListener('click', function () { g.pos = { titel: [0, 0], wuerfel: [0, 0], kacheln: [0, 0] }; nachGroesse(mini); });
-    knoepfe.appendChild(el('span', 'settings-text klein', '✋ Überschrift, Würfel oder Kacheln in der Vorschau ziehen')); knoepfe.appendChild(zurueck);
+    knoepfe.appendChild(el('span', 'settings-text klein', mitKacheln ? '✋ Überschrift, Würfel oder Kacheln in der Vorschau ziehen' : '✋ Überschrift oder Würfel in der Vorschau ziehen')); knoepfe.appendChild(zurueck);
     s.appendChild(knoepfe);
     var gruppe = el('div', 'regler-gruppe groesse-regler');
     function mitEnden(r, a, b) { var en = el('span', 'regler-enden'); en.appendChild(el('span', null, '◂ ' + a)); en.appendChild(el('span', null, b + ' ▸')); r.appendChild(en); return r; }
     [['inhalt', 'Alles zusammen', 0.6, 1.25], ['titel', 'Überschrift', 0.6, 1.5], ['wuerfel', 'Würfel', 0.5, 1.6], ['kacheln', 'Kacheln', 0.6, 1.4], ['orchideen', 'Orchideen', 0.6, 1.5]].forEach(function (x) {
+      if (x[0] === 'kacheln' && !mitKacheln) return;
       gruppe.appendChild(mitEnden(regler(x[1], g[x[0]], x[2], x[3], 0.01, prozent, function (v) { g[x[0]] = v; nachGroesse(mini); }), 'kleiner', 'größer'));
     });
     s.appendChild(gruppe);

@@ -24,7 +24,8 @@
   var klang = null;
   try {
     klang = new Audio(KACHEL.sound);
-    klang.preload = 'auto';
+    klang.preload = 'none';                 // erst nach dem Seitenaufbau laden (siehe unten)
+    window.addEventListener('load', function () { setTimeout(function () { klang.preload = 'auto'; klang.load(); }, 1500); });
     klang.volume = KACHEL.lautstaerke;
   } catch (e) {}
   function spielen() {
@@ -79,6 +80,7 @@
     this.an += (this.zan - this.an) * k;
     this.mx += (this.zmx - this.mx) * Math.min(1, k * 1.6); this.my += (this.zmy - this.my) * Math.min(1, k * 1.6);
     var s = this.el.style;
+    this.el.classList.add('neigt');
     s.setProperty('--rx', this.rx.toFixed(3) + 'deg');
     s.setProperty('--ry', this.ry.toFixed(3) + 'deg');
     s.setProperty('--an', this.an.toFixed(3));
@@ -95,7 +97,11 @@
   function loop(t) {
     var dt = Math.min(0.05, (t - letzte) / 1000); letzte = t;
     var k = 1 - Math.pow(1 - KACHEL.glaettung, dt * 60);    // bildratenunabhängig
-    aktive = aktive.filter(function (x) { return x.schritt(k); });
+    aktive = aktive.filter(function (x) {
+      if (x.schritt(k)) return true;
+      if (!x.zan) x.el.classList.remove('neigt');         // wieder in Ruhe: 3D-Ebene auflösen -> volle Schärfe
+      return false;
+    });
     if (aktive.length) requestAnimationFrame(loop); else laeuft = false;
   }
 

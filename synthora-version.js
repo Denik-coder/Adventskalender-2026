@@ -17,12 +17,33 @@
    ===================================================================== */
 window.SynthoraVersion = (function () {
   'use strict';
-  var VERSION = '0.16.0';
+  var VERSION = '0.17.0';
   var KANAL = 'Beta';
 
   /* Neueste Version zuerst. art: 'funktion' (neue Funktionen) | 'fix' (Fehlerbehebungen) | 'gross' (großes Update)
      farbe: zwei Farben für den Verlauf der Überschrift */
   var LOG = [
+    {
+      v: '0.17.0', datum: '2026-12-28', art: 'funktion', titel: 'Gestochen scharf, neue Leiterbahnen & Snake ohne Verzögerung', farbe: ['#5ee7f2', '#ff7ad1'],
+      einleitung: 'Die Startseite ist schärfer und schneller da, die Leiterbahnen sind jetzt richtige Glasröhren – und Snake lenkt sofort.',
+      punkte: [
+        { icon: '🔍', titel: 'Schärfere Startseite',
+          text: 'Kacheln und Würfel bleiben auch dann scharf, wenn du sie verschiebst oder vergrößerst. Der Würfel wird mit doppelter Auflösung gerechnet.',
+          wo: 'Startseite', link: 'hauptseite.html', linkText: 'Zur Startseite' },
+        { icon: '💡', titel: 'Leiterbahnen aus Glas',
+          text: 'Größer, dicker und Bildpunkt für Bildpunkt berechnet: Glasröhren mit LED-Streifen, Reflexe, Schatten, mehr Farben und unbeleuchtete Abschnitte, in denen sich das Licht der Nachbarn spiegelt.',
+          wo: 'Name → ⚙️ Settings → 💡 Leiterbahnen' },
+        { icon: '🌸', titel: 'Vollere Orchideen',
+          text: 'Unten rechts wachsen drei, unten links zwei Blüten mehr – jede in eigener Größe und so angeordnet, dass man ihre Mitte sieht. Auch das Laub ist besser zu sehen.',
+          wo: 'Startseite' },
+        { icon: '🍎', titel: 'Snake lenkt sofort',
+          text: 'Die Schlange wartet nicht mehr auf den nächsten Takt, sondern biegt direkt beim Tastendruck ab – auch noch ganz kurz vor der Wand.',
+          wo: 'Startseite → Zeitvertreib → Snake', link: 'snake.html', linkText: 'Snake spielen' },
+        { icon: '🧩', titel: 'Startseite ohne Kacheln',
+          text: 'Blendest du alle Kacheln aus, verschwinden auch „Dashboard“ und der Hinweis – und in der Vorschau unter „Größe“ sind sie ebenfalls weg. Zurück holst du sie jederzeit in den Settings.',
+          wo: 'Name → ⚙️ Settings → 🧩 Dashboard' }
+      ]
+    },
     {
       v: '0.16.0', datum: '2026-12-28', art: 'funktion', titel: 'Spiel-Rekorde im Account', farbe: ['#5ee7f2', '#a98bff'],
       einleitung: 'Deine Rekorde in Snake und Rex wandern mit dir mit – auf jedem Gerät, auf dem du angemeldet bist.',

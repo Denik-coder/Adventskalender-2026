@@ -632,27 +632,32 @@
   var GRUPPEN = [
     { id: 'or', name: 'oben rechts', w: 420, h: 640, seed: 11, haengend: true,
       basis: [405, -14],
-      blaetter: [{ w: 118, L: 190, B: 60, h: 26 }, { w: 142, L: 210, B: 64, h: 34, vorne: true }, { w: 166, L: 170, B: 56, h: 24 }, { w: 98, L: 140, B: 48, h: 16, vorne: true }],
+      blaetter: [{ w: 116, L: 208, B: 60, h: 26 }, { w: 144, L: 212, B: 64, h: 34 }, { w: 167, L: 192, B: 57, h: 24 }, { w: 98, L: 140, B: 48, h: 16, vorne: true }],
       wurzeln: [[[400, 0], [415, 90], [400, 170], [420, 260]], [[392, 4], [372, 70], [384, 140]]],
       rispen: [{ pts: [[392, 6], [330, 34], [276, 96], [256, 184], [262, 270], [252, 350], [256, 430], [250, 500]],
-                 blueten: [[0.3, 46, -0.15], [0.42, 50, 0.12], [0.53, 46, -0.1], [0.63, 43, 0.14], [0.73, 40, -0.12], [0.82, 36, 0.1]],
+                 blueten: [[0.3, 46, -0.15], [0.42, 50, 0.12], [0.53, 46, -0.1], [0.63, 43, 0.14, -9], [0.742, 40, -0.12, 9], [0.832, 36, 0.1]],
                  knospen: [[0.9, 9, 1], [0.95, 7, 0], [0.99, 5, 0]], biegung: 0.32 }] },
-    { id: 'ur', name: 'unten rechts', w: 400, h: 460, seed: 23,
-      basis: [338, 482],
-      blaetter: [{ w: -168, L: 210, B: 66, h: 30, vorne: true }, { w: -146, L: 190, B: 60, h: 26 }, { w: -32, L: 170, B: 58, h: 30 }, { w: -12, L: 150, B: 52, h: 22, vorne: true }],
-      wurzeln: [[[330, 470], [286, 440], [250, 462]]],
-      rispen: [{ pts: [[330, 468], [320, 422], [300, 384], [268, 354], [222, 338], [170, 334], [118, 342], [74, 358]],
-                 blueten: [[0.46, 42, 0.1], [0.6, 44, -0.08], [0.74, 40, 0.12], [0.87, 36, -0.1]],
-                 knospen: [[0.91, 9, 1], [0.96, 7, 0], [1, 5, 0]], biegung: 0.22 }] },
+    { id: 'ur', name: 'unten rechts', w: 430, h: 460, seed: 23,
+      basis: [366, 456],
+      blaetter: [{ w: -171, L: 236, B: 64, h: 26, vorne: true }, { w: -149, L: 214, B: 62, h: 30 }, { w: -58, L: 176, B: 56, h: 26 }, { w: -26, L: 150, B: 52, h: 22, vorne: true }],
+      wurzeln: [[[352, 446], [306, 418], [270, 444]]],
+      // langer Bogen nach links und ein kürzerer, steiler Stiel dahinter – jede Blüte: [Stelle, Größe, Drehung, seitlicher Abstand]
+      rispen: [{ pts: [[372, 444], [388, 392], [394, 338], [386, 288], [364, 246], [330, 218], [298, 208]],
+                 blueten: [[0.67, 38, 0.16, 8], [0.88, 30, -0.14, -6]],
+                 knospen: [[0.95, 7, 0], [1, 5, 0]], biegung: 0.2 },
+               { pts: [[360, 446], [352, 404], [334, 364], [300, 334], [254, 316], [204, 310], [152, 316], [106, 334], [68, 360]],
+                 blueten: [[0.3, 48, 0.12, 10], [0.45, 40, -0.1, -15], [0.6, 45, 0.08, 14], [0.745, 34, -0.14, -12], [0.87, 28, 0.16, 8]],
+                 knospen: [[0.93, 9, 1], [0.97, 7, 0], [1, 5, 0]], biegung: 0.22 }] },
     { id: 'ul', name: 'unten links', w: 380, h: 560, seed: 37,
-      basis: [44, 584],
-      blaetter: [{ w: -14, L: 220, B: 66, h: 34, vorne: true }, { w: -38, L: 200, B: 62, h: 30 }, { w: -170, L: 160, B: 56, h: 22 }, { w: -150, L: 130, B: 48, h: 16, vorne: true }],
-      wurzeln: [[[50, 572], [96, 540], [130, 566]], [[40, 576], [8, 540], [-6, 560]]],
-      rispen: [{ pts: [[60, 566], [80, 484], [96, 410], [100, 344], [92, 290], [72, 252], [44, 230], [14, 222]],
-                 blueten: [[0.5, 42, -0.12], [0.63, 44, 0.08], [0.76, 40, -0.1], [0.88, 36, 0.12]],
-                 knospen: [[0.89, 9, 1], [0.95, 7, 0], [1, 5, 0]], biegung: 0.22 },
-               { pts: [[40, 566], [30, 470], [36, 390], [52, 330]],
-                 blueten: [[0.82, 34, -0.2]], knospen: [[0.94, 7, 0], [1, 5, 0]], biegung: 0.2 }] }
+      basis: [52, 556],
+      blaetter: [{ w: -9, L: 238, B: 66, h: 30, vorne: true }, { w: -36, L: 214, B: 62, h: 32 }, { w: -68, L: 150, B: 52, h: 20 }, { w: -158, L: 140, B: 50, h: 18, vorne: true }],
+      wurzeln: [[[62, 548], [112, 524], [146, 550]], [[44, 548], [10, 514], [-6, 536]]],
+      rispen: [{ pts: [[78, 544], [116, 480], [160, 434], [210, 408], [258, 404], [296, 418]],
+                 blueten: [[0.6, 41, -0.1, 6], [0.8, 32, 0.14, -8]],
+                 knospen: [[0.91, 8, 1], [1, 5, 0]], biegung: 0.24 },
+               { pts: [[64, 544], [88, 466], [106, 392], [112, 326], [104, 266], [84, 216], [54, 184], [20, 172]],
+                 blueten: [[0.44, 47, -0.1, 14], [0.565, 38, 0.12, -16], [0.69, 43, -0.08, 14], [0.81, 34, 0.1, -10], [0.91, 27, -0.12, 6]],
+                 knospen: [[0.95, 7, 0], [1, 5, 0]], biegung: 0.2 }] }
   ];
 
   /* Bildschirmposition der Boxen – auf breiten Bildschirmen größer */
@@ -678,12 +683,12 @@
   var MOBIL_BREITE = 760, mobil = false;
   function mobilLayout(W) {
     var kopf = document.querySelector('.kopf'), buehne = document.querySelector('main.start .buehne'),
-        unter = document.querySelector('main.start .hero p.unter'), titel = document.querySelector('main.start .kacheln-titel');
-    if (!buehne || !unter || !titel) return null;
+        unter = document.querySelector('main.start .hero p.unter'), titel = document.querySelector('main.start .kacheln-titel'), hero = document.querySelector('main.start .hero');
+    if (!buehne || !unter || !titel || !hero) return null;
     var sy = window.scrollY;
     function oben(el) { return el.getBoundingClientRect().top + sy; }
     var yTop = kopf ? kopf.offsetHeight : 0, bB = oben(buehne) + buehne.offsetHeight;
-    var yS = oben(unter) + unter.offsetHeight + 6, yB = oben(titel) - 4, streifen = Math.max(110, yB - yS);
+    var yS = oben(unter) + unter.offsetHeight + 6, yB = titel.offsetParent === null ? oben(hero) + hero.offsetHeight + 24 : oben(titel) - 4, streifen = Math.max(110, yB - yS);
     var f = Math.min(1.2, E.groesse.orchideen);
     var hOr = Math.min(bB - yTop, W * 1.25) * f, sOr = hOr / 640;
     var hUl = streifen / 0.8 * f, sUl = hUl / 560;
@@ -721,7 +726,7 @@
                     m1: { q: 0, v: 0, a: 0 }, m2: { q: 0, v: 0, a: 0 }, w1: 2 * Math.PI * (0.28 + r() * 0.08), w2: 2 * Math.PI * (0.7 + r() * 0.15),
                     akt: pts.map(function (q) { return q.slice(); }), wink: seg.map(function (s) { return s.a; }) };
       rs.blueten.forEach(function (bd, bi) {
-        rispe.blueten.push({ t: bd[0], s: bd[1], dreh: bd[2], seite: bi % 2 ? 1 : -1, gier: 0.84 + r() * 0.16, seed: r() * 1000, nr: g.seed * 97 + bi,
+        rispe.blueten.push({ t: bd[0], s: bd[1], dreh: bd[2], quer: bd[3] || 0, seite: bi % 2 ? 1 : -1, gier: 0.84 + r() * 0.16, seed: r() * 1000, nr: g.seed * 97 + bi,
                              f: { q: 0, v: 0, a: 0 }, w0: 2 * Math.PI * (0.9 + r() * 0.4), zeta: 0.11 + r() * 0.05 });
       });
       rs.knospen.forEach(function (kd, ki) {
@@ -839,7 +844,8 @@
     var schw = b.f.q;
     var na = q.a + unten * Math.PI / 2 * (knospe ? 0.55 : 0.85) + b.seite * 0.25 + schw;
     b.stiel0 = q.p;
-    b.pos = [q.p[0] + Math.cos(na) * stiel, q.p[1] + Math.sin(na) * stiel];
+    var qx = b.quer || 0;                      // seitlicher Abstand: Blüten sitzen abwechselnd links und rechts vom Stiel
+    b.pos = [q.p[0] + Math.cos(na) * stiel - Math.sin(q.a) * qx, q.p[1] + Math.sin(na) * stiel + Math.cos(q.a) * qx];
     b.rot = knospe ? na - Math.PI / 2 : (b.dreh || 0) + schw * 1.5;
   }
 
@@ -1521,6 +1527,7 @@
       f.el.style.left = f.rect.x + 'px'; f.el.style.top = f.rect.y + 'px'; f.el.style.width = f.rect.w + 'px'; f.el.style.height = f.rect.h + 'px';
       f.el.style.opacity = r.pflanzen[0].box.alpha;
       f.el.width = Math.round(f.rect.w * dz); f.el.height = Math.round(f.rect.h * dz);
+      f.cx.imageSmoothingQuality = 'high';                 // gedrehte Blüten und Blätter sauber abtasten
       f.schnapp = leinwand(f.el.width * 0.5, f.el.height * 0.5); f.schnappCx = f.schnapp.getContext('2d'); f.schnappZeit = 0;
       r.pflanzen.forEach(function (p) { p.fl = f; });
       return f;
@@ -1809,10 +1816,48 @@
       var b = p.rispen[0].blueten[3], q = blueteWelt(p, b, 0, 0);
       return [q[0], q[1], p.blaetter[0].akt, tPhys];
     },
+    sichtbarkeit: function () {    // Anteil der Blütenmitte (Lippe und Säule), der frei liegt – je Blüte, von 0 bis 1
+      var o = {};
+      function deckt(sp, p, x, y, rot, sx, X, Y) {        // ist das Bild sp an der Stelle X/Y (Entwurf) undurchsichtig?
+        var dx = X - x, dy = Y - y, c = Math.cos(rot), s = Math.sin(rot), lx = (dx * c + dy * s) / sx, ly = -dx * s + dy * c;
+        var px = Math.round((lx + sp.ox) * sp.u), py = Math.round((ly + sp.oy) * sp.u);
+        if (px < 0 || py < 0 || px >= sp.c.width || py >= sp.c.height) return false;
+        if (!sp.alpha) sp.alpha = sp.c.getContext('2d').getImageData(0, 0, sp.c.width, sp.c.height).data;
+        return sp.alpha[(py * sp.c.width + px) * 4 + 3] > 150;
+      }
+      pflanzen.forEach(function (p) {
+        var alle = []; p.rispen.forEach(function (rs) { alle = alle.concat(rs.blueten); });
+        o[p.g.id] = alle.map(function (b, i) {
+          var n = 0, frei = 0;
+          for (var a = -2; a <= 2; a++) for (var e = -1; e <= 3; e++) {
+            var lx = a * b.s * 0.12, ly = e * b.s * 0.14, c = Math.cos(b.rot), s = Math.sin(b.rot), X = b.pos[0] + lx * c - ly * s, Y = b.pos[1] + lx * s + ly * c;
+            var sx = p.box.x + X * p.box.s, sy = p.box.y + Y * p.box.s; n++;
+            if (sx < 0 || sy < 75 || sx > W || sy > H) continue;
+            var zu = alle.slice(i + 1).some(function (q) { return deckt(q.sp, p, q.pos[0], q.pos[1], q.rot, q.gier, X, Y); }) ||
+              p.blaetter.some(function (bl) { return bl.vorne && deckt(bl.sp, p, p.g.basis[0], p.g.basis[1], bl.akt, 1, X, Y); });
+            if (!zu) frei++;
+          }
+          return Math.round(frei / n * 100) / 100;
+        });
+      });
+      return o;
+    },
     bienen: function () { return bienen.map(function (b) { return { x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, zustand: b.zustand, akt: b.zustand === 'sitzen' ? b.akt : null }; }); }
   };
 
+  // Gespeicherte Einstellungen sofort übernehmen -> die Orchideen werden nur einmal gemalt, gleich in den richtigen Farben
+  (function () {
+    var c = window.SynthoraStart && window.SynthoraStart.einstellungen; if (!c) return;
+    [['groesse', 'SynthoraGroesse'], ['orchideen', 'SynthoraOrchideen'], ['tropfen', 'SynthoraTropfen'], ['bienen', 'SynthoraBienen'], ['wind', 'SynthoraWind']].forEach(function (x) { if (c[x[0]]) window[x[1]].setze(c[x[0]]); });
+  })();
+
   // Erst nach dem ersten Bild der Seite malen (blockiert nicht den Seitenaufbau)
-  function los() { if (!document.getElementById('natur')) return; (window.requestIdleCallback || function (f) { setTimeout(f, 60); })(init, { timeout: 600 }); }
+  function los() { if (!document.getElementById('natur')) return; 
+    // dem Würfel in der Mitte kurz den Vortritt lassen (höchstens 0,3 s), damit sich beide nicht ausbremsen
+    var w = document.getElementById('wuerfel'), ab = performance.now();
+    requestAnimationFrame(function warte() {
+      if (w && !/wuerfel--/.test(w.className) && performance.now() - ab < 300) requestAnimationFrame(warte); else setTimeout(init, 0);
+    });
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', los); else los();
 })();

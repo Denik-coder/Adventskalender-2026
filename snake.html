@@ -97,10 +97,13 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
 
 (function(){
   /* Snake – freundliche Comic-Schlange, flüssig zwischen den Feldern bewegt.
-     Schnelle Reaktion: Eingaben werden gepuffert (bis zu 2 Richtungen), Wischen zählt sofort,
-     Knöpfe reagieren schon beim Drücken. Farben und Wiese werden einmal gemalt (kein CSS-Lesen pro Bild). */
+     OHNE Verzögerung: Ein Tastendruck wartet nicht auf den nächsten Takt, sondern lenkt sofort –
+       * Kopf hat das Feld gerade erst verlassen  -> der laufende Schritt wird umgelenkt
+       * Kopf ist schon weiter                    -> der nächste Schritt beginnt auf der Stelle
+     Der Kopf gleitet dabei immer gleich schnell weiter (kein Sprung); der Körper folgt genau der
+     Spur des Kopfes. Farben und Wiese werden einmal gemalt (kein CSS-Lesen pro Bild). */
   var N = 17;                                   // 17 × 17 Felder
-  var cv = document.getElementById("c"), ctx = cv.getContext("2d");
+  var cv = document.getElementById("c"), ctx = cv.getContext("2d", { alpha: false });
   var ov = document.getElementById("ov"), ovT = document.getElementById("ovT"), ovP = document.getElementById("ovP");
   var scoreEl = document.getElementById("score"), bestEl = document.getElementById("best");
   function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -144,17 +147,24 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
     apfelBild = c; return c;
   }
 
-  var schlange, altSchwanz, richtung, puffer, futter, punkte, takt, letzterTakt, laeuft = false, pause = false, tot = false, gewachsen = false, blinzeln = 0, wackeln = 0;
+  var UMLENKEN = 0.35;                             // bis zu diesem Anteil eines Schritts wird noch umgelenkt
+  var GNADE = 0.4;                                 // vor Wand/Körper: so lange (Anteil am Takt) darf man noch abbiegen
+  var schlange, richtung, puffer, futter, punkte, takt, laeuft = false, pause = false, tot = false, gewachsen = false, wackeln = 0;
+  var zeit = 0, startZeit = 0, dauer = 0;          // laufender Schritt: Beginn und Dauer (ms)
+  var spur = [], nr = 0;                           // Spur des Kopfes: [x, y, Schritt-Nummer] in Feldern
+  var von = [0, 0], frisch = false, vonNr = 0;
 
   function start(){
     schlange = [{x:7,y:8},{x:6,y:8},{x:5,y:8},{x:4,y:8}];
-    altSchwanz = {x:3,y:8};
-    richtung = {x:1,y:0}; puffer = [];
-    punkte = 0; takt = 135; tot = false; pause = false; gewachsen = false; wackeln = 0;
+    richtung = {x:1,y:0}; puffer = []; blick = 0;
+    punkte = 0; takt = 122; tot = false; pause = false; gewachsen = false; wackeln = 0;
+    spur = [[4,8,-3],[7,8,0]]; nr = 0; von = [7,8]; vonNr = 0;
     scoreEl.textContent = "0";
     neuesFutter();
-    ov.hidden = true; laeuft = true; letzterTakt = performance.now();
+    ov.hidden = true; laeuft = true;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    zeit = performance.now(); startZeit = zeit; dauer = takt;
+    schritt();
     requestAnimationFrame(schleife);
   }
   function neuesFutter(){
@@ -170,7 +180,7 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
     if (punkte > best){ best = punkte; bestEl.textContent = best;
       if (!(window.SynthoraRekord && window.SynthoraRekord.neu(best))) set("snake-best", String(best));   // Account, sonst Browser
     }
-    zeichne(1);
+    zeichne();
     setTimeout(function(){
       ovT.textContent = "Vorbei!";
       ovP.innerHTML = "Du hast <b>" + punkte + "</b> " + (punkte===1?"Apfel":"Äpfel") + " gesammelt." +
@@ -179,29 +189,80 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
       ov.hidden = false;
     }, 380);
   }
-  function schritt(){
-    if (puffer.length) richtung = puffer.shift();
-    var kopf = { x: schlange[0].x + richtung.x, y: schlange[0].y + richtung.y };
-    if (kopf.x<0 || kopf.y<0 || kopf.x>=N || kopf.y>=N) return ende();
-    var wirdWachsen = futter && kopf.x===futter.x && kopf.y===futter.y;
-    for (var i=0;i<schlange.length-(wirdWachsen?0:1);i++){
-      if (schlange[i].x===kopf.x && schlange[i].y===kopf.y) return ende();
-    }
-    schlange.unshift(kopf);
-    if (wirdWachsen){
+  function frei(x, y, bis){
+    if (x < 0 || y < 0 || x >= N || y >= N) return false;
+    for (var i = 0; i < bis; i++) if (schlange[i].x === x && schlange[i].y === y) return false;
+    return true;
+  }
+  function anteil(){ return Math.max(0, Math.min(1, (zeit - startZeit) / dauer)); }
+  function kopfJetzt(){ var f = anteil(), k = schlange[0]; return [von[0] + (k.x - von[0]) * f, von[1] + (k.y - von[1]) * f]; }
+  /* Neues Ziel von der Stelle aus, an der der Kopf gerade ZU SEHEN ist; Dauer passend zur Strecke -> gleiches Tempo */
+  function gleiteAb(pos){
+    von = pos;
+    var k = schlange[0];
+    startZeit = zeit; dauer = Math.max(takt * 0.5, takt * Math.hypot(k.x - pos[0], k.y - pos[1]));
+  }
+  function schritt(){                            // nächster Schritt des Spiels; false = nicht möglich
+    var neu = richtung, kommt = puffer.length > 0;
+    if (kommt) neu = puffer[0];
+    var x = schlange[0].x + neu.x, y = schlange[0].y + neu.y;
+    var isst = futter && x === futter.x && y === futter.y;
+    if (!frei(x, y, schlange.length - (isst ? 0 : 1))) return false;
+    var pos = kopfJetzt(), pn = vonNr + (nr - vonNr) * anteil();
+    spur.push([pos[0], pos[1], pn]); vonNr = pn;
+    if (kommt) puffer.shift();
+    richtung = neu; frisch = kommt;
+    schlange.unshift({ x: x, y: y }); nr++;
+    if (isst){
       punkte++; scoreEl.textContent = punkte; gewachsen = true;
-      if (takt > 78) takt -= 3;
+      if (takt > 74) takt -= 2.5;
       neuesFutter();
-    } else {
-      altSchwanz = schlange.pop(); gewachsen = false;
-    }
+    } else { schlange.pop(); gewachsen = false; }
+    gleiteAb(pos);
+    return true;
+  }
+  /* Laufenden Schritt umlenken (Kopf ist noch ganz nah am letzten Feld) */
+  function umlenken(neu){
+    if (frisch || gewachsen || anteil() > UMLENKEN) return false;
+    var a = schlange[1], x = a.x + neu.x, y = a.y + neu.y;
+    if (futter && x === futter.x && y === futter.y) return false;      // Fressen übernimmt schritt()
+    schlange.shift();
+    var ok = frei(x, y, schlange.length);
+    if (!ok) { schlange.unshift({ x: a.x + richtung.x, y: a.y + richtung.y }); return false; }
+    var alt = { x: a.x + richtung.x, y: a.y + richtung.y }, f = anteil();
+    var pos = [von[0] + (alt.x - von[0]) * f, von[1] + (alt.y - von[1]) * f], pn = vonNr + (nr - vonNr) * f;
+    schlange.unshift({ x: x, y: y });
+    spur.push([pos[0], pos[1], pn]); vonNr = pn;
+    richtung = neu; frisch = true;
+    gleiteAb(pos);
+    return true;
+  }
+  /* Wird direkt im Tastendruck aufgerufen – nicht erst beim nächsten Bild */
+  function sofort(){
+    if (!puffer.length) return;
+    if (umlenken(puffer[0])) { puffer.shift(); return; }
+    // frisch abgebogen (zwei Tasten kurz hintereinander): erst ein Stück in die erste Richtung, sonst würde sie verschluckt
+    if (anteil() >= (frisch ? 0.55 : UMLENKEN)) schritt();
   }
 
   function mitte(p){ return [(p.x + 0.5) * Z, (p.y + 0.5) * Z]; }
-  function lerp(a, b, f){ return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
-  function zeichne(f){
+  /* Körper = die letzten Felder der Spur, die der Kopf wirklich gefahren ist */
+  function koerper(){
+    var k = kopfJetzt(), f = anteil(), jetztNr = vonNr + (nr - vonNr) * f;
+    // hinten wandert der Schwanz gleichmäßig mit; nach einem Apfel bleibt er einen Schritt lang stehen
+    var ende = gewachsen ? nr - (schlange.length - 1) : jetztNr - (schlange.length - 1), p = [k], i = spur.length - 1;
+    while (i >= 0 && spur[i][2] > ende) { p.push([spur[i][0], spur[i][1]]); i--; }
+    if (i >= 0) {
+      var a = spur[i], b = i + 1 < spur.length ? spur[i + 1] : [k[0], k[1], jetztNr], w = b[2] > a[2] ? (ende - a[2]) / (b[2] - a[2]) : 0;
+      p.push([a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w]);
+      if (i > 4) spur.splice(0, i - 2);
+    }
+    return p.map(function(q){ return [(q[0] + 0.5) * Z, (q[1] + 0.5) * Z]; });
+  }
+  var blick = 0;
+  function zeichne(){
     if (!wiese) return;
-    var jetzt = performance.now();
+    var jetzt = laeuft ? zeit : performance.now();
     ctx.setTransform(1,0,0,1,0,0);
     var dx = 0;
     if (wackeln && jetzt - wackeln < 350) dx = Math.sin((jetzt - wackeln) / 18) * Z * 0.12 * (1 - (jetzt - wackeln) / 350);
@@ -215,11 +276,8 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
       ctx.drawImage(a, c[0] - w / 2, c[1] - w / 2, w, w);
     }
     // Körper: eine durchgehende, runde Linie durch die Feldmitten – Kopf und Schwanz gleiten
-    var p = [];
-    p.push(lerp(mitte(schlange[1]), mitte(schlange[0]), f));
-    for (var i = 1; i < schlange.length; i++) p.push(mitte(schlange[i]));
-    if (!gewachsen) p[p.length - 1] = lerp(mitte(altSchwanz), mitte(schlange[schlange.length - 1]), f);
-    else p.pop(), p.push(mitte(schlange[schlange.length - 1]));
+    var p = koerper();
+    if (p.length < 2) p.push(p[0]);
     function pfad(ox, oy){        // weiche Kurven in den Ecken (wie ein echter Schlangenkörper)
       ctx.beginPath(); ctx.moveTo(p[0][0] + ox, p[0][1] + oy);
       for (var j = 1; j < p.length - 1; j++) {
@@ -236,7 +294,8 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
     pfad(0, 0); ctx.strokeStyle = g; ctx.lineWidth = Z * 0.7; ctx.stroke();
     pfad(0, -Z * 0.1); ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = Z * 0.2; ctx.stroke();            // Glanz
     // Kopf: rund, große freundliche Augen, die in Laufrichtung schauen
-    var r = richtung, k = kopfP, ang = Math.atan2(r.y, r.x);
+    var r = richtung, k = kopfP, ziel = Math.atan2(r.y, r.x), diff = Math.atan2(Math.sin(ziel - blick), Math.cos(ziel - blick));
+    blick += diff * 0.6; var ang = blick;                  // Kopf dreht sich in ~2 Bildern weich mit
     ctx.save(); ctx.translate(k[0], k[1]); ctx.rotate(ang);
     ctx.fillStyle = "#4a7cf0"; ctx.beginPath(); ctx.ellipse(Z * 0.05, 0, Z * 0.48, Z * 0.44, 0, 0, Math.PI * 2); ctx.fill();
     // Mund: öffnet sich weich, wenn ein Apfel direkt vor ihr liegt
@@ -255,15 +314,27 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
     });
     ctx.restore();
   }
-  window.zeichne = function(){ zeichne(1); };
+  window.zeichne = function(){ zeichne(); };
 
   function schleife(t){
     if (!laeuft) return;
-    var jetzt = performance.now();
-    if (pause){ letzterTakt = jetzt; zeichne(1); requestAnimationFrame(schleife); return; }
+    // Zeitstempel des Bildschirms (t) statt der Uhr: die Schlange rückt in jedem Bild genau gleich weit
+    var dt = Math.min(100, Math.max(0, t - zeit));
+    zeit = Math.max(zeit, t);
+    if (pause){ startZeit += dt; zeichne(); requestAnimationFrame(schleife); return; }
+    if (dt >= 100) startZeit = Math.max(startZeit, zeit - dauer);        // Tab war weg: nichts nachholen
+    sofort();
     var n = 0;
-    while (jetzt - letzterTakt >= takt && n < 3){ letzterTakt += takt; schritt(); n++; if (!laeuft) return; }
-    zeichne(Math.min(1, (jetzt - letzterTakt) / takt));
+    while (zeit - startZeit >= dauer && n++ < 3){
+      var ueber = zeit - startZeit - dauer;
+      if (!schritt()){
+        if (puffer.length && ueber <= takt * GNADE) { puffer.shift(); if (schritt()) continue; }
+        if (ueber > takt * GNADE) { ende(); return; }
+        break;                                                          // kurz vor der Wand: noch darf man abbiegen
+      }
+      startZeit -= ueber;                                               // Rest mitnehmen -> gleichmäßiges Tempo
+    }
+    zeichne();
     requestAnimationFrame(schleife);
   }
 
@@ -273,9 +344,10 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
     var m = RICHTUNG[d]; if (!m) return;
     var letzte = puffer.length ? puffer[puffer.length - 1] : richtung;
     if ((m.x === -letzte.x && m.y === -letzte.y) || (m.x === letzte.x && m.y === letzte.y)) return;   // nicht umdrehen, nichts doppelt
-    if (puffer.length < 2) puffer.push(m);
+    if (puffer.length < 3) puffer.push(m);
+    sofort();
   }
-  document.addEventListener("keydown", function(e){
+  window.addEventListener("keydown", function(e){
     var k = e.key.toLowerCase();
     var d = (k==="arrowup"||k==="w") ? "up" : (k==="arrowdown"||k==="s") ? "down" :
             (k==="arrowleft"||k==="a") ? "left" : (k==="arrowright"||k==="d") ? "right" : null;
@@ -303,13 +375,13 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
   ["pointerup","pointercancel","pointerleave"].forEach(function(n){ cv.addEventListener(n, function(){ aktiv = false; }); });
 
   document.getElementById("startBtn").addEventListener("click", start);
-  window.addEventListener("resize", function(){ groesse(); zeichne(1); });
-  groesse(); zeichne(1);
-  window.SnakeTest = { zustand: function(){ return { laeuft: laeuft, takt: takt, laenge: schlange ? schlange.length : 0, richtung: richtung, puffer: puffer.length, kopf: schlange && schlange[0] }; } };
+  window.addEventListener("resize", function(){ groesse(); zeichne(); });
+  groesse(); zeichne();
+  window.SnakeTest = { apfel: function(x, y){ futter = { x: x, y: y, t: 0 }; }, zustand: function(){ return { laeuft: laeuft, takt: takt, laenge: schlange ? schlange.length : 0, sicht: schlange ? kopfJetzt() : null, schlange: schlange, richtung: richtung, puffer: puffer.length, kopf: schlange && schlange[0] }; } };
 })();
 </script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script defer src="synthora-sitzung.js?v=20261228a"></script>
-<script defer src="synthora-rekorde.js?v=20261228a"></script>
+<script defer src="synthora-sitzung.js?v=20261228b"></script>
+<script defer src="synthora-rekorde.js?v=20261228b"></script>
 </body>
 </html>

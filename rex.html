@@ -65,6 +65,7 @@ canvas{width:100%;height:auto;display:block;background:var(--card);
 
 <p class="hint">Am Computer: Leertaste oder Pfeil nach oben springt, Pfeil nach unten duckt sich.
 Kurz drücken = kleiner Sprung, lang drücken = großer Sprung. Am Handy: oben tippen zum Springen, unten halten zum Ducken. Es wird immer schneller.</p>
+<p class="hint" id="rekordOrt" aria-live="polite"></p>
 
 <script>
 (function(){
@@ -89,6 +90,8 @@ Kurz drücken = kleiner Sprung, lang drücken = großer Sprung. Am Handy: oben t
   function set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
   var best = parseInt(get("rex-best") || "0", 10) || 0;
   bestEl.textContent = best;
+  // Verbindung zum Account (synthora-rekorde.js)
+  window.SpielRekord = { name: "rex", wert: function(){ return best; }, setze: function(n){ best = n; bestEl.textContent = best; } };
 
   var D = 1, BILDER = {};
   function leinwand(w, h){ var c = document.createElement("canvas"); c.width = Math.ceil(w * D); c.height = Math.ceil(h * D); var x = c.getContext("2d"); x.scale(D, D); return [c, x]; }
@@ -279,7 +282,9 @@ Kurz drücken = kleiner Sprung, lang drücken = großer Sprung. Am Handy: oben t
   function ende(){
     laeuft = false; tot = true;
     var p = Math.floor(punkte);
-    if (p > best){ best = p; set("rex-best", String(best)); bestEl.textContent = best; }
+    if (p > best){ best = p; bestEl.textContent = best;
+      if (!(window.SynthoraRekord && window.SynthoraRekord.neu(best))) set("rex-best", String(best));   // Account, sonst Browser
+    }
     zeichne();
     setTimeout(function(){
       ovT.textContent = "Erwischt!";
@@ -405,5 +410,8 @@ Kurz drücken = kleiner Sprung, lang drücken = großer Sprung. Am Handy: oben t
   var tb = document.getElementById("themeBtn"); if (tb) tb.addEventListener("click", function(){ setTimeout(zeichne, 0); });
 })();
 </script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+<script defer src="synthora-sitzung.js?v=20261228a"></script>
+<script defer src="synthora-rekorde.js?v=20261228a"></script>
 </body>
 </html>

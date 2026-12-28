@@ -17,12 +17,24 @@
    ===================================================================== */
 window.SynthoraVersion = (function () {
   'use strict';
-  var VERSION = '0.15.0';
+  var VERSION = '0.16.0';
   var KANAL = 'Beta';
 
   /* Neueste Version zuerst. art: 'funktion' (neue Funktionen) | 'fix' (Fehlerbehebungen) | 'gross' (großes Update)
      farbe: zwei Farben für den Verlauf der Überschrift */
   var LOG = [
+    {
+      v: '0.16.0', datum: '2026-12-28', art: 'funktion', titel: 'Spiel-Rekorde im Account', farbe: ['#5ee7f2', '#a98bff'],
+      einleitung: 'Deine Rekorde in Snake und Rex wandern mit dir mit – auf jedem Gerät, auf dem du angemeldet bist.',
+      punkte: [
+        { icon: '🍎', titel: 'Snake-Rekord im Account',
+          text: 'Angemeldet wird dein Rekord in deinem Account gespeichert. Ein höherer Rekord aus diesem Browser wird automatisch übernommen.',
+          wo: 'Startseite → Zeitvertreib → Snake', link: 'snake.html', linkText: 'Snake spielen' },
+        { icon: '🦖', titel: 'Rex-Rekord im Account',
+          text: 'Genauso bei Rex. Ohne Internet merkt sich der Browser deinen Rekord und überträgt ihn, wenn du das Spiel das nächste Mal mit Internet öffnest.',
+          wo: 'Startseite → Zeitvertreib → Rex', link: 'rex.html', linkText: 'Rex spielen' }
+      ]
+    },
     {
       v: '0.15.0', datum: '2026-12-26', art: 'funktion', titel: 'Startseite frei anordnen, größere Settings & schnellere Spiele', farbe: ['#5ee7f2', '#ffb13b'],
       einleitung: 'Überschrift, Würfel und Kacheln rücken zusammen und lassen sich frei anordnen – dazu ein großes Settings-Fenster und zwei neu gebaute Spiele.',

@@ -81,6 +81,7 @@ canvas{width:100%;height:auto;aspect-ratio:1;display:block;background:#aad751;
 
 <p class="hint">Am Computer: Pfeiltasten oder W A S D. Leertaste pausiert.
 Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
+<p class="hint" id="rekordOrt" aria-live="polite"></p>
 
 <script>
 (function(){
@@ -106,6 +107,8 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
   function set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
   var best = parseInt(get("snake-best") || "0", 10) || 0;
   bestEl.textContent = best;
+  // Verbindung zum Account (synthora-rekorde.js)
+  window.SpielRekord = { name: "snake", wert: function(){ return best; }, setze: function(n){ best = n; bestEl.textContent = best; } };
 
   var D = 1, S = 0, Z = 0, wiese = null;          // Pixeldichte, Seitenlänge, Feldgröße
   function groesse(){
@@ -164,7 +167,9 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
   }
   function ende(){
     laeuft = false; tot = true; wackeln = performance.now();
-    if (punkte > best){ best = punkte; set("snake-best", String(best)); bestEl.textContent = best; }
+    if (punkte > best){ best = punkte; bestEl.textContent = best;
+      if (!(window.SynthoraRekord && window.SynthoraRekord.neu(best))) set("snake-best", String(best));   // Account, sonst Browser
+    }
     zeichne(1);
     setTimeout(function(){
       ovT.textContent = "Vorbei!";
@@ -303,5 +308,8 @@ Am Handy: über das Feld wischen oder die Knöpfe nutzen.</p>
   window.SnakeTest = { zustand: function(){ return { laeuft: laeuft, takt: takt, laenge: schlange ? schlange.length : 0, richtung: richtung, puffer: puffer.length, kopf: schlange && schlange[0] }; } };
 })();
 </script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+<script defer src="synthora-sitzung.js?v=20261228a"></script>
+<script defer src="synthora-rekorde.js?v=20261228a"></script>
 </body>
 </html>

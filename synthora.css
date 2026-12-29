@@ -253,9 +253,10 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 1rem 4rem; }
 .dialog {
   position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem;
   background: rgba(4, 6, 10, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+  /* visibility statt nur opacity: sonst fangen Teile mit eigenem pointer-events (z. B. die ziehbare Vorschau) unsichtbar Klicks ab */
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s ease, visibility 0s linear 0.25s;
 }
-.dialog.offen { opacity: 1; pointer-events: auto; }
+.dialog.offen { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.25s ease, visibility 0s; }
 .dialog-box {
   width: min(520px, 100%); border-radius: 18px; padding: 1.5rem;
   max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain;
@@ -1621,3 +1622,63 @@ body.natur-mobil main.start .hero { padding-bottom: clamp(170px, 50vw, 270px); }
 @media (min-width: 900px) { .groesse-regler { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.6rem; } }
 /* Verschobene oder sehr große Objekte dürfen nie eine waagerechte Scrollleiste erzeugen */
 html:has(body.startseite), body.startseite { overflow-x: clip; }
+
+/* Der Würfel ist nur Schmuck: Klicks gehen durch ihn hindurch, „Anpassen“ liegt immer obenauf */
+main.start .buehne, main.start .buehne * { pointer-events: none; }
+main.start .hero-text { pointer-events: none; }
+main.start .hero-text > * { pointer-events: auto; }
+main.start .kacheln-titel { pointer-events: none; }
+main.start .kacheln-titel > * { pointer-events: auto; }
+main.start #anpassenKnopf2 { position: relative; z-index: 6; margin-left: auto; background-color: #10151f; }
+main.start .kacheln-titel[hidden] + .kacheln { margin-top: calc(clamp(1.2rem, 3vh, 2.6rem) * var(--sg)); }
+
+/* Fußzeile der Startseite: fest unten in der Mitte des Bildschirms – unabhängig von Größe und Position aller Objekte */
+@media (min-width: 861px) {
+  body.startseite footer { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 4; width: max-content; max-width: calc(100vw - 2rem);
+    padding: 0.35rem 1rem; border-radius: 999px; background: rgba(8, 11, 17, 0.72); color: #8791a3; line-height: 1.4; }
+  body.startseite footer a { color: #a5afc0; }
+  body.startseite footer a:hover, body.startseite footer a:focus-visible { color: var(--cyan); }
+}
+
+/* Settings › Dashboard › Anzeige */
+.anzeige-liste .anpassen-name small { display: block; margin-top: 0.15rem; font-size: 0.78rem; font-weight: 400; color: var(--text-2); }
+.vs-titel::before { display: none; }
+.vs-titel-text { display: flex; align-items: center; gap: 12px; }
+.vs-titel-text::before { content: ""; width: 28px; height: 2px; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
+.vs-anpassen { margin-left: auto; font: 500 13px "Inter", sans-serif; border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; }
+/* Settings › Größe: frei verschieben */
+.frei-box { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; margin: 0.9rem 0 0.2rem; padding: 0.85rem 1rem; border-radius: 14px;
+  border: 1px solid rgba(94, 231, 242, 0.3); background: linear-gradient(120deg, rgba(94, 231, 242, 0.08), rgba(169, 139, 255, 0.08)); }
+.frei-box b { display: block; font-weight: 600; font-size: 0.95rem; }
+.frei-box small { display: block; margin-top: 0.2rem; font-size: 0.8rem; line-height: 1.45; color: var(--text-2); }
+.frei-box.aus { opacity: 0.55; }
+
+/* Frei verschieben auf der Startseite (synthora-verschieben.js) */
+.vm-flaeche { position: fixed; inset: 0; z-index: 30; cursor: default; touch-action: none; }
+.vm-rahmen { position: fixed; cursor: grab; border: 1.5px dashed rgba(126, 240, 242, 0.5); border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; transition: border-color 0.15s, background-color 0.15s; }
+.vm-rahmen:hover, .vm-rahmen:focus-visible, .vm-rahmen.aktiv { border-color: var(--cyan); background-color: rgba(94, 231, 242, 0.05); }
+.vm-rahmen.zieht { cursor: grabbing; border-style: solid; }
+.vm-name { position: absolute; left: -1.5px; bottom: 100%; margin-bottom: 5px; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; white-space: nowrap; color: #d8ffff; background: rgba(10, 13, 20, 0.9); border: 1px solid rgba(94, 231, 242, 0.5); }
+.vm-ecke { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 50%; cursor: nwse-resize; background: #0b0f17; border: 2px solid var(--cyan); box-shadow: 0 0 12px rgba(94, 231, 242, 0.5); }
+.vm-ecke::after { content: ""; position: absolute; inset: 5px; border-right: 2px solid var(--cyan); border-bottom: 2px solid var(--cyan); }
+.vm-linie { position: fixed; pointer-events: none; background: var(--violet); box-shadow: 0 0 8px var(--violet); }
+.vm-linie[hidden] { display: none; }
+.vm-linie.x { top: 0; bottom: 0; width: 1px; } .vm-linie.y { left: 0; right: 0; height: 1px; }
+.vm-leiste { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 31; display: flex; align-items: center; gap: 0.7rem; max-width: calc(100vw - 2rem); padding: 0.7rem 0.8rem 0.7rem 1.2rem; border-radius: 18px;
+  background: rgba(14, 18, 27, 0.96); border: 1px solid rgba(94, 231, 242, 0.35); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); }
+.vm-leiste p { font-size: 0.86rem; line-height: 1.4; color: var(--text-2); margin-right: 0.5rem; }
+.vm-leiste p b { color: var(--text); font-weight: 600; }
+.vm-leiste button { white-space: nowrap; width: auto; margin: 0; flex-shrink: 0; }
+body.vm-an footer { visibility: hidden; }
+/* Laptop: die LEDs laufen früher aus, damit kein Glasknopf hinter dem Text liegt */
+@media (max-width: 1700px) {
+  .schaltkreis { -webkit-mask-image: radial-gradient(circle at 0 0, #000 42%, rgba(0,0,0,0.5) 56%, transparent 68%); mask-image: radial-gradient(circle at 0 0, #000 42%, rgba(0,0,0,0.5) 56%, transparent 68%); }
+}
+/* Settings › LEDs: Art der LEDs */
+.leiter-arten { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.7rem; margin-bottom: 0.4rem; }
+.leiter-art { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem; text-align: left; font: inherit; color: var(--text); cursor: pointer; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); transition: border-color 0.2s, background 0.2s; }
+.leiter-art:hover { border-color: rgba(94, 231, 242, 0.45); }
+.leiter-art.aktiv { border-color: var(--cyan); background: rgba(94, 231, 242, 0.08); box-shadow: 0 0 0 1px rgba(94, 231, 242, 0.35) inset; }
+.leiter-art canvas { width: 104px; height: 104px; flex-shrink: 0; border-radius: 10px; background: #0b0f17; }
+.leiter-art b { display: block; font-weight: 600; font-size: 0.95rem; }
+.leiter-art small { display: block; margin-top: 0.2rem; font-size: 0.78rem; line-height: 1.4; color: var(--text-2); }

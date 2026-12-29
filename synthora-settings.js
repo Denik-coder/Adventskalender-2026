@@ -1,6 +1,6 @@
 /* =====================================================================
    Synthora – Settings (auf jeder Seite über das Konto-Menü erreichbar)
-   Reiter: 🧩 Dashboard · 🌸 Orchideen · 💡 Leiterbahnen · 📐 Größe · 💧 Regentropfen · 🐝 Bienen · 🍃 Wind · ✨ Namensstil · 🖼️ Profilbild · 📝 Über mich
+   Reiter: 🧩 Dashboard · 🌸 Orchideen · 💡 LEDs · 📐 Größe · 💧 Regentropfen · 🐝 Bienen · 🍃 Wind · ✨ Namensstil · 🖼️ Profilbild · 📝 Über mich
    * Alles ist ein Entwurf: erst „Speichern“ übernimmt es ins Konto,
      Schließen ohne Speichern verwirft (mit Nachfrage).
    * Auf der Startseite gibt es eine Live-Vorschau für Kacheln und Tropfen.
@@ -15,7 +15,7 @@ window.SynthoraSettings = (function () {
   var REITER = [
     { id: 'dashboard', icon: '🧩', text: 'Dashboard' },
     { id: 'orchideen', icon: '🌸', text: 'Orchideen' },
-    { id: 'leiter', icon: '💡', text: 'Leiterbahnen' },
+    { id: 'leiter', icon: '💡', text: 'LEDs' },
     { id: 'groesse', icon: '📐', text: 'Größe' },
     { id: 'tropfen', icon: '💧', text: 'Regentropfen' },
     { id: 'bienen', icon: '🐝', text: 'Bienen' },
@@ -105,12 +105,13 @@ window.SynthoraSettings = (function () {
   var entwurf = null, original = null, reiter = 'dashboard';
   var hochgeladen = [];             // in dieser Sitzung hochgeladene, noch nicht gespeicherte Profilbilder
 
-  function vorschauDashboard(k, t, b, w, o, l, g) {
+  function vorschauDashboard(k, t, b, w, o, l, g, a) {
     var SD = window.SynthoraDashboard;
     if (!SD) return;
     if (o && SD.orchideen) SD.orchideen(o);
     if (l && SD.leiter) SD.leiter(l);
     if (g && SD.groesse) SD.groesse(g);
+    if (a && SD.anzeige) SD.anzeige(a);
     if (k && SD.anwenden) SD.anwenden(k);
     if (t && SD.tropfen) SD.tropfen(t);
     if (b && SD.bienen) SD.bienen(b);
@@ -167,12 +168,15 @@ window.SynthoraSettings = (function () {
     d.box.appendChild(fuss);
 
     d.vorZu = async function () {
+      if (verschiebt) return true;                       // Fenster macht nur Platz für das Verschieben auf der Startseite
       if (!geaendert().length) return true;
       return await M.frage('Deine Änderungen sind noch nicht gespeichert. Verwerfen?', 'Verwerfen', 'Weiter bearbeiten');
     };
     d.nachZu = function () {
+      d.inhalt.innerHTML = '';                           // Vorschau (Leinwände) nicht unsichtbar weiterlaufen lassen
+      if (verschiebt) return;
       // Vorschau zurücksetzen, nicht gespeicherte Uploads wegräumen
-      vorschauDashboard(original.kacheln, original.tropfen, original.bienen, original.wind, original.orchideen, original.leiter, original.groesse);
+      vorschauDashboard(original.kacheln, original.tropfen, original.bienen, original.wind, original.orchideen, original.leiter, original.groesse, original.anzeige);
       hochgeladen.forEach(function (u) { if (u !== original.avatar_url) bildLoeschen(u); });
       hochgeladen = [];
     };
@@ -190,6 +194,7 @@ window.SynthoraSettings = (function () {
       orchideen: D.orchideen(e.orchideen),
       leiter: leiterSauber(e.leiter),
       groesse: groesseSauber(e.groesse),
+      anzeige: anzeigeSauber(e.anzeige),
       bienen: bienenSauber(e.bienen),
       wind: windSauber(e.wind),
       farben: farbenSauber(e.farben),
@@ -262,6 +267,33 @@ window.SynthoraSettings = (function () {
       ul.appendChild(li);
     });
     s.appendChild(ul);
+    zeichneAnzeige();
+  }
+  /* ---------- Was auf der Startseite steht ---------- */
+  function anzeigeSauber(a) {
+    a = a && typeof a === 'object' ? a : {};
+    var o = { anpassen: a.anpassen !== false, unterzeile: a.unterzeile !== false };
+    if (typeof a.dashboard === 'boolean') o.dashboard = a.dashboard;      // ohne eigene Wahl: sichtbar, solange Kacheln da sind
+    return o;
+  }
+  function dashboardTitelDa() { return typeof entwurf.anzeige.dashboard === 'boolean' ? entwurf.anzeige.dashboard : sichtbareKacheln().length > 0; }
+  function zeichneAnzeige() {
+    var s = abschnitt('👁️ Anzeige', 'Was sonst noch auf der Startseite steht – unabhängig davon, ob Kacheln zu sehen sind.');
+    var ul = el('ul', 'anpassen-liste anzeige-liste'), a = entwurf.anzeige;
+    [['anpassen', '⚙️ Knopf „Anpassen“', 'Öffnet die Settings. Ausgeschaltet kommst du über deinen Namen oben rechts hierher.', a.anpassen],
+     ['dashboard', '➖ Strich mit „Dashboard“', 'Die Überschrift über den Kacheln.', dashboardTitelDa()],
+     ['unterzeile', '💬 Text unter der Überschrift', '„Semesterplaner, Finanzen, Games & mehr – alles an einem Ort.“', a.unterzeile]].forEach(function (x) {
+      var li = el('li', x[3] ? '' : 'aus');
+      li.dataset.anzeige = x[0];
+      li.appendChild(schalter(x[3], x[1] + ' anzeigen', function (an) {
+        a[x[0]] = an; li.classList.toggle('aus', !an);
+        var SD = window.SynthoraDashboard; if (SD && SD.anzeige) SD.anzeige(a);
+        aendern();
+      }));
+      var n = el('span', 'anpassen-name', x[1]); n.appendChild(el('small', null, x[2])); li.appendChild(n);
+      ul.appendChild(li);
+    });
+    s.appendChild(ul);
   }
   function nachKacheln() { vorschauDashboard(entwurf.kacheln); zeigeReiter('dashboard'); aendern(); }
 
@@ -307,16 +339,18 @@ window.SynthoraSettings = (function () {
     var hero = el('div', 'vs-hero'), text = el('div', 'vs-text');
     text.appendChild(el('span', 'vs-gruss', '● Guten Tag'));
     var h1 = el('h1'); h1.appendChild(document.createTextNode('Your Digital ')); h1.appendChild(el('span', null, 'Universe Begins')); h1.appendChild(document.createTextNode(' Here'));
-    text.appendChild(h1); text.appendChild(el('p', null, 'Semesterplaner, Finanzen, Games & mehr – alles an einem Ort.'));
+    text.appendChild(h1); var unter = el('p', null, 'Semesterplaner, Finanzen, Games & mehr – alles an einem Ort.'); unter.hidden = !entwurf.anzeige.unterzeile; text.appendChild(unter);
     var wuerfel = document.createElement('img'); wuerfel.src = 'bilder/wuerfel-vorschau.webp'; wuerfel.alt = ''; wuerfel.className = 'vs-wuerfel';
     var buehne = el('div', 'vs-buehne'); buehne.appendChild(wuerfel);
     hero.appendChild(text); hero.appendChild(buehne);
-    var titel = el('div', 'vs-titel', 'Dashboard');
+    var titel = el('div', 'vs-titel'), titelText = el('span', 'vs-titel-text', 'Dashboard'), titelKnopf = el('span', 'vs-anpassen', '⚙️ Anpassen');
+    titelText.hidden = !dashboardTitelDa(); titelKnopf.hidden = !entwurf.anzeige.anpassen; titel.hidden = titelText.hidden && titelKnopf.hidden;
+    titel.appendChild(titelText); titel.appendChild(titelKnopf);
     var kacheln = el('div', 'vs-kacheln');
     // nur die Kacheln, die auch auf der Startseite zu sehen sind – in deiner Reihenfolge
     sichtbareKacheln().forEach(function (id) { var k = el('div', 'vs-kachel'); k.appendChild(el('i')); k.appendChild(el('b', null, KACHEL_NAMEN[id])); kacheln.appendChild(k); });
     var kachelGruppe = el('div', 'vs-kachelgruppe'); kachelGruppe.appendChild(titel); kachelGruppe.appendChild(kacheln);
-    kachelGruppe.hidden = !kacheln.children.length;
+    kacheln.hidden = !kacheln.children.length; kachelGruppe.hidden = kacheln.hidden && titel.hidden;
     inhalt.appendChild(hero); inhalt.appendChild(kachelGruppe);
     seite.appendChild(kopf); seite.appendChild(inhalt);
     var marke = el('div', 'vs-marke'); marke.hidden = true;
@@ -372,7 +406,7 @@ window.SynthoraSettings = (function () {
           var start = [e.clientX, e.clientY], von = gr.pos[key].slice();
           function bewegen(ev) {
             var dx = (ev.clientX - start[0]) / k / vb, dy = (ev.clientY - start[1]) / k / vb;
-            gr.pos[key] = [Math.max(-0.45, Math.min(0.45, von[0] + dx)), Math.max(-0.45, Math.min(0.45, von[1] + dy))];
+            gr.pos[key] = [Math.max(-1, Math.min(1, von[0] + dx)), Math.max(-1, Math.min(1, von[1] + dy))];
             o.ziehen(key);
           }
           function loslassen() { elz.classList.remove('zieht'); elz.removeEventListener('pointermove', bewegen); elz.removeEventListener('pointerup', loslassen); elz.removeEventListener('pointercancel', loslassen); }
@@ -474,11 +508,13 @@ window.SynthoraSettings = (function () {
     aendern();
   }
 
-  /* ---------- 💡 Leiterbahnen ---------- */
-  var LEITER_STD = { an: true, effekt: 'lauflicht', tempo: 1, helligkeit: 1, farben: 'synthora' };
+  /* ---------- 💡 LEDs (Leiterbahnen oben links) ---------- */
+  var LEITER_ARTEN = [['original', 'Original-Synthora', 'Glasröhren mit breitem Lichtband und Glasknöpfen'], ['cyber', 'Cyber-Röhren', 'Dicke Röhren mit einzelnen LED-Chips, Metallringen und dunklen Abschnitten']];
+  var LEITER_STD = { an: true, stil: 'original', effekt: 'lauflicht', tempo: 1, helligkeit: 1, farben: 'synthora' };
   var LEITER_SCHEMEN = [['synthora', 'Synthora'], ['regenbogen', 'Regenbogen'], ['polar', 'Polarlicht'], ['glut', 'Glut'], ['neon', 'Neon']];
   function leiterSauber(l) {
     l = Object.assign({}, LEITER_STD, l && typeof l === 'object' ? l : {});
+    if (l.stil !== 'cyber') l.stil = 'original';
     if (Array.isArray(l.farben)) { l.farben = l.farben.filter(D.istFarbe).slice(0, 3); if (!l.farben.length) l.farben = 'synthora'; }
     else if (!LEITER_SCHEMEN.some(function (x) { return x[0] === l.farben; })) l.farben = 'synthora';
     return l;
@@ -486,14 +522,27 @@ window.SynthoraSettings = (function () {
   function zeichneLeiter() {
     var l = entwurf.leiter;
     var s = abschnitt(null);
-    var h = el('h3', 'mit-schalter', '💡 Leiterbahnen');
-    h.appendChild(schalter(l.an !== false, 'Leiterbahnen anzeigen', function (an) { l.an = an; gruppe.classList.toggle('aus', !an); nachLeiter(); }));
+    var h = el('h3', 'mit-schalter', '💡 LEDs');
+    h.appendChild(schalter(l.an !== false, 'LEDs anzeigen', function (an) { l.an = an; gruppe.classList.toggle('aus', !an); nachLeiter(); }));
     s.appendChild(h);
-    s.appendChild(el('p', 'settings-text', 'Die leuchtenden Glasröhren oben links auf der Startseite – das Licht wandert wie bei einem LED-Streifen.'));
+    s.appendChild(el('p', 'settings-text', 'Die leuchtenden Glasröhren oben links auf der Startseite. Wähle zwischen zwei Arten, dazu Effekt, Tempo, Helligkeit und Farben.'));
     hinweisVorschau(s);
     var mini = miniSeite({ leiter: function () { return entwurf.leiter; } });
     s.appendChild(mini.el);
     var gruppe = el('div', 'regler-gruppe' + (l.an === false ? ' aus' : ''));
+    // Art der LEDs: zwei Karten mit echtem Bild
+    var arten = el('div', 'leiter-arten'); arten.setAttribute('role', 'radiogroup'); arten.setAttribute('aria-label', 'Art der LEDs');
+    function artenMalen() {
+      leiterBereit().then(function (L) { arten.querySelectorAll('canvas').forEach(function (cv) { if (L && cv.isConnected) L.statisch(cv, Object.assign({}, l, { an: true, stil: cv.dataset.stil }), cv.clientWidth || 200); }); }).catch(function () {});
+    }
+    LEITER_ARTEN.forEach(function (x) {
+      var b = el('button', 'leiter-art' + (l.stil === x[0] ? ' aktiv' : '')); b.type = 'button'; b.dataset.stil = x[0]; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(l.stil === x[0]));
+      var cv = document.createElement('canvas'); cv.dataset.stil = x[0]; b.appendChild(cv);
+      var n = el('span'); n.appendChild(el('b', null, x[1])); n.appendChild(el('small', null, x[2])); b.appendChild(n);
+      b.addEventListener('click', function () { l.stil = x[0]; arten.querySelectorAll('button').forEach(function (y) { y.classList.toggle('aktiv', y === b); y.setAttribute('aria-checked', String(y === b)); }); nachLeiter(); schemenMalen(); });
+      arten.appendChild(b);
+    });
+    gruppe.appendChild(el('span', 'farb-titel', 'Art der LEDs')); gruppe.appendChild(arten);
     var eff = el('div', 'leiter-effekte'); eff.setAttribute('role', 'radiogroup'); eff.setAttribute('aria-label', 'Effekt');
     [['lauflicht', '⚡ Lauflicht'], ['welle', '🌊 Farbwelle'], ['atmen', '🫧 Atmen'], ['ruhig', '◐ Ruhig']].forEach(function (x) {
       var b = el('button', 'orchideen-teil' + (l.effekt === x[0] ? ' aktiv' : ''), x[1]); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(l.effekt === x[0]));
@@ -513,7 +562,7 @@ window.SynthoraSettings = (function () {
         b.addEventListener('click', function () {
           if (x[0] === 'eigene') { if (!Array.isArray(l.farben)) l.farben = ['#5ee7f2', '#ff5ad8', '#ffe14d']; }
           else l.farben = x[0];
-          nachLeiter(); schemenMalen(); eigeneZeigen();
+          nachLeiter(); schemenMalen(); artenMalen(); eigeneZeigen();
         });
         schemen.appendChild(b);
         leiterBereit().then(function (L) { if (L && cv.isConnected) L.statisch(cv, Object.assign({}, l, { farben: x[0] === 'eigene' ? (Array.isArray(l.farben) ? l.farben : ['#5ee7f2', '#ff5ad8', '#ffe14d']) : x[0], an: true }), cv.clientWidth || 96); }).catch(function () {});
@@ -523,13 +572,13 @@ window.SynthoraSettings = (function () {
     function eigeneZeigen() {
       eigeneBox.innerHTML = '';
       if (!Array.isArray(l.farben)) return;
-      eigeneBox.appendChild(el('span', 'farb-titel', 'Deine Leiterbahn-Farben (bis zu 3)'));
-      eigeneBox.appendChild(farbBereich({ eigene: 'leiter', max: 3, lesen: function () { return l.farben; }, setzen: function (x) { l.farben = x.slice(0, 3); nachLeiter(); schemenMalen(); } }));
+      eigeneBox.appendChild(el('span', 'farb-titel', 'Deine LED-Farben (bis zu 3)'));
+      eigeneBox.appendChild(farbBereich({ eigene: 'leiter', max: 3, lesen: function () { return l.farben; }, setzen: function (x) { l.farben = x.slice(0, 3); nachLeiter(); schemenMalen(); artenMalen(); } }));
     }
     gruppe.appendChild(el('span', 'farb-titel', 'Farben'));
     gruppe.appendChild(schemen); gruppe.appendChild(eigeneBox);
     s.appendChild(gruppe);
-    schemenMalen(); eigeneZeigen();
+    artenMalen(); schemenMalen(); eigeneZeigen();
     zeichneLeiter.mini = mini;
   }
   function nachLeiter() {
@@ -545,12 +594,13 @@ window.SynthoraSettings = (function () {
     g = g && typeof g === 'object' ? g : {};
     function z(v, a, b, st) { v = Number(v); return isFinite(v) && v !== 0 ? Math.min(b, Math.max(a, v)) : st; }
     var p = g.pos && typeof g.pos === 'object' ? g.pos : {}, pos = {};
-    ['titel', 'wuerfel', 'kacheln'].forEach(function (k) { var v = Array.isArray(p[k]) ? p[k] : [0, 0]; pos[k] = [Math.min(0.45, Math.max(-0.45, Number(v[0]) || 0)), Math.min(0.45, Math.max(-0.45, Number(v[1]) || 0))]; });
+    ['titel', 'wuerfel', 'kacheln'].forEach(function (k) { var v = Array.isArray(p[k]) ? p[k] : [0, 0]; pos[k] = [Math.min(1, Math.max(-1, Number(v[0]) || 0)), Math.min(1, Math.max(-1, Number(v[1]) || 0))]; });
     return { inhalt: z(g.inhalt, 0.6, 1.25, 0.88), orchideen: z(g.orchideen, 0.6, 1.5, 1), titel: z(g.titel, 0.6, 1.5, 1), wuerfel: z(g.wuerfel, 0.5, 1.6, 1), kacheln: z(g.kacheln, 0.6, 1.4, 1), pos: pos };
   }
   function zeichneGroesse() {
-    var g = entwurf.groesse, mitKacheln = sichtbareKacheln().length > 0;       // alle ausgeblendet -> hier auch weg
+    var g = entwurf.groesse, mitKacheln = sichtbareKacheln().length > 0 || dashboardTitelDa() || entwurf.anzeige.anpassen;       // nichts davon zu sehen -> hier auch weg
     var s = abschnitt('📐 Größe & Anordnung', (mitKacheln ? 'Wie groß Überschrift, Würfel und Kacheln sind – und wo sie stehen. Zieh sie in der Vorschau einfach an ihren Platz (die Kacheln bewegen sich gemeinsam).' : 'Wie groß Überschrift und Würfel sind – und wo sie stehen. Zieh sie in der Vorschau einfach an ihren Platz.') + ' Gilt für große Bildschirme; auf dem Handy passt sich alles von selbst an.');
+    s.appendChild(freiSchalter());
     hinweisVorschau(s);
     var mini = miniSeite({ groesse: function () { return entwurf.groesse; }, ziehen: function () { nachGroesse(mini); } });
     s.appendChild(mini.el);
@@ -566,6 +616,42 @@ window.SynthoraSettings = (function () {
       gruppe.appendChild(mitEnden(regler(x[1], g[x[0]], x[2], x[3], 0.01, prozent, function (v) { g[x[0]] = v; nachGroesse(mini); }), 'kleiner', 'größer'));
     });
     s.appendChild(gruppe);
+  }
+  /* 🖱️ Frei verschieben: direkt auf der Startseite mit Maus oder Finger (synthora-verschieben.js wird erst dann geladen) */
+  var verschiebt = false, verschiebenLaden = null;
+  function freiSchalter() {
+    var box = el('div', 'frei-box'), hier = !!document.querySelector('main.start'), breit = window.innerWidth > 860;
+    var n = el('span', 'frei-text'); n.appendChild(el('b', null, '🖱️ Direkt auf der Startseite verschieben'));
+    n.appendChild(el('small', null, breit ? 'Einschalten, Objekte mit der Maus an ihren Platz ziehen und an der Ecke größer oder kleiner machen. „Fertig“ speichert und schaltet es wieder aus. Lieber klassisch? Unten in der Vorschau geht es genauso.' : 'Geht auf großen Bildschirmen – auf dem Handy ordnet sich alles von selbst an.'));
+    var sch = schalter(false, 'Direkt auf der Startseite verschieben', async function (an) {
+      if (!an) return;
+      if (hier) { freiStart(); return; }
+      if (geaendert().length && !(await M.frage('Dafür geht es zur Startseite. Nicht gespeicherte Änderungen verwerfen?', 'Zur Startseite', 'Hier bleiben'))) { zeigeReiter('groesse'); return; }
+      location.href = 'hauptseite.html#verschieben';
+    });
+    if (!breit) { sch.querySelector('input').disabled = true; box.classList.add('aus'); }
+    box.appendChild(n); box.appendChild(sch);
+    return box;
+  }
+  async function freiStart() {
+    try {
+      if (!window.SynthoraVerschieben) await (verschiebenLaden = verschiebenLaden || skriptLaden('synthora-verschieben.js'));
+    } catch (e) { verschiebenLaden = null; M.meldung('Konnte nicht geladen werden. Bist du online?', true); zeigeReiter('groesse'); return; }
+    var vorher = kopie(entwurf.groesse);
+    verschiebt = true;
+    await d.zu();
+    function zurueck() { verschiebt = false; d.auf(); zeigeReiter('groesse'); aendern(); }
+    window.SynthoraVerschieben.start({
+      groesse: entwurf.groesse, standard: groesseSauber(null),
+      zeigen: function (g) { entwurf.groesse = groesseSauber(g); window.SynthoraDashboard.groesse(entwurf.groesse); return entwurf.groesse; },
+      fertig: async function () {
+        var anderes = geaendert().some(function (k) { return k !== 'groesse'; });
+        if (anderes) { zurueck(); return; }                // in anderen Reitern ist noch etwas offen -> dort weitermachen
+        if (await speichern()) { verschiebt = false; M.meldung('Anordnung gespeichert ✓'); }
+        else zurueck();                                    // Fehlermeldung steht im Fenster, nichts geht verloren
+      },
+      abbrechen: function () { entwurf.groesse = vorher; window.SynthoraDashboard.groesse(vorher); zurueck(); }
+    });
   }
   function nachGroesse(mini) {
     var SD = window.SynthoraDashboard;
@@ -975,7 +1061,7 @@ window.SynthoraSettings = (function () {
 
   /* ---------- Zurücksetzen / Speichern / Teilen ---------- */
   function zuruecksetzen() {
-    if (reiter === 'dashboard') { entwurf.kacheln = kachelnSauber(null); vorschauDashboard(entwurf.kacheln); }
+    if (reiter === 'dashboard') { entwurf.kacheln = kachelnSauber(null); entwurf.anzeige = anzeigeSauber(null); vorschauDashboard(entwurf.kacheln, null, null, null, null, null, null, entwurf.anzeige); }
     else if (reiter === 'tropfen') { entwurf.tropfen = tropfenSauber(null); nachTropfen(); }
     else if (reiter === 'bienen') { entwurf.bienen = bienenSauber(null); nachBienen(); }
     else if (reiter === 'orchideen') { entwurf.orchideen = D.orchideen(null); nachOrchideen(); }
@@ -995,7 +1081,7 @@ window.SynthoraSettings = (function () {
     try {
       var einst = {}, spalten = {};
       if (g.indexOf('kacheln') >= 0) einst.kacheln = kopie(entwurf.kacheln);
-      ['tropfen', 'bienen', 'wind', 'orchideen', 'leiter', 'groesse'].forEach(function (k) { if (g.indexOf(k) >= 0) einst[k] = kopie(entwurf[k]); });
+      ['tropfen', 'bienen', 'wind', 'orchideen', 'leiter', 'groesse', 'anzeige'].forEach(function (k) { if (g.indexOf(k) >= 0) einst[k] = kopie(entwurf[k]); });
       if (g.indexOf('farben') >= 0) einst.farben = kopie(entwurf.farben);
       if (g.indexOf('namensstil') >= 0) spalten.namensstil = kopie(entwurf.namensstil);
       if (g.indexOf('avatar_url') >= 0) spalten.avatar_url = entwurf.avatar_url;
@@ -1040,6 +1126,12 @@ window.SynthoraSettings = (function () {
       if (!(await speichern())) return;
     }
     window.SynthoraTeilen.oeffne('dashboard', { quelle: { kacheln: original.kacheln, orchideen: original.orchideen, tropfen: original.tropfen, bienen: original.bienen, wind: original.wind, namensstil: original.namensstil } });
+  }
+
+  // von einer Unterseite aus eingeschaltet: hauptseite.html#verschieben
+  if (location.hash === '#verschieben' && document.querySelector('main.start')) {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (window.innerWidth > 860) S.bereit.then(function (s) { if (s) oeffne('groesse').then(freiStart); });
   }
 
   return { oeffne: oeffne, KACHELN: KACHELN };

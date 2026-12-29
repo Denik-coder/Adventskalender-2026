@@ -110,6 +110,7 @@ window.SynthoraMenue = (function () {
         var b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.menue = art; menue.appendChild(b); return b;
       }
       eintrag('⚙️ Settings', 'settings');
+      eintrag('📱 App', 'app');
       eintrag('👤 Mein Profil', 'profil');
       eintrag('✨ Neuigkeiten', 'neuigkeiten');
       menue.appendChild(document.createElement('hr'));
@@ -134,6 +135,7 @@ window.SynthoraMenue = (function () {
       var art = b.dataset.menue;
       menueZu();
       if (art === 'settings') oeffneSettings();
+      else if (art === 'app') oeffneSettings('app');
       else if (art === 'profil') oeffneMeinProfil();
       else if (art === 'abmelden') abmelden();
       else if (art === 'neuigkeiten' && window.SynthoraVersion) window.SynthoraVersion.verlauf();
@@ -145,6 +147,7 @@ window.SynthoraMenue = (function () {
     if (knopf) knopf.setAttribute('aria-expanded', 'false');
   }
   async function abmelden() {
+    try { if (window.SynthoraApp) await window.SynthoraApp.pushAus(); } catch (e) {}      // sonst kämen deine Erinnerungen weiter auf dieses Gerät
     try { if (S && S.client) await S.client.auth.signOut(); } catch (e) {}
     ['synthora-name', 'synthora-einstellungen', 'synthora-avatar'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     location.reload();

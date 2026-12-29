@@ -1,6 +1,6 @@
 /* =====================================================================
    Synthora – Settings (auf jeder Seite über das Konto-Menü erreichbar)
-   Reiter: 🧩 Dashboard · 🌸 Orchideen · 💡 LEDs · 📐 Größe · 💧 Regentropfen · 🐝 Bienen · 🍃 Wind · ✨ Namensstil · 🖼️ Profilbild · 📝 Über mich
+   Reiter: 🧩 Dashboard · 🌸 Orchideen · 💡 LEDs · 📐 Größe · 💧 Regentropfen · 🐝 Bienen · 🍃 Wind · ✨ Namensstil · 🖼️ Profilbild · 📝 Über mich · 📱 App
    * Alles ist ein Entwurf: erst „Speichern“ übernimmt es ins Konto,
      Schließen ohne Speichern verwirft (mit Nachfrage).
    * Auf der Startseite gibt es eine Live-Vorschau für Kacheln und Tropfen.
@@ -22,7 +22,8 @@ window.SynthoraSettings = (function () {
     { id: 'wind', icon: '🍃', text: 'Wind' },
     { id: 'namensstil', icon: '✨', text: 'Namensstil' },
     { id: 'profilbild', icon: '🖼️', text: 'Profilbild' },
-    { id: 'ueber', icon: '📝', text: 'Über mich' }
+    { id: 'ueber', icon: '📝', text: 'Über mich' },
+    { id: 'app', icon: '📱', text: 'App' }
   ];
   var KACHELN = [
     ['semester', '📅 Semesterplaner'], ['finanzen', '💰 Finanz-Hub'], ['spiele', '🎮 Zeitvertreib'],
@@ -195,6 +196,7 @@ window.SynthoraSettings = (function () {
       leiter: leiterSauber(e.leiter),
       groesse: groesseSauber(e.groesse),
       anzeige: anzeigeSauber(e.anzeige),
+      app: { termine: !!(e.app && e.app.termine) },
       bienen: bienenSauber(e.bienen),
       wind: windSauber(e.wind),
       farben: farbenSauber(e.farben),
@@ -222,8 +224,8 @@ window.SynthoraSettings = (function () {
     });
     d.inhalt.innerHTML = '';
     d.inhalt.scrollTop = 0;
-    ({ dashboard: zeichneDashboard, orchideen: zeichneOrchideen, leiter: zeichneLeiter, groesse: zeichneGroesse, tropfen: zeichneTropfen, bienen: zeichneBienen, wind: zeichneWind, namensstil: zeichneNamensstil, profilbild: zeichneProfilbild, ueber: zeichneUeber })[id]();
-    d.reset.hidden = id === 'profilbild' || id === 'ueber';
+    ({ dashboard: zeichneDashboard, orchideen: zeichneOrchideen, leiter: zeichneLeiter, groesse: zeichneGroesse, tropfen: zeichneTropfen, bienen: zeichneBienen, wind: zeichneWind, namensstil: zeichneNamensstil, profilbild: zeichneProfilbild, ueber: zeichneUeber, app: zeichneApp })[id]();
+    d.reset.hidden = id === 'profilbild' || id === 'ueber' || id === 'app';
   }
   function abschnitt(titel, text) {
     var s = el('section', 'settings-abschnitt');
@@ -1059,6 +1061,91 @@ window.SynthoraSettings = (function () {
     pruefen();
   }
 
+  /* ---------- 📱 App: Installieren, offline, Mitteilungen, Erinnerungen ---------- */
+  function zeichneApp() {
+    var A = window.SynthoraApp;
+    if (!A) { abschnitt('📱 App', 'Wird noch geladen – öffne diesen Reiter gleich noch einmal.'); return; }
+    // Installieren
+    var s1 = abschnitt('📱 Synthora als App', 'Eigenes Symbol, startet ohne Browserleiste und schneller.');
+    var stand = el('div', 'app-kasten'); s1.appendChild(stand);
+    function installZeigen() {
+      stand.innerHTML = '';
+      var z = A.installierbar(), t = el('span'); stand.appendChild(t);
+      if (z === 'fertig') { t.textContent = '✅ Du benutzt Synthora gerade als App.'; return; }
+      if (z === 'ios') { t.textContent = 'iPhone & iPad: In Safari unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“ und „Hinzufügen“.'; return; }
+      if (z === 'menue') { t.textContent = 'Im Menü deines Browsers: „App installieren“ (Chrome, Edge) oder „Zum Startbildschirm hinzufügen“. Steht das dort nicht, ist Synthora schon installiert oder dein Browser kann es nicht.'; return; }
+      t.textContent = 'Dein Browser kann Synthora jetzt installieren.';
+      var b = el('button', 'knopf', '⬇️ Installieren'); b.type = 'button'; b.addEventListener('click', function () { A.installieren().then(installZeigen); }); stand.appendChild(b);
+    }
+    installZeigen();
+    var ab = A.beiAenderung(function () { if (!stand.isConnected) { ab(); return; } installZeigen(); });
+    // Offline
+    var s2 = abschnitt('📴 Ohne Internet', 'Diese Seiten sind auf diesem Gerät gespeichert. Weitere kommen dazu, sobald du sie einmal öffnest. Kurse, Wetter und Community brauchen immer Internet.');
+    var off = el('div', 'app-seiten'); s2.appendChild(off);
+    A.offlineSeiten().then(function (l) {
+      var N = { 'hauptseite.html': 'Startseite', 'semesterplaner.html': 'Semesterplaner', 'finanzen.html': 'Finanz-Hub', 'wetter.html': 'Wetter', 'wunschliste.html': 'Wunschliste', 'community.html': 'Community', 'snake.html': 'Snake', 'rex.html': 'Rex', 'adventskalender.html': 'Adventskalender' };
+      l = l.filter(function (x) { return N[x]; });
+      if (!l.length) off.appendChild(el('span', 'settings-text klein', 'Noch nichts gespeichert – lade die Startseite einmal neu.'));
+      l.forEach(function (x) { off.appendChild(el('span', 'app-seite', '✓ ' + N[x])); });
+    });
+    // Mitteilungen
+    var s3 = abschnitt(null), h = el('h3', 'mit-schalter', '🔔 Mitteilungen'), platz = el('span'); platz.style.display = 'contents'; h.appendChild(platz); s3.appendChild(h);
+    var info = el('p', 'settings-text', 'Für dieses Gerät. Sie kommen auch an, wenn Synthora geschlossen ist.'); s3.appendChild(info);
+    var mehr = el('div', 'app-kasten'); mehr.hidden = true; s3.appendChild(mehr);
+    var probe = el('button', 'mini-knopf', '🧪 Probe-Mitteilung'); probe.type = 'button';
+    probe.addEventListener('click', async function () { probe.disabled = true; try { var r = await A.test(); M.meldung(r.gesendet ? 'Unterwegs – sie sollte gleich da sein.' : 'Kein Gerät erreicht. Schalte die Mitteilungen einmal aus und wieder an.', !r.gesendet); } catch (e) { M.meldung('Hat nicht geklappt. Bist du online?', true); } probe.disabled = false; });
+    mehr.appendChild(probe);
+    function pushZeigen() {
+      A.pushStand().then(function (z) {
+        platz.innerHTML = ''; mehr.hidden = z !== 'an';
+        if (z === 'ios') { info.textContent = 'Auf iPhone und iPad gehen Mitteilungen nur in der installierten App (ab iOS 16.4). Füg Synthora zuerst zum Home-Bildschirm hinzu.'; return; }
+        if (z === 'nein') { info.textContent = 'Dieser Browser kann leider keine Mitteilungen.'; return; }
+        if (z === 'gesperrt') { info.textContent = 'Mitteilungen sind im Browser für diese Seite blockiert. Erlaube sie über das Symbol links neben der Adresse und lade neu.'; return; }
+        platz.appendChild(schalter(z === 'an', 'Mitteilungen auf diesem Gerät', async function (an) {
+          try { if (an) { if (await A.pushAn() === 'an') M.meldung('Mitteilungen sind an ✓'); } else await A.pushAus(); }
+          catch (e) { console.warn(e); M.meldung(e.fehlt || /push_anmelden|schema cache/.test(e.message || '') ? 'Dafür fehlt noch die Einrichtung in Supabase (supabase-app.sql und Funktion „erinnern“).' : 'Hat nicht geklappt. Bist du online?', true); }
+          pushZeigen();
+        }));
+      });
+    }
+    pushZeigen();
+    var ul = el('ul', 'anpassen-liste'), li = el('li');
+    li.appendChild(schalter(entwurf.app.termine, 'Termine am Vorabend', function (an) { entwurf.app.termine = an; aendern(); }));
+    var n = el('span', 'anpassen-name', '📅 Termine am Vorabend'); n.appendChild(el('small', null, 'Gegen 18 Uhr, was morgen im Semesterplan steht. Gilt für alle deine Geräte, danach „Speichern“ drücken.')); li.appendChild(n); ul.appendChild(li); s3.appendChild(ul);
+    // Eigene Erinnerungen
+    var s4 = abschnitt('⏰ Eigene Erinnerungen', 'Kommen auf allen Geräten an, auf denen Mitteilungen eingeschaltet sind.');
+    var form = el('form', 'app-form');
+    var text = document.createElement('input'); text.type = 'text'; text.maxLength = 200; text.required = true; text.placeholder = 'Woran soll ich dich erinnern?'; text.setAttribute('aria-label', 'Text der Erinnerung');
+    var wann = document.createElement('input'); wann.type = 'datetime-local'; wann.required = true; wann.setAttribute('aria-label', 'Wann');
+    var v = new Date(Date.now() + 3600000); v.setMinutes(0, 0, 0); v = new Date(v - v.getTimezoneOffset() * 60000); wann.value = v.toISOString().slice(0, 16);
+    var wdh = document.createElement('select'); wdh.setAttribute('aria-label', 'Wiederholung'); [['einmal', 'einmal'], ['taeglich', 'jeden Tag'], ['woechentlich', 'jede Woche']].forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; wdh.appendChild(o); });
+    var dazu = el('button', 'knopf', '+ Hinzufügen'); dazu.type = 'submit';
+    [text, wann, wdh, dazu].forEach(function (x) { form.appendChild(x); }); s4.appendChild(form);
+    var liste = el('ul', 'anpassen-liste'); s4.appendChild(liste);
+    function listeZeigen() {
+      A.erinnerungen.liste().then(function (l) {
+        liste.innerHTML = '';
+        if (!l.length) liste.appendChild(el('li', 'app-leer', 'Noch keine Erinnerungen.'));
+        l.forEach(function (x) {
+          var li2 = el('li'), dt = new Date(x.faellig), art = { taeglich: 'jeden Tag, ', woechentlich: 'jede Woche, ' }[x.wiederholung] || '';
+          var n2 = el('span', 'anpassen-name', x.text); n2.appendChild(el('small', null, art + (art ? 'nächstes Mal ' : '') + dt.toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' Uhr')); li2.appendChild(n2);
+          var w = el('button', 'pfeil', '×'); w.type = 'button'; w.setAttribute('aria-label', '„' + x.text + '“ löschen'); w.addEventListener('click', function () { w.disabled = true; A.erinnerungen.weg(x.id).then(listeZeigen, function () { w.disabled = false; M.meldung('Löschen hat nicht geklappt.', true); }); });
+          li2.appendChild(w); liste.appendChild(li2);
+        });
+      }, function (e) { liste.innerHTML = ''; liste.appendChild(el('li', 'app-leer', !navigator.onLine ? 'Dafür brauchst du kurz Internet.' : 'Erinnerungen sind noch nicht eingerichtet (supabase-app.sql fehlt).')); form.hidden = true; });
+    }
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault(); var t = text.value.trim(), w = new Date(wann.value);
+      if (!t || isNaN(w)) return;
+      if (w < Date.now()) { M.meldung('Der Zeitpunkt liegt in der Vergangenheit.', true); return; }
+      dazu.disabled = true;
+      try { await A.erinnerungen.neu(t, w, wdh.value); text.value = ''; listeZeigen(); if (await A.pushStand() !== 'an') M.meldung('Gespeichert. Schalte noch die Mitteilungen ein, damit sie ankommt.'); }
+      catch (x) { M.meldung(/50/.test(x.message || '') ? 'Höchstens 50 Erinnerungen.' : 'Speichern hat nicht geklappt.', true); }
+      dazu.disabled = false;
+    });
+    listeZeigen();
+  }
+
   /* ---------- Zurücksetzen / Speichern / Teilen ---------- */
   function zuruecksetzen() {
     if (reiter === 'dashboard') { entwurf.kacheln = kachelnSauber(null); entwurf.anzeige = anzeigeSauber(null); vorschauDashboard(entwurf.kacheln, null, null, null, null, null, null, entwurf.anzeige); }
@@ -1081,7 +1168,7 @@ window.SynthoraSettings = (function () {
     try {
       var einst = {}, spalten = {};
       if (g.indexOf('kacheln') >= 0) einst.kacheln = kopie(entwurf.kacheln);
-      ['tropfen', 'bienen', 'wind', 'orchideen', 'leiter', 'groesse', 'anzeige'].forEach(function (k) { if (g.indexOf(k) >= 0) einst[k] = kopie(entwurf[k]); });
+      ['tropfen', 'bienen', 'wind', 'orchideen', 'leiter', 'groesse', 'anzeige', 'app'].forEach(function (k) { if (g.indexOf(k) >= 0) einst[k] = kopie(entwurf[k]); });
       if (g.indexOf('farben') >= 0) einst.farben = kopie(entwurf.farben);
       if (g.indexOf('namensstil') >= 0) spalten.namensstil = kopie(entwurf.namensstil);
       if (g.indexOf('avatar_url') >= 0) spalten.avatar_url = entwurf.avatar_url;

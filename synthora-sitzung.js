@@ -35,10 +35,16 @@ var SYNTHORA_SUPABASE = {
     });
   }
 
+  /* Liegt es nur am Internet? navigator.onLine allein reicht nicht: bei WLAN ohne Internet steht dort trotzdem „online“ */
+  function istNetz(e) { return !navigator.onLine || !!e && (e.name === 'AuthRetryableFetchError' || e.name === 'TypeError' || /failed to fetch|networkerror|load failed|fetch failed/i.test(e.message || '')); }
   async function aktuellerNutzer() {
     if (!client) return null;
-    var r = await client.auth.getSession();
+    // Bei totem Netz probiert die Bibliothek bis zu 30 s – nach 5 s mit dem gespeicherten Stand weitermachen
+    var frage = client.auth.getSession(), zuSpaet = false;
+    frage.then(function (x) { if (zuSpaet && x && x.data && x.data.session) window.SynthoraSitzung.neuLaden(); }, function () {});     // kam doch noch an
+    var r = await Promise.race([frage, new Promise(function (ok, nein) { setTimeout(function () { zuSpaet = true; nein(new TypeError('Anmeldung nicht erreichbar')); }, navigator.onLine ? 5000 : 800); })]);
     var s = r && r.data && r.data.session;
+    if (!s && r && r.error && istNetz(r.error)) throw r.error;        // nur nicht erreichbar, nicht abgemeldet
     return s ? s.user : null;
   }
 
@@ -57,10 +63,20 @@ var SYNTHORA_SUPABASE = {
     return { nutzer: nutzer, profil: profil };
   }
 
-  var bereit = laden().catch(function (e) {
-    console.warn('Profil konnte nicht geladen werden:', e);
-    return null;
-  });
+  /* Ohne Internet: letzter gespeicherter Stand (nur zum Ansehen), damit Finanzen, Settings & Co. weiter deine Auswahl zeigen */
+  function gespeichert() {
+    if (!lies(CACHE_NAME)) return null;
+    try {
+      var a = JSON.parse(lies('synthora-auth') || 'null'); if (!a || !a.user) return null;
+      return { nutzer: a.user, offline: true, profil: { name: lies(CACHE_NAME), einstellungen: JSON.parse(lies(CACHE_EINST) || '{}') || {}, avatar_url: lies('synthora-avatar') } };
+    } catch (e) { return null; }
+  }
+  function holen() {
+    return laden().catch(function (e) { console.warn('Profil konnte nicht geladen werden:', e); return istNetz(e) ? gespeichert() : null; });
+  }
+  var bereit = holen();
+  // wieder online: echten Stand nachladen
+  window.addEventListener('online', function () { bereit.then(function (s) { if (s && s.offline) window.SynthoraSitzung.neuLaden(); }); });
 
   /* Online-Status: etwa jede Minute "ich bin da" melden, solange die Seite sichtbar ist */
   var puls = null;
@@ -117,10 +133,11 @@ var SYNTHORA_SUPABASE = {
     client: client,
     config: cfg,
     bereit: bereit,
+    istNetz: istNetz,
     speichern: speichern,
     kontoChip: kontoChip,
     neuLaden: function () {
-      bereit = laden().catch(function () { return null; });
+      bereit = holen();
       window.SynthoraSitzung.bereit = bereit;
       bereit.then(function (s) {
         if (s) pulsStarten();

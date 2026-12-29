@@ -17,12 +17,30 @@
    ===================================================================== */
 window.SynthoraVersion = (function () {
   'use strict';
-  var VERSION = '0.18.0';
+  var VERSION = '0.19.0';
   var KANAL = 'Beta';
 
   /* Neueste Version zuerst. art: 'funktion' (neue Funktionen) | 'fix' (Fehlerbehebungen) | 'gross' (großes Update)
      farbe: zwei Farben für den Verlauf der Überschrift */
   var LOG = [
+    {
+      v: '0.19.0', datum: '2026-12-30', art: 'funktion', titel: 'Synthora als App', farbe: ['#5ee7f2', '#a98bff'],
+      einleitung: 'Installiere Synthora auf Handy und Computer: eigenes Symbol, offline nutzbar und mit Erinnerungen.',
+      punkte: [
+        { icon: '📱', titel: 'Installieren',
+          text: 'Synthora bekommt ein eigenes Symbol und startet ohne Browserleiste. Drück lange auf das Symbol für Schnellzugriffe wie Semesterplaner oder Snake.',
+          wo: 'Name → 📱 App' },
+        { icon: '📴', titel: 'Geht auch offline',
+          text: 'Startseite, Semesterplaner, Snake, Rex und jede schon geöffnete Seite funktionieren ohne Internet. Du bleibst dabei angemeldet.',
+          wo: 'Startseite', link: 'hauptseite.html', linkText: 'Zur Startseite' },
+        { icon: '⏰', titel: 'Erinnerungen',
+          text: 'Leg eigene Erinnerungen an – einmal, täglich oder wöchentlich. Auf Wunsch kommt am Vorabend, was morgen im Semesterplan steht. Beides kommt auch an, wenn die App zu ist.',
+          wo: 'Name → 📱 App → Mitteilungen' },
+        { icon: '⚡', titel: 'Updates ohne Tricks',
+          text: 'Neue Versionen sind beim nächsten Öffnen von selbst da. Strg+Umschalt+R brauchst du nicht mehr.',
+          wo: 'überall' }
+      ]
+    },
     {
       v: '0.18.0', datum: '2026-12-29', art: 'funktion', titel: 'Startseite direkt mit der Maus anordnen & LEDs nach Original', farbe: ['#4df2e4', '#cc7cff'],
       einleitung: 'Schieb Überschrift, Würfel und Kacheln direkt auf der Startseite an ihren Platz – und entscheide selbst, was dort steht.',

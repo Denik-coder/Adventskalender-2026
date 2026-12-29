@@ -1682,3 +1682,25 @@ body.vm-an footer { visibility: hidden; }
 .leiter-art canvas { width: 104px; height: 104px; flex-shrink: 0; border-radius: 10px; background: #0b0f17; }
 .leiter-art b { display: block; font-weight: 600; font-size: 0.95rem; }
 .leiter-art small { display: block; margin-top: 0.2rem; font-size: 0.78rem; line-height: 1.4; color: var(--text-2); }
+
+/* ---------- App (synthora-app.js) ---------- */
+/* installierte App auf dem iPhone: Platz für Uhrzeit und Akku */
+@media (display-mode: standalone) {
+  .kopf { padding-top: calc(0.85rem + env(safe-area-inset-top, 0px)); }
+}
+.app-kasten { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.8rem; margin-top: 0.6rem; padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.03); font-size: 0.9rem; line-height: 1.5; }
+.app-kasten[hidden] { display: none; }
+.app-kasten > span { flex: 1; min-width: 200px; }
+.app-kasten .knopf { padding: 0.55rem 1.1rem; font-size: 0.9rem; }
+.app-seiten { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.6rem; }
+.app-seite { font-size: 0.82rem; padding: 0.3rem 0.75rem; border-radius: 999px; color: #c9fbff; border: 1px solid rgba(94, 231, 242, 0.3); background: rgba(94, 231, 242, 0.06); }
+.app-form { display: grid; grid-template-columns: minmax(160px, 1fr) auto auto auto; gap: 0.55rem; margin: 0.7rem 0; }
+.app-form[hidden] { display: none; }
+.app-form input, .app-form select { font: inherit; font-size: 0.9rem; color: var(--text); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 10px; padding: 0.55rem 0.8rem; min-width: 0; color-scheme: dark; }
+.app-form select option { background: #10141d; }
+.app-form input:focus, .app-form select:focus { outline: none; border-color: rgba(94, 231, 242, 0.6); }
+.app-form .knopf { padding: 0.55rem 1rem; font-size: 0.9rem; margin: 0; }
+.anpassen-liste .app-leer { color: var(--text-2); font-size: 0.88rem; }
+.anpassen-liste .anpassen-name small { display: inline-block; width: 100%;      /* inline-block: Erklärtext wird nicht mit durchgestrichen */
+  margin-top: 0.15rem; font-size: 0.78rem; font-weight: 400; color: var(--text-2); }
+@media (max-width: 760px) { .app-form { grid-template-columns: 1fr 1fr; } .app-form input[type="text"], .app-form input[type="datetime-local"] { grid-column: 1 / -1; } }

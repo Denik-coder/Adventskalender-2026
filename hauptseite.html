@@ -14,14 +14,15 @@
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="bilder/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <title>Synthora</title>
 
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" href="schriften/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="schriften/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="synthora.css?v=20261229a">
+  <link rel="stylesheet" href="synthora.css?v=20261230a">
   <!-- wendet deine gespeicherte Anordnung vor dem ersten Bild an (kein Springen beim Laden) -->
-  <script src="synthora-start.js?v=20261229a"></script>
+  <script src="synthora-start.js?v=20261230a"></script>
 
   <script type="importmap">
   {
@@ -86,6 +87,7 @@
       <div class="profil-menue" id="profilMenue" hidden>
         <p>Angemeldet als <b id="profilMenueName"></b></p>
         <button type="button" data-menue="settings">⚙️ Settings</button>
+        <button type="button" data-menue="app">📱 App</button>
         <button type="button" data-menue="profil">👤 Mein Profil</button>
         <button type="button" data-menue="neuigkeiten">✨ Neuigkeiten</button>
         <hr>
@@ -93,7 +95,7 @@
       </div>
     </div>
 
-    <button type="button" class="version-abzeichen" id="versionAbzeichen">v0.18.0 <b>Beta</b></button>
+    <button type="button" class="version-abzeichen" id="versionAbzeichen">v0.19.0 <b>Beta</b></button>
   </header>
 
   <main class="start">
@@ -289,19 +291,20 @@
   </div>
 
   <!-- Reihenfolge: zuerst alles Sichtbare, dann Konto & Settings. defer = lädt parallel, ohne die Seite aufzuhalten -->
-  <script type="module" async src="synthora-wuerfel.js?v=20261229a"></script>
-  <script defer src="synthora-natur.js?v=20261229a"></script>
-  <script defer src="synthora-leiter.js?v=20261229a"></script>
-  <script defer src="synthora.js?v=20261229a"></script>
+  <script type="module" async src="synthora-wuerfel.js?v=20261230a"></script>
+  <script defer src="synthora-natur.js?v=20261230a"></script>
+  <script defer src="synthora-leiter.js?v=20261230a"></script>
+  <script defer src="synthora.js?v=20261230a"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script defer src="synthora-sitzung.js?v=20261229a"></script>
-  <script defer src="synthora-daten.js?v=20261229a"></script>
-  <script defer src="synthora-konto.js?v=20261229a"></script>
-  <script defer src="synthora-menue.js?v=20261229a"></script>
-  <script defer src="synthora-farbrad.js?v=20261229a"></script>
-  <script defer src="synthora-profil.js?v=20261229a"></script>
-  <script defer src="synthora-teilen.js?v=20261229a"></script>
-  <script defer src="synthora-settings.js?v=20261229a"></script>
-  <script defer src="synthora-version.js?v=20261229a"></script>
+  <script defer src="synthora-sitzung.js?v=20261230a"></script>
+  <script defer src="synthora-daten.js?v=20261230a"></script>
+  <script defer src="synthora-konto.js?v=20261230a"></script>
+  <script defer src="synthora-menue.js?v=20261230a"></script>
+  <script defer src="synthora-farbrad.js?v=20261230a"></script>
+  <script defer src="synthora-profil.js?v=20261230a"></script>
+  <script defer src="synthora-teilen.js?v=20261230a"></script>
+  <script defer src="synthora-settings.js?v=20261230a"></script>
+  <script defer src="synthora-version.js?v=20261230a"></script>
+  <script defer src="synthora-app.js?v=20261230a"></script>
 </body>
 </html>

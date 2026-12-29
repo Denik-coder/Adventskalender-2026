@@ -145,11 +145,12 @@
 
   $('abmeldenKnopf').addEventListener('click', async function () {
     menueZu();
+    try { if (window.SynthoraApp) await window.SynthoraApp.pushAus(); } catch (e) {}      // sonst kämen deine Erinnerungen weiter auf dieses Gerät
     if (client) { try { await client.auth.signOut(); } catch (e) {} }
     abgemeldet();
   });
   function settingsAuf(reiter) {
-    if (!nutzer) { kontoDialogAuf('login'); return; }
+    if (!nutzer) { if (!navigator.onLine && lies(CACHE_NAME)) { if (window.SynthoraMenue) window.SynthoraMenue.meldung('Dafür brauchst du kurz Internet.'); return; } kontoDialogAuf('login'); return; }
     if (window.SynthoraSettings) window.SynthoraSettings.oeffne(reiter);
   }
   $('anpassenKnopf2').addEventListener('click', function () { settingsAuf('dashboard'); });
@@ -296,6 +297,11 @@
   client.auth.getSession().then(function (r) {
     var s = r && r.data && r.data.session;
     if (s) { angemeldet(s.user, true); return; }
+    // Ohne Internet lässt sich die Anmeldung nur nicht erneuern -> gespeicherten Stand behalten, nicht abmelden
+    if (lies(CACHE_NAME) && r && r.error && window.SynthoraSitzung.istNetz(r.error)) {
+      window.addEventListener('online', function () { client.auth.getSession().then(function (x) { var y = x && x.data && x.data.session; if (y) angemeldet(y.user); }); }, { once: true });
+      return;
+    }
     if (lies(CACHE_NAME)) abgemeldet();
     // Nicht angemeldet: bei jedem neuen Besuch zuerst das Willkommens-Fenster (Anmelden / Registrieren / Gast).
     // Innerhalb desselben Besuchs (Tab) kommt es nicht noch einmal.

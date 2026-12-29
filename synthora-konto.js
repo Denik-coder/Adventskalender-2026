@@ -75,9 +75,25 @@
       kachel(id).hidden = weg;
       if (!weg) sichtbar++;
     });
-    // alles ausgeblendet: auch „Dashboard“ samt Strich und Knopf verschwindet (zurück über Name → ⚙️ Settings)
-    $('dashboard').hidden = kachelBox.hidden = !sichtbar;
+    kachelBox.hidden = !sichtbar; kachelnDa = sichtbar > 0;
+    zeileZeigen();
     var vorab = $('startKacheln'); if (vorab) vorab.remove();        // Vorab-Stil aus synthora-start.js wird nicht mehr gebraucht
+  }
+
+  /* ---------- Was auf der Startseite steht (Settings › Dashboard › Anzeige) ----------
+     anpassen: Knopf „Anpassen“ · dashboard: Strich mit „Dashboard“ (ohne eigene Wahl: nur wenn Kacheln da sind) · unterzeile */
+  var kachelnDa = true, anzeige = {};
+  function zeileZeigen() {
+    var titel = typeof anzeige.dashboard === 'boolean' ? anzeige.dashboard : kachelnDa;
+    var knopf = anzeige.anpassen !== false && pKnopf.classList.contains('angemeldet');
+    $('dashboard').querySelector('h2').hidden = !titel;
+    $('anpassenKnopf2').hidden = !knopf;
+    $('dashboard').hidden = !titel && !knopf;
+  }
+  function anzeigeAnwenden(a) {
+    anzeige = a && typeof a === 'object' ? a : {};
+    document.querySelector('main.start .hero p.unter').hidden = anzeige.unterzeile === false;
+    zeileZeigen();
   }
 
   /* ---------- Natur: Wassertropfen, Bienen, Wind ---------- */
@@ -93,7 +109,7 @@
   /* gespeicherten Stand sofort anwenden -> kein Springen beim Laden */
   var cacheEinst = null;
   try { cacheEinst = JSON.parse(lies(CACHE_EINST) || 'null'); } catch (e) {}
-  if (cacheEinst && lies(CACHE_NAME)) { anwenden(cacheEinst.kacheln); naturAnwenden(cacheEinst); }
+  if (cacheEinst && lies(CACHE_NAME)) { anzeigeAnwenden(cacheEinst.anzeige); anwenden(cacheEinst.kacheln); naturAnwenden(cacheEinst); }
 
   /* ---------- Anzeige je nach Login-Zustand ---------- */
   function zeigeAngemeldet(name) {
@@ -101,7 +117,7 @@
     pMenueName.textContent = name;
     pKnopf.classList.add('angemeldet');
     pKnopf.setAttribute('aria-label', 'Profil von ' + name);
-    $('anpassenKnopf2').hidden = false;
+    zeileZeigen();
     if (S.gruss) S.gruss(name);
   }
   function zeigeAbgemeldet() {
@@ -109,8 +125,8 @@
     pKnopf.classList.remove('angemeldet');
     pKnopf.removeAttribute('aria-label');
     pMenue.hidden = true;
-    $('anpassenKnopf2').hidden = true;
     if (S.gruss) S.gruss(null);
+    anzeigeAnwenden(null);
     anwenden(null);
     naturAnwenden(null);
   }
@@ -138,12 +154,12 @@
   }
   $('anpassenKnopf2').addEventListener('click', function () { settingsAuf('dashboard'); });
   // Live-Vorschau für die Settings
-  window.SynthoraDashboard = { anwenden: anwenden, tropfen: tropfenAnwenden, bienen: bienenAnwenden, wind: windAnwenden, orchideen: orchideenAnwenden, leiter: leiterAnwenden, groesse: groesseAnwenden };
+  window.SynthoraDashboard = { anwenden: anwenden, anzeige: anzeigeAnwenden, tropfen: tropfenAnwenden, bienen: bienenAnwenden, wind: windAnwenden, orchideen: orchideenAnwenden, leiter: leiterAnwenden, groesse: groesseAnwenden };
   document.addEventListener('synthora:profil', function (e) {
     var p = e.detail; if (!p || !p.einstellungen) return;
     if (profil) profil.einstellungen = p.einstellungen;
     schreib(CACHE_EINST, JSON.stringify(p.einstellungen));
-    anwenden(p.einstellungen.kacheln); naturAnwenden(p.einstellungen);
+    anzeigeAnwenden(p.einstellungen.anzeige); anwenden(p.einstellungen.kacheln); naturAnwenden(p.einstellungen);
   });
 
   /* ---------- Anmelde-Dialog ---------- */
@@ -254,6 +270,7 @@
       zeigeAngemeldet(profil.name);
       schreib(CACHE_NAME, profil.name);
       schreib(CACHE_EINST, JSON.stringify(profil.einstellungen));
+      anzeigeAnwenden(profil.einstellungen.anzeige);
       anwenden(profil.einstellungen.kacheln);
       naturAnwenden(profil.einstellungen);
     } catch (e) {

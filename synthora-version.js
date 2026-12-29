@@ -17,12 +17,32 @@
    ===================================================================== */
 window.SynthoraVersion = (function () {
   'use strict';
-  var VERSION = '0.17.0';
+  var VERSION = '0.18.0';
   var KANAL = 'Beta';
 
   /* Neueste Version zuerst. art: 'funktion' (neue Funktionen) | 'fix' (Fehlerbehebungen) | 'gross' (großes Update)
      farbe: zwei Farben für den Verlauf der Überschrift */
   var LOG = [
+    {
+      v: '0.18.0', datum: '2026-12-29', art: 'funktion', titel: 'Startseite direkt mit der Maus anordnen & LEDs nach Original', farbe: ['#4df2e4', '#cc7cff'],
+      einleitung: 'Schieb Überschrift, Würfel und Kacheln direkt auf der Startseite an ihren Platz – und entscheide selbst, was dort steht.',
+      punkte: [
+        { icon: '🖱️', titel: 'Frei verschieben',
+          text: 'Einschalten, Objekte mit der Maus ziehen und an der Ecke größer oder kleiner machen. Sie rasten an der Bildschirmmitte und aneinander ein. „Fertig“ speichert und schaltet es wieder aus. Über die Vorschau geht es weiterhin auch.',
+          wo: 'Name → ⚙️ Settings → 📐 Größe' },
+        { icon: '👁️', titel: 'Anzeige selbst bestimmen',
+          text: 'Den Knopf „Anpassen“, den Strich mit „Dashboard“ und den Text unter der Überschrift schaltest du jetzt einzeln ein und aus.',
+          wo: 'Name → ⚙️ Settings → 🧩 Dashboard' },
+        { icon: '💡', titel: 'Zwei Arten von LEDs',
+          text: 'Die Leiterbahnen heißen jetzt „LEDs“. Neu ist „Original-Synthora“: Glasröhren mit breitem Lichtband und Glasknöpfen. Die bisherigen gibt es weiter als „Cyber-Röhren“ – du wechselst mit einem Klick.',
+          wo: 'Name → ⚙️ Settings → 💡 LEDs' },
+        { icon: '🌸', titel: 'Schwarze Orchideen als Standard',
+          text: 'Wer noch keine eigenen Farben gewählt hat, sieht jetzt schwarze Orchideen mit schwarzen Blättern. Deine eigenen Farben bleiben.',
+          wo: 'Startseite', link: 'hauptseite.html', linkText: 'Zur Startseite' },
+        { icon: '🔧', titel: 'Behoben',
+          text: '„Anpassen“ ließ sich nach dem Schließen der Settings manchmal nicht mehr anklicken. Die Zeile ganz unten bleibt jetzt fest an ihrem Platz.' }
+      ]
+    },
     {
       v: '0.17.0', datum: '2026-12-28', art: 'funktion', titel: 'Gestochen scharf, neue Leiterbahnen & Snake ohne Verzögerung', farbe: ['#5ee7f2', '#ff7ad1'],
       einleitung: 'Die Startseite ist schärfer und schneller da, die Leiterbahnen sind jetzt richtige Glasröhren – und Snake lenkt sofort.',

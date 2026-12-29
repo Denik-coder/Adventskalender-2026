@@ -271,15 +271,17 @@ window.SynthoraDaten = (function () {
     sorten: { magenta: 'Magenta', gefleckt: 'Violett gesprenkelt', weissrosa: 'Weiß-Rosa', schwarz: 'Schwarze Orchidee', weissgelb: 'Weiß mit gelber Lippe', violettweiss: 'Dunkelviolett, weißer Rand' },
     blaetter: { gruen: 'Natürliches Grün', schwarz: 'Schwarz', magenta: 'Magenta', violett: 'Violett gesprenkelt', weiss: 'Weiß', dunkelviolett: 'Dunkelviolett, weißer Rand' },
     plaetze: { or: 'oben rechts', ur: 'unten rechts', ul: 'unten links' },
-    standard: { or: 'magenta', ur: 'gefleckt', ul: 'weissrosa' }
+    standard: { or: 'schwarz', ur: 'schwarz', ul: 'schwarz' }, blattStandard: 'schwarz'
   };
   function orchideen(o) {             // gespeicherte Orchideen-Farben bereinigen
     o = o && typeof o === 'object' ? o : {};
     var r = { blaetter: {} }, bl = o.blaetter && typeof o.blaetter === 'object' ? o.blaetter : {};
+    // früher gespeicherte Blütenfarben ohne Blattfarbe behalten ihre grünen Blätter; neue Nutzer und Gäste: schwarz
+    var blattStd = Object.keys(ORCHIDEEN.plaetze).some(function (k) { return typeof o[k] === 'string'; }) ? 'gruen' : ORCHIDEEN.blattStandard;
     Object.keys(ORCHIDEEN.plaetze).forEach(function (k) {
       var v = o[k], w = bl[k];
       r[k] = typeof v === 'string' && ORCHIDEEN.sorten.hasOwnProperty(v) ? v : istFarbe(v) ? v.toLowerCase() : ORCHIDEEN.standard[k];
-      r.blaetter[k] = typeof w === 'string' && ORCHIDEEN.blaetter.hasOwnProperty(w) ? w : istFarbe(w) ? w.toLowerCase() : 'gruen';
+      r.blaetter[k] = typeof w === 'string' && ORCHIDEEN.blaetter.hasOwnProperty(w) ? w : istFarbe(w) ? w.toLowerCase() : blattStd;
     });
     return r;
   }

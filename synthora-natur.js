@@ -148,7 +148,7 @@
     tropfen: { an: true, anzahl: 6, tempo: 1, groesse: 1, haeufigkeit: 1, fallSichtbar: 0.9, verschwimmen: 1.1 },
     bienen: { an: true, anzahl: 3, tempo: 1, groesse: 1, verweilen: 1 },
     wind: { staerke: 1, boeen: true },
-    orchideen: { or: 'magenta', ur: 'gefleckt', ul: 'weissrosa', blaetter: { or: 'gruen', ur: 'gruen', ul: 'gruen' } },
+    orchideen: { or: 'schwarz', ur: 'schwarz', ul: 'schwarz', blaetter: { or: 'schwarz', ur: 'schwarz', ul: 'schwarz' } },
     groesse: { inhalt: 0.88, orchideen: 1, titel: 1, wuerfel: 1, kacheln: 1, pos: { titel: [0, 0], wuerfel: [0, 0], kacheln: [0, 0] } }
   };
   function zahl(v, min, max, std) { v = Number(v); return isFinite(v) ? Math.min(max, Math.max(min, v)) : std; }
@@ -174,7 +174,7 @@
     },
     groesse: function (o) {
       var p = o.pos && typeof o.pos === 'object' ? o.pos : {}, pos = {};
-      ['titel', 'wuerfel', 'kacheln'].forEach(function (k) { var v = Array.isArray(p[k]) ? p[k] : [0, 0]; pos[k] = [zahl(v[0], -0.45, 0.45, 0), zahl(v[1], -0.45, 0.45, 0)]; });
+      ['titel', 'wuerfel', 'kacheln'].forEach(function (k) { var v = Array.isArray(p[k]) ? p[k] : [0, 0]; pos[k] = [zahl(v[0], -1, 1, 0), zahl(v[1], -1, 1, 0)]; });
       return { inhalt: zahl(o.inhalt, 0.6, 1.25, 0.88), orchideen: zahl(o.orchideen, 0.6, 1.5, 1),
                titel: zahl(o.titel, 0.6, 1.5, 1), wuerfel: zahl(o.wuerfel, 0.5, 1.6, 1), kacheln: zahl(o.kacheln, 0.6, 1.4, 1), pos: pos };
     }
@@ -185,6 +185,8 @@
     return {
       setze: function (o) {
         var alt = E[teil];
+        // alte Speicherstände kennen nur Blütenfarben -> Blätter bleiben dort grün
+        if (teil === 'orchideen' && o && (o.or || o.ur || o.ul) && !o.blaetter) o = Object.assign({ blaetter: { or: 'gruen', ur: 'gruen', ul: 'gruen' } }, o);
         E[teil] = PRUEF[teil](Object.assign({}, STD[teil], o || {}));
         if (nachher) nachher(alt, E[teil]);
         return JSON.parse(JSON.stringify(E[teil]));
@@ -688,7 +690,8 @@
     var sy = window.scrollY;
     function oben(el) { return el.getBoundingClientRect().top + sy; }
     var yTop = kopf ? kopf.offsetHeight : 0, bB = oben(buehne) + buehne.offsetHeight;
-    var yS = oben(unter) + unter.offsetHeight + 6, yB = titel.offsetParent === null ? oben(hero) + hero.offsetHeight + 24 : oben(titel) - 4, streifen = Math.max(110, yB - yS);
+    var text = unter.offsetParent ? unter : document.querySelector('main.start .hero-text');       // Unterzeile kann ausgeblendet sein
+    var yS = oben(text) + text.offsetHeight + 6, yB = titel.offsetParent === null ? oben(hero) + hero.offsetHeight + 24 : oben(titel) - 4, streifen = Math.max(110, yB - yS);
     var f = Math.min(1.2, E.groesse.orchideen);
     var hOr = Math.min(bB - yTop, W * 1.25) * f, sOr = hOr / 640;
     var hUl = streifen / 0.8 * f, sUl = hUl / 560;
